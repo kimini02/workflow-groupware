@@ -87,8 +87,8 @@ class SqlStoreDateTimePostgresTest extends PostgresIntegrationTest {
     void rowsAndOneNormalizeTemporalValuesRegardlessOfColumnName() throws Exception {
         // M2 submittedAt/completedAt follow the same query boundary as M1 createdAt.
         String sql = """
-                SELECT CAST(:at AS DATETIME(6)) AS submittedAt, CAST(:day AS DATE) AS workDate,
-                       CAST(NULL AS DATETIME(6)) AS completedAt, 7 AS version, 'unchanged' AS title
+                SELECT CAST(:at AS timestamp(6)) AS "submittedAt", CAST(:day AS DATE) AS "workDate",
+                       CAST(NULL AS timestamp(6)) AS "completedAt", 7 AS version, 'unchanged' AS title
                 """;
         LocalDateTime expected = LocalDateTime.now(clock).withNano(123456000);
         var args = Map.of("at", expected, "day", expected.toLocalDate());

@@ -39,7 +39,7 @@ INSERT INTO holidays(holiday_date,name,substitute) VALUES
 
 -- 결재 문서 (id 2xx). 상태·제출 시각·결재 순서가 시험 질문의 정답을 정한다.
 CREATE TEMPORARY TABLE fx_docs(id BIGINT, doc_no VARCHAR(50), form_id BIGINT, drafter_id BIGINT, title VARCHAR(255),
- status VARCHAR(20), current_step INT, submitted_at DATETIME(6), completed_at DATETIME(6), manual_line BOOLEAN);
+ status VARCHAR(20), current_step INT, submitted_at timestamp(6), completed_at timestamp(6), manual_line BOOLEAN);
 INSERT INTO fx_docs VALUES
 -- 승인된 휴가 (오늘·이번 주·다음 주에 걸친다)
 (201,'HR-2026-0201',1,104,'휴가 신청 (연차 9/23)','APPROVED',NULL,'2026-09-14 10:00:00','2026-09-15 09:30:00',0),
