@@ -80,7 +80,7 @@ public class DemoSpaceFactory {
             """, map("now", now, "name", name, "email", "demo-" + sessionId + "-" + kind + "@demo.invalid",
                 "login", "demo-" + sessionId + "-" + kind, "dept", department, "pos", position,
                 "hire", today.minusYears(2), "session", sessionId));
-        var role = db.one("SELECT id FROM roles WHERE code=:code", map("code", roleCode), ErrorCode.ROLE_NOT_FOUND);
+        var role = db.one("SELECT id FROM roles WHERE lower(code)=lower(:code)", map("code", roleCode), ErrorCode.ROLE_NOT_FOUND);
         db.update("INSERT INTO user_roles(user_id,role_id) VALUES(:user,:role)",
                 map("user", id, "role", number(role, "id")));
         return id;

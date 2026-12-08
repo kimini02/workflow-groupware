@@ -23,8 +23,8 @@ class PostgresMigrationTest extends PostgresIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT VERSION()", String.class)).startsWith("PostgreSQL 16.");
         assertThat(environment.getProperty("spring.jpa.hibernate.ddl-auto")).isEqualTo("validate");
         assertThat(entityManagerFactory.isOpen()).isTrue();
-        assertThat(flyway.info().applied()).hasSize(1);
-        assertThat(flyway.info().current().getScript()).isEqualTo("V9__postgresql_baseline.sql");
+        assertThat(flyway.info().applied()).hasSize(2);
+        assertThat(flyway.info().current().getScript()).isEqualTo("V10__case_insensitive_keys.sql");
         assertThat(flyway.validateWithResult().validationSuccessful).isTrue();
         assertThat(jdbc.queryForList("""
                 SELECT table_name FROM information_schema.tables
@@ -68,6 +68,6 @@ class PostgresMigrationTest extends PostgresIntegrationTest {
     @Test
     void repeatedMigrationDoesNotRecreateSchema() {
         assertThat(flyway.migrate().migrationsExecuted).isZero();
-        assertThat(flyway.info().applied()).hasSize(1);
+        assertThat(flyway.info().applied()).hasSize(2);
     }
 }

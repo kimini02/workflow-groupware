@@ -154,7 +154,7 @@ class M5ProductionTest {
                 jdbc.queryForObject(
                         "SELECT COUNT(*) FROM flyway_schema_history WHERE success AND version IS NOT NULL",
                         Integer.class))
-                .isEqualTo(1);
+                .isEqualTo(2);
         String password = secret();
         var leader = user("M5 approver", UserRole.TEAM_LEADER, password);
         var employee = user("M5 drafter", UserRole.USER, password);
@@ -213,7 +213,7 @@ class M5ProductionTest {
             }
         }
         System.out.println(
-                "M5_DB migrations=1 installed_by=workflow_migrator runtime=workflow_app writes=login,submit,approve,clock-in,move,overdue SUCCESS");
+                "M5_DB migrations=2 installed_by=workflow_migrator runtime=workflow_app writes=login,submit,approve,clock-in,move,overdue SUCCESS");
     }
 
     @Test

@@ -27,7 +27,7 @@ public class FormQueries {
     }
 
     public Map<String, Object> findRole(String code) {
-        return db.one("SELECT id FROM roles WHERE code=:code", map("code", code), ErrorCode.ROLE_NOT_FOUND);
+        return db.one("SELECT id FROM roles WHERE lower(code)=lower(:code)", map("code", code), ErrorCode.ROLE_NOT_FOUND);
     }
 
     public Map<String, Object> findUser(Long id) {

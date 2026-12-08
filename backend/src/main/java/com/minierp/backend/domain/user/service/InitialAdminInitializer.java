@@ -39,6 +39,8 @@ public class InitialAdminInitializer implements ApplicationRunner {
                             + "INITIAL_ADMIN_EMAIL, INITIAL_ADMIN_PASSWORD 환경변수를 모두 설정해야 합니다.");
             return;
         }
+        loginId = loginId.strip();
+        email = email.strip();
         if (!com.minierp.backend.global.security.PasswordPolicy.accepts(password)) {
             log.warn("최초 관리자 생성 생략: 초기 비밀번호가 비밀번호 정책을 만족하지 않습니다.");
             return;

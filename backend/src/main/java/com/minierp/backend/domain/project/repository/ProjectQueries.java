@@ -108,7 +108,7 @@ public class ProjectQueries {
             args.put("status", status);
         }
         if (pattern != null) {
-            where += " AND (p.title LIKE :q ESCAPE '!' OR p.project_key LIKE :q ESCAPE '!')";
+            where += " AND (p.title ILIKE :q ESCAPE '!' OR p.project_key ILIKE :q ESCAPE '!')";
             args.put("q", pattern);
         }
         return where;

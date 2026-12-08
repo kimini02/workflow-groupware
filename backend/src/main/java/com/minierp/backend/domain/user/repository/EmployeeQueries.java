@@ -45,7 +45,7 @@ public class EmployeeQueries {
     }
 
     public List<Map<String, Object>> findRolesByCodes(Set<String> codes) {
-        return db.rows("SELECT id,code FROM roles WHERE code IN (:codes)", map("codes", codes));
+        return db.rows("SELECT id,code FROM roles WHERE lower(code) IN (:codes)", map("codes", codes.stream().map(code -> code.toLowerCase(Locale.ROOT)).toList()));
     }
 
     public Map<String, Object> findPositionName(Long id) {
@@ -53,7 +53,7 @@ public class EmployeeQueries {
     }
 
     public long countEmail(String email) {
-        return db.count("SELECT COUNT(*) FROM users WHERE user_email=:email", map("email", email));
+        return db.count("SELECT COUNT(*) FROM users WHERE lower(user_email)=lower(:email)", map("email", email));
     }
 
     public Map<String, Object> findPosition(Long id) {
@@ -79,7 +79,7 @@ public class EmployeeQueries {
         String where = "u.status='ACTIVE' AND u.demo_session_id  IS NOT DISTINCT FROM  :realm";
         args.put("realm", demoSession);
         if (prefix != null) {
-            where += " AND (u.user_name LIKE :q ESCAPE '!' OR u.login_id LIKE :q ESCAPE '!')";
+            where += " AND (u.user_name ILIKE :q ESCAPE '!' OR u.login_id ILIKE :q ESCAPE '!')";
             args.put("q", prefix);
         }
         if (departmentId != null) {

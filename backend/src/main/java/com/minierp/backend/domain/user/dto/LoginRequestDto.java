@@ -9,4 +9,7 @@ public class LoginRequestDto {
     private String id;
     @NotBlank(message = "비밀번호는 필수입니다.")
     private String password;
+    public void setId(String id) {
+        this.id = id == null ? null : id.strip();
+    }
 }

@@ -26,7 +26,7 @@ public class EmployeeRepository {
         String where = scope.predicate("u", args);
         if (query != null && !query.isBlank()) {
             args.put("q", query.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%");
-            where += " AND (u.user_name LIKE :q ESCAPE '!' OR u.login_id LIKE :q ESCAPE '!')";
+            where += " AND (u.user_name ILIKE :q ESCAPE '!' OR u.login_id ILIKE :q ESCAPE '!')";
         }
         if (departments != null) {
             args.put("departments", departments);

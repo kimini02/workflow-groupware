@@ -221,6 +221,30 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void accountKeysIgnoreCaseAndBoundarySpacesInHttpRequests() throws Exception {
+        var payload = map("name", "KimCaseFixture", "email", "Kim@x.com", "departmentId", 2,
+                "positionId", 1, "hireDate", "2024-01-01", "roleCodes", List.of("EMPLOYEE"));
+        mvc.perform(post("/api/v1/users").header("Authorization", auth(chiefToken))
+                .contentType(MediaType.APPLICATION_JSON).content(json(payload)))
+                .andExpect(status().is2xxSuccessful());
+        payload.put("email", "kim@x.com");
+        mvc.perform(post("/api/v1/users").header("Authorization", auth(chiefToken))
+                .contentType(MediaType.APPLICATION_JSON).content(json(payload)))
+                .andExpect(jsonPath("$.error.code").value("EMAIL_ALREADY_EXISTS"));
+        payload.put("email", " kim@x.com ");
+        mvc.perform(post("/api/v1/users").header("Authorization", auth(chiefToken))
+                .contentType(MediaType.APPLICATION_JSON).content(json(payload)))
+                .andExpect(jsonPath("$.error.code").value("EMAIL_ALREADY_EXISTS"));
+
+        assertThat(login(employee.getLoginId().toUpperCase(java.util.Locale.ROOT))).isNotBlank();
+        assertThat(login(" " + employee.getLoginId() + " ")).isNotBlank();
+        mvc.perform(get("/api/v1/users").header("Authorization", auth(chiefToken))
+                .param("q", "kIMcASE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content[0].name").value("KimCaseFixture"));
+    }
+
+    @Test
     void employeeRegistrationRequiresHireDate() throws Exception {
         var request = create("입사일필수");
         var body = map("name", request.name(), "email", request.email(), "departmentId", 2, "positionId", 1,

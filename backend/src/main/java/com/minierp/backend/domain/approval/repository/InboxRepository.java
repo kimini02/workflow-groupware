@@ -33,11 +33,11 @@ public class InboxRepository {
     public String selectionSql(String box, String formCode, String query) {
         String where = condition(box);
         if (formCode != null && !formCode.isBlank()) {
-            where += " AND f.code=:form";
+            where += " AND lower(f.code)=lower(:form)";
         }
         if (query != null && !query.isBlank()) {
-            where += documentNumberQuery(query) ? " AND d.doc_no LIKE :q ESCAPE '!'"
-                    : " AND (d.title LIKE :q ESCAPE '!' OR d.doc_no LIKE :q ESCAPE '!')";
+            where += documentNumberQuery(query) ? " AND d.doc_no ILIKE :q ESCAPE '!'"
+                    : " AND (d.title ILIKE :q ESCAPE '!' OR d.doc_no ILIKE :q ESCAPE '!')";
         }
         return
                 " FROM approval_documents d JOIN approval_forms f ON f.id=d.form_id JOIN users u ON u.id=d.drafter_id JOIN positions p ON p.id=u.position_id JOIN departments dep ON dep.id=d.drafter_dept_id WHERE "

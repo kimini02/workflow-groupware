@@ -41,6 +41,25 @@ class PostgresCompatibilityTest extends PostgresIntegrationTest {
 
     @Test
     @org.springframework.transaction.annotation.Transactional
+    void jdbcBoundAccountLookupUsesCaseInsensitiveUniqueIndex() {
+        jdbc.update("""
+                INSERT INTO users (created_at,user_name,user_email,login_id,department_id,position_id)
+                SELECT timestamp '2026-01-01 00:00:00', 'Index Fixture', 'Index-' || n || '@example.test',
+                       'Index-' || n, 2, 1 FROM generate_series(1, 20000) AS sample(n)
+                """);
+        jdbc.execute("ANALYZE users");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE lower(login_id)=lower(?)",
+                Long.class, "INDEX-5")).isEqualTo(1);
+        assertThat(jdbc.queryForList("EXPLAIN (COSTS OFF) SELECT id FROM users WHERE lower(login_id)=lower(?)",
+                String.class, "INDEX-5"))
+                .anyMatch(line -> line.contains("Index Scan using uk_users_login_id"));
+        assertThat(jdbc.queryForList("EXPLAIN (COSTS OFF) SELECT id FROM users WHERE lower(user_email)=lower(?)",
+                String.class, "INDEX-5@EXAMPLE.TEST"))
+                .anyMatch(line -> line.contains("Index Scan using uk_users_email"));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
     void generatedIdStartsBeyondExplicitMigrationSeeds() {
         var id = jdbc.queryForObject("INSERT INTO positions(name,rank_order) VALUES('Sequence fixture',99) RETURNING id",
                 Long.class);
