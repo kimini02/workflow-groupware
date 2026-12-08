@@ -37,6 +37,10 @@
 - 기존 opt-in `experiment/` 실행기와 `AssistantEvalGradeRunnerTest`, `AssistantEvalLiveRunnerTest`는 기본 빌드에 넣지 않는다. AI 가짜 모델, 현재 동시 승인·상신·연차·문서번호 테스트와 보존 이관 스크립트의 역사 검증은 기본 테스트에 남긴다.
 - CI는 Docker 사전 검사와 별개로 Surefire XML이 없거나 skipped가 1건 이상이면 실패한다. Docker 소켓을 차단한 검증에서 Maven 자체는 6건 skip으로 성공했고, XML 검사 단계는 이를 실패로 처리했다.
 
+## AI 비서 검증 SQL에서 발견한 차이
+
+첫 PR CI에서 전체 533건 중 AI 비서 테스트 20건이 SQL 오류를 냈다. PostgreSQL은 boolean을 그대로 합산할 수 없고, JDBC가 문자열로 바인딩한 값을 bigint ID 비교나 date 삽입에 암묵적으로 변환하지 않았다. MariaDB의 `IFNULL`도 인식하지 않았다. 테스트 전용 정답 쿼리는 `COUNT(*) FILTER`로, 검증 쿼리는 `COALESCE`와 실제 `Long`·`LocalDate` 바인딩으로 옮겼다. 관련 가짜 모델·피드백·도구 권한·정답 계산 테스트 38건을 같은 단언으로 재실행해 모두 통과했다.
+
 ## 한계와 차이
 
 전각·악센트·비계정 입력의 후행 공백 동등 처리와 MariaDB 이름 정렬 순서는 이관 호환 기준에서 제외했다. 앞뒤 공백 제거는 이메일과 로그인 ID에만 적용한다. 데이터·API 계약에 필요한 새 회사 칸, RLS, 운영 배포 및 백업 변경은 별도 단계다.

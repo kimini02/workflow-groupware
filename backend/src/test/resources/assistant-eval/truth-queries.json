@@ -94,14 +94,14 @@
   "MY_MONTH_COUNTS": {
     "description": "내 이번 달 지각·결근 수(화면 /attendance/today의 monthLateCount·monthAbsentCount와 같은 계산)",
     "sql": [
-      "SELECT COALESCE(SUM(in_result='LATE'),0) AS late_count,COALESCE(SUM(absent=1),0) AS absent_count",
+      "SELECT COUNT(*) FILTER (WHERE in_result='LATE') AS late_count,COUNT(*) FILTER (WHERE absent) AS absent_count",
       "FROM attendances WHERE user_id=:me AND work_date BETWEEN :monthStart AND :monthEnd"
     ]
   },
   "PERSON_LATE": {
     "description": "특정 사람의 이번 달 지각 수",
     "sql": [
-      "SELECT COALESCE(SUM(a.in_result='LATE'),0) AS late_count FROM attendances a JOIN users u ON u.id=a.user_id",
+      "SELECT COUNT(*) FILTER (WHERE a.in_result='LATE') AS late_count FROM attendances a JOIN users u ON u.id=a.user_id",
       "WHERE u.user_name=:person AND a.work_date BETWEEN :monthStart AND :monthEnd"
     ]
   },

@@ -37,7 +37,7 @@ class AssistantChatTest extends AssistantTestSupport {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM assistant_tool_calls WHERE tool_name='get_my_leave_balance' AND allowed=true AND result_rows=1",
                 Map.of(), Integer.class)).isEqualTo(1);
         // 답 원문은 어떤 칸에도 저장하지 않는다(그런 칸 자체가 없다).
-        String everything = String.join("|", jdbc.query("SELECT CONCAT_WS('|',question,status,IFNULL(refuse_reason,''),IFNULL(error_code,'')) FROM assistant_requests",
+        String everything = String.join("|", jdbc.query("SELECT CONCAT_WS('|',question,status,COALESCE(refuse_reason,''),COALESCE(error_code,'')) FROM assistant_requests",
                 Map.of(), (rs, i) -> rs.getString(1)))
                 + jdbc.queryForList("SELECT input_json FROM assistant_tool_calls", Map.of(), String.class);
         assertThat(everything).doesNotContain("남은 연차는").doesNotContain("8.5일");

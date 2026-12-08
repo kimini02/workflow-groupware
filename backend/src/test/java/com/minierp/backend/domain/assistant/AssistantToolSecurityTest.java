@@ -15,6 +15,7 @@ import com.minierp.backend.domain.assistant.tool.ToolRun;
 import com.minierp.backend.domain.assistant.tool.Visibility;
 import com.minierp.backend.global.permission.PermissionAccess;
 import com.minierp.backend.global.permission.RequirePermission;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -402,7 +403,7 @@ class AssistantToolSecurityTest extends AssistantTestSupport {
             jdbc.update("""
                 INSERT INTO leave_requests(document_id,leave_type,start_date,end_date,used_days,handover_user_id,reason,created_at,updated_at)
                 VALUES (:id,'ANNUAL',:day,:day,1.0,NULL,'행 상한 시험','2026-09-01 09:00:00','2026-09-01 09:00:00')
-                """, Map.of("id", id, "day", "2026-09-0" + (7 + i)));
+                """, Map.of("id", id, "day", LocalDate.of(2026, 9, 7 + i)));
         }
     }
 
