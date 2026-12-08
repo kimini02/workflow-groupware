@@ -7,7 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.minierp.backend.global.security.JwtTokenProvider;
-import com.minierp.backend.support.MariaDbIntegrationTest;
+import com.minierp.backend.support.PostgresIntegrationTest;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -32,7 +32,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * 고정 데이터(fixture.sql)를 올리고, 2026-09-23 10:30 KST를 "지금"으로 고정한다.
  */
 @AutoConfigureMockMvc
-class AssistantEvalIntegrationTest extends MariaDbIntegrationTest {
+class AssistantEvalIntegrationTest extends PostgresIntegrationTest {
     private static final Path OUTPUT = Path.of("target", "assistant-eval");
     private static List<EvalKeyEntry> key;
     @Autowired

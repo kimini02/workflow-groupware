@@ -4,7 +4,7 @@
 
 -- 사원 10명. 이름은 서로 겹치는 글자가 없게 정했다. 비밀번호 칸은 로그인에 쓰지 않는 값이다.
 INSERT INTO users(id,created_at,updated_at,user_name,user_email,user_pw,login_id,department_id,position_id,hire_date,status,must_change_pw,token_version) VALUES
-(101,'2024-01-02 09:00:00',NULL,'한대표','fx101@example.test','x','fx-101',1,5,'2020-01-02','ACTIVE',0,0),
+(101,'2024-01-02 09:00:00',NULL,'한대표','fx101@example.test','x','fx-101',1,5,'2020-01-02','ACTIVE',false,0),
 (102,'2024-01-02 09:00:00',NULL,'박서준','fx102@example.test','x','fx-102',2,4,'2021-03-02','ACTIVE',0,0),
 (103,'2024-01-02 09:00:00',NULL,'김하늘','fx103@example.test','x','fx-103',2,1,'2024-03-04','ACTIVE',0,0),
 (104,'2024-01-02 09:00:00',NULL,'윤지호','fx104@example.test','x','fx-104',2,2,'2022-07-01','ACTIVE',0,0),
@@ -20,7 +20,7 @@ UPDATE departments SET head_user_id=106 WHERE id=3;
 UPDATE departments SET head_user_id=108 WHERE id=4;
 
 -- 역할: 관리소장 101, 팀장 102·106·108, 사원 나머지. 이수진은 사원 역할에 '인사 담당' 역할(id 4)을 더한다.
-INSERT INTO roles(id,code,name,description,is_system) VALUES (4,'HR','인사 담당','근태·연차 전사 조회와 연차 관리',0);
+INSERT INTO roles(id,code,name,description,is_system) VALUES (4,'HR','인사 담당','근태·연차 전사 조회와 연차 관리',false);
 INSERT INTO role_permissions(role_id,menu_id,can_view,can_create,can_update,can_delete,data_scope)
 SELECT 4,id,1,0,0,0,'ALL' FROM menus WHERE code IN ('ATTENDANCE_MONTHLY','EMPLOYEE');
 INSERT INTO role_permissions(role_id,menu_id,can_view,can_create,can_update,can_delete,data_scope)
@@ -30,7 +30,7 @@ INSERT INTO user_roles(user_id,role_id) VALUES (101,1),(102,2),(106,2),(108,2),
 
 -- 공휴일 (시험용 값. 추석 연휴는 평가 날짜의 "이번 주", 개천절은 "다음 주"에 걸리게 두었다.)
 INSERT INTO holidays(holiday_date,name,substitute) VALUES
-('2026-01-01','신정',0),('2026-02-16','설날 연휴',0),('2026-02-17','설날',0),('2026-02-18','설날 연휴',0),
+('2026-01-01','신정',false),('2026-02-16','설날 연휴',0),('2026-02-17','설날',0),('2026-02-18','설날 연휴',0),
 ('2026-03-01','삼일절',0),('2026-03-02','대체공휴일(삼일절)',1),('2026-05-05','어린이날',0),
 ('2026-05-24','부처님오신날',0),('2026-05-25','대체공휴일(부처님오신날)',1),('2026-06-03','전국동시지방선거',0),
 ('2026-06-06','현충일',0),('2026-08-15','광복절',0),('2026-08-17','대체공휴일(광복절)',1),

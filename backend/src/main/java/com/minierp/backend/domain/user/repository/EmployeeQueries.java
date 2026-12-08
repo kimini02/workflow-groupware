@@ -61,19 +61,22 @@ public class EmployeeQueries {
     }
 
     public Map<String, String> sortColumns() {
-        return Map.of("userName", "u.user_name", "loginId", "u.login_id", "hireDate", "u.hire_date",
+        return Map.of("userName", "u.user_name COLLATE workflow_name_order", "loginId", "u.login_id", "hireDate", "u.hire_date",
                 "status", "u.status");
     }
 
     public String orderBy(Map<String, String> columns, String[] parts) {
-        return columns.get(parts[0]) + (parts.length == 2 ? " " + parts[1] : " ASC");
+        String direction = parts.length == 2 ? parts[1] : "ASC";
+        String nulls = "hireDate".equals(parts[0])
+                ? ("DESC".equalsIgnoreCase(direction) ? " NULLS LAST" : " NULLS FIRST") : "";
+        return columns.get(parts[0]) + " " + direction + nulls;
     }
 
     public List<Map<String, Object>> findActiveUsers(int size, String prefix, Long departmentId) {
         var args = map("size", size);
         // 운영 사원은 운영 사원만, 시연 사용자는 자기 시연 공간의 사람만 찾는다.
         Long demoSession = com.minierp.backend.global.security.DemoRequest.sessionId();
-        String where = "u.status='ACTIVE' AND u.demo_session_id <=> :realm";
+        String where = "u.status='ACTIVE' AND u.demo_session_id  IS NOT DISTINCT FROM  :realm";
         args.put("realm", demoSession);
         if (prefix != null) {
             where += " AND (u.user_name LIKE :q ESCAPE '!' OR u.login_id LIKE :q ESCAPE '!')";
@@ -84,7 +87,7 @@ public class EmployeeQueries {
             args.put("dept", departmentId);
         }
         return db.rows(
-                "SELECT u.id,u.user_name AS name,p.name AS title,d.name AS department,d.id AS departmentId FROM users u JOIN positions p ON p.id=u.position_id JOIN departments d ON d.id=u.department_id WHERE "
-                        + where + " ORDER BY u.user_name,u.id LIMIT :size", args);
+                "SELECT u.id,u.user_name AS name,p.name AS title,d.name AS department,d.id AS \"departmentId\" FROM users u JOIN positions p ON p.id=u.position_id JOIN departments d ON d.id=u.department_id WHERE "
+                        + where + " ORDER BY u.user_name COLLATE workflow_name_order,u.id LIMIT :size", args);
     }
 }

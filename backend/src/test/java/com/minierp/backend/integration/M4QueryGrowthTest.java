@@ -19,6 +19,7 @@ class M4QueryGrowthTest extends BoardTestSupport {
     NamedParameterJdbcTemplate named;
     @org.junit.jupiter.api.Order(1)
     @Test
+    @org.junit.jupiter.api.Tag("mariadb-measurement")
     void summaryCostWhenUnrelatedTasksGrowTenAndOneHundredTimes() throws Exception {
         List<Long> visible = new ArrayList<>();
         List<Long> noise = new ArrayList<>();

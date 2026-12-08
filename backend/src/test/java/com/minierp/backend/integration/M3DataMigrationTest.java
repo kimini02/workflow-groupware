@@ -17,7 +17,7 @@ class M3DataMigrationTest {
     @Test
     void v4PreservesDatesAndUsesCompanyScheduleForLegacyJudgments() {
         var source = new DriverManagerDataSource(DATABASE.getJdbcUrl(), DATABASE.getUsername(), DATABASE.getPassword());
-        Flyway.configure().dataSource(source).target("3").load().migrate();
+        Flyway.configure().dataSource(source).locations("classpath:db/mariadb-history").target("3").load().migrate();
         var db = new JdbcTemplate(source);
         var date = LocalDate.now(TestClocks.fixed())
                 .with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
@@ -36,7 +36,7 @@ class M3DataMigrationTest {
                     "INSERT INTO attendances(created_at,user_id,work_date,clock_in_time,clock_out_time,att_status) VALUES(?,1,?,?,'17:59:00',?)",
                     date.atStartOfDay(), date.plusDays(n), ins[n], statuses[n]);
         }
-        var flyway = Flyway.configure().dataSource(source).target("4").load();
+        var flyway = Flyway.configure().dataSource(source).locations("classpath:db/mariadb-history").target("4").load();
         assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
         var rows = db.queryForList(
                 "SELECT *,DATE_FORMAT(clock_in_at,'%Y-%m-%dT%H:%i:%s') AS local_in FROM attendances ORDER BY work_date");

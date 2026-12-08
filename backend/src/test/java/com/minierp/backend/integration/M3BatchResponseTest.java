@@ -25,7 +25,7 @@ class M3BatchResponseTest extends AttendanceTestSupport {
                 .containsExactlyInAnyOrder("id", "jobName", "targetDate", "status", "processedCount", "skippedCount",
                         "message", "startedAt", "finishedAt");
         var stored = db.rows(
-                "SELECT id,job_name AS jobName,target_date AS targetDate,status,processed_count AS processedCount,skipped_count AS skippedCount,message,started_at AS startedAt,finished_at AS finishedAt FROM batch_runs WHERE id=:id",
+                "SELECT id,job_name AS \"jobName\",target_date AS \"targetDate\",status,processed_count AS \"processedCount\",skipped_count AS \"skippedCount\",message,started_at AS \"startedAt\",finished_at AS \"finishedAt\" FROM batch_runs WHERE id=:id",
                 Map.of("id", response.path("id").asLong()))
                 .get(0);
         assertThat(response).isEqualTo(mapper.readTree(mapper.writeValueAsString(stored)));

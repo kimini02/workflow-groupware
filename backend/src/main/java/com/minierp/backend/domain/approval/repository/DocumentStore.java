@@ -74,7 +74,7 @@ public class DocumentStore {
 
     public int insertNumberSequence(String prefix, int year) {
         return db.update(
-                "INSERT INTO doc_no_sequences(prefix,doc_year,last_seq) VALUES(:prefix,:year,0) ON DUPLICATE KEY UPDATE last_seq=last_seq",
+                "INSERT INTO doc_no_sequences(prefix,doc_year,last_seq) VALUES(:prefix,:year,0) ON CONFLICT (prefix,doc_year) DO NOTHING",
                 map("prefix", prefix, "year", year));
     }
 

@@ -26,7 +26,7 @@ class M2InboxPerformanceTest extends ApprovalApiTestSupport {
             rows.add(new Object[] { marker + "-" + n, employee.getId(), "performance " + n, now, now, now });
         }
         jdbc.batchUpdate(
-                "INSERT INTO approval_documents(doc_no,form_id,drafter_id,drafter_dept_id,title,status,current_step,version,manual_line,submitted_at,created_at,updated_at) VALUES(?,3,?,2,?,'IN_PROGRESS',1,0,0,?,?,?)",
+                "INSERT INTO approval_documents(doc_no,form_id,drafter_id,drafter_dept_id,title,status,current_step,version,manual_line,submitted_at,created_at,updated_at) VALUES(?,3,?,2,?,'IN_PROGRESS',1,0,false,?,?,?)",
                 rows);
         jdbc.update("""
             INSERT INTO approval_lines(document_id,step_order,line_kind,approver_id,approver_name,approver_title,approver_dept,source,rule_label,status)
@@ -67,7 +67,7 @@ class M2InboxPerformanceTest extends ApprovalApiTestSupport {
         assertThat(small.get("content")).asList().isNotEmpty();
         assertThat(smallQueries).isEqualTo(3);
         insert(100, 9900);
-        jdbc.execute("ANALYZE TABLE approval_lines,approval_documents");
+        jdbc.execute("ANALYZE approval_lines,approval_documents");
         assertThat(
                 jdbc.queryForObject("SELECT COUNT(*) FROM approval_documents WHERE doc_no LIKE ?", Long.class,
                         marker + "%"))
@@ -78,18 +78,10 @@ class M2InboxPerformanceTest extends ApprovalApiTestSupport {
         assertThat(large.get("content")).asList().hasSize(20);
         assertThat(largeQueries).isEqualTo(smallQueries);
         String sql = inbox.pageSql("todo", null, null);
-        String before = sql.replace("approval_lines l WHERE",
-                "approval_lines l IGNORE INDEX (idx_approval_lines_turn) WHERE");
         var args = map("actor", leader.getId(), "size", 20, "offset", 0);
-        var beforePlan = db.rows("EXPLAIN " + before, args);
-        var afterPlan = db.rows("EXPLAIN " + sql, args);
-        assertThat(afterPlan).anySatisfy(row -> assertThat(row.get("key")).isEqualTo("idx_approval_lines_turn"));
-        double beforeMs = median(before, args);
-        double afterMs = median(sql, args);
-        System.out.println("M2_INBOX_EXPLAIN_BEFORE=" + beforePlan);
-        System.out.println("M2_INBOX_EXPLAIN_AFTER=" + afterPlan);
-        System.out.printf(java.util.Locale.ROOT,
-                "M2_INBOX_PERF rows=10000 small_queries=%d large_queries=%d warmups=3 samples=9 median_before_ms=%.3f median_after_ms=%.3f%n",
-                smallQueries, largeQueries, beforeMs, afterMs);
+        var plan = db.rows("EXPLAIN " + sql, args);
+        assertThat(plan).anySatisfy(row -> assertThat(row.get("QUERY PLAN").toString())
+                .contains("idx_approval_lines_turn"));
+        System.out.println("M2_INBOX_POSTGRES_EXPLAIN=" + plan);
     }
 }

@@ -59,7 +59,7 @@ public abstract class DemoTestSupport extends BoardTestSupport {
             """);
         jdbc.update("DELETE FROM user_roles WHERE role_id IN (SELECT id FROM roles WHERE code='HR')");
         jdbc.update("DELETE FROM roles WHERE code='HR'");
-        jdbc.update("INSERT INTO roles(code,name,is_system) VALUES('HR','인사 담당',0)");
+        jdbc.update("INSERT INTO roles(code,name,is_system) VALUES('HR','인사 담당',false)");
         long hr = jdbc.queryForObject("SELECT id FROM roles WHERE code='HR'", Long.class);
         jdbc.update("INSERT INTO user_roles(user_id,role_id) VALUES(?,?)", outsider.getId(), hr);
         jdbc.update("INSERT INTO approval_form_steps(form_id,step_order,line_kind,approver_type,role_id) VALUES(1,3,'REFERENCE','ROLE',?)", hr);

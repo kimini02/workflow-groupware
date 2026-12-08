@@ -6,7 +6,7 @@ import com.minierp.backend.domain.user.entity.User;
 import com.minierp.backend.domain.user.repository.UserRepository;
 import com.minierp.backend.domain.user.service.AuthService;
 import com.minierp.backend.global.service.PasswordResetStoreService;
-import com.minierp.backend.support.MariaDbIntegrationTest;
+import com.minierp.backend.support.PostgresIntegrationTest;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -36,7 +36,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 @AutoConfigureMockMvc
 @TestPropertySource(properties = {"app.mail.enabled=true", "app.mail.from=workflow@example.test"})
-class PasswordResetRecoveryTest extends MariaDbIntegrationTest {
+class PasswordResetRecoveryTest extends PostgresIntegrationTest {
     @Container
     static final GenericContainer<?> redis = new GenericContainer<>("redis:7.4-alpine").withExposedPorts(6379);
 

@@ -12,7 +12,7 @@ public class RoleStore {
     private final SqlStore db;
 
     public long insertRole(String code, String name, String description) {
-        return db.insert("INSERT INTO roles(code,name,description,is_system) VALUES(:code,:name,:description,0)",
+        return db.insert("INSERT INTO roles(code,name,description,is_system) VALUES(:code,:name,:description,false)",
                 map("code", code, "name", name, "description", description));
     }
 

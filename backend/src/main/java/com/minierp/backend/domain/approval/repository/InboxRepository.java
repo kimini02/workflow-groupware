@@ -49,7 +49,7 @@ public class InboxRepository {
                 "SELECT d.id,d.doc_no,d.title,d.status,d.submitted_at,d.updated_at,f.code,u.user_name,p.name AS position_name,dep.name AS department_name"
                 + selectionSql(box, formCode, query) + " ORDER BY "
                 + (box.equals("drafts") ? "d.updated_at" : "d.submitted_at")
-                + " DESC,d.id DESC LIMIT :size OFFSET :offset";
+                + " DESC NULLS LAST,d.id DESC LIMIT :size OFFSET :offset";
     }
 
     private static boolean documentNumberQuery(String query) {

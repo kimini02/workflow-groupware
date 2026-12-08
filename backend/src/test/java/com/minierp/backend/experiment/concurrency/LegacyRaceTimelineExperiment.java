@@ -32,7 +32,7 @@ class LegacyRaceTimelineExperiment {
     @Test
     void measure() throws Exception {
         var plain = new DriverManagerDataSource(DATABASE.getJdbcUrl(), DATABASE.getUsername(), DATABASE.getPassword());
-        Flyway.configure().dataSource(plain).target("2").load().migrate();
+        Flyway.configure().dataSource(plain).locations("classpath:db/mariadb-history").target("2").load().migrate();
         var source = Timeline.trace(plain);
         var jdbc = new JdbcTemplate(source);
         jdbc.update("""

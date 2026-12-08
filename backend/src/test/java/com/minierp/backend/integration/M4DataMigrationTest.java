@@ -17,7 +17,7 @@ class M4DataMigrationTest {
     @Test
     void v6KeepsLegacyDataAndNumbersEachProjectAndColumn() {
         var source = new DriverManagerDataSource(DATABASE.getJdbcUrl(), DATABASE.getUsername(), DATABASE.getPassword());
-        Flyway.configure().dataSource(source).target("5").load().migrate();
+        Flyway.configure().dataSource(source).locations("classpath:db/mariadb-history").target("5").load().migrate();
         var db = new JdbcTemplate(source);
         var today = LocalDate.now(TestClocks.fixed());
         db.update(
@@ -37,7 +37,7 @@ class M4DataMigrationTest {
         var old = db.queryForList(
                 "SELECT id,task_title,task_content,end_date,task_status,project_id FROM tasks ORDER BY id");
         // 이 테스트는 V6 이관만 본다. 그 뒤에 추가된 이관(V7 시연 공간 등)은 target으로 제외한다.
-        var flyway = Flyway.configure().dataSource(source).target("6").load();
+        var flyway = Flyway.configure().dataSource(source).locations("classpath:db/mariadb-history").target("6").load();
         assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
         assertThat(
                 db.queryForList(

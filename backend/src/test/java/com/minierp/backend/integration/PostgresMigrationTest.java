@@ -1,6 +1,6 @@
 package com.minierp.backend.integration;
 
-import com.minierp.backend.support.MariaDbIntegrationTest;
+import com.minierp.backend.support.PostgresIntegrationTest;
 import jakarta.persistence.EntityManagerFactory;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
@@ -9,7 +9,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.JdbcTemplate;
 import static org.assertj.core.api.Assertions.assertThat;
 
-class MariaDbMigrationTest extends MariaDbIntegrationTest {
+class PostgresMigrationTest extends PostgresIntegrationTest {
     @Autowired
     Flyway flyway;
     @Autowired
@@ -20,15 +20,15 @@ class MariaDbMigrationTest extends MariaDbIntegrationTest {
     Environment environment;
     @Test
     void emptyDatabaseRunsFlywayAndStartsValidatedContext() {
-        assertThat(jdbc.queryForObject("SELECT VERSION()", String.class)).startsWith("10.11.");
+        assertThat(jdbc.queryForObject("SELECT VERSION()", String.class)).startsWith("PostgreSQL 16.");
         assertThat(environment.getProperty("spring.jpa.hibernate.ddl-auto")).isEqualTo("validate");
         assertThat(entityManagerFactory.isOpen()).isTrue();
-        assertThat(flyway.info().applied()).hasSize(9);
-        assertThat(flyway.info().current().getScript()).isEqualTo("V9__assistant_feedback.sql");
+        assertThat(flyway.info().applied()).hasSize(1);
+        assertThat(flyway.info().current().getScript()).isEqualTo("V9__postgresql_baseline.sql");
         assertThat(flyway.validateWithResult().validationSuccessful).isTrue();
         assertThat(jdbc.queryForList("""
                 SELECT table_name FROM information_schema.tables
-                WHERE table_schema = DATABASE() AND table_name <> 'flyway_schema_history'
+                WHERE table_schema = current_schema() AND table_name <> 'flyway_schema_history'
                 """, String.class))
                 .containsExactlyInAnyOrder("users", "projects", "project_members", "tasks", "task_assignments",
                         "attendances", "leave_requests", "overtime_requests", "departments", "work_schedules",
@@ -45,11 +45,12 @@ class MariaDbMigrationTest extends MariaDbIntegrationTest {
         // Hibernate validate does not verify foreign keys or uniqueness.
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM information_schema.table_constraints
-                WHERE constraint_schema = DATABASE() AND constraint_type = 'FOREIGN KEY'
+                WHERE constraint_schema = current_schema() AND constraint_type = 'FOREIGN KEY'
                 """, Long.class)).isEqualTo(47);
         assertThat(jdbc.queryForList("""
-                SELECT constraint_name FROM information_schema.table_constraints
-                WHERE constraint_schema = DATABASE() AND constraint_type = 'UNIQUE'
+                SELECT indexname FROM pg_indexes
+                WHERE schemaname = current_schema() AND indexname LIKE 'uk!_%' ESCAPE '!'
+                  AND indexdef LIKE 'CREATE UNIQUE INDEX %'
                 """, String.class))
                 .containsExactlyInAnyOrder("uk_users_email", "uk_users_login_id", "uk_project_members_project_user",
                         "uk_task_assignments_task_user", "uk_attendances_user_date", "uk_work_schedule_default",
@@ -60,13 +61,13 @@ class MariaDbMigrationTest extends MariaDbIntegrationTest {
                         "uk_projects_key", "uk_tasks_project_no", "uk_task_due_alert");
         assertThat(jdbc.queryForObject("""
                 SELECT is_nullable FROM information_schema.columns
-                WHERE table_schema = DATABASE() AND table_name = 'users' AND column_name = 'department_id'
+                WHERE table_schema = current_schema() AND table_name = 'users' AND column_name = 'department_id'
                 """, String.class)).isEqualTo("NO");
     }
 
     @Test
     void repeatedMigrationDoesNotRecreateSchema() {
         assertThat(flyway.migrate().migrationsExecuted).isZero();
-        assertThat(flyway.info().applied()).hasSize(9);
+        assertThat(flyway.info().applied()).hasSize(1);
     }
 }

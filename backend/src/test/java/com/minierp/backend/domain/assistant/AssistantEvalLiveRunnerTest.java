@@ -7,7 +7,7 @@ import com.minierp.backend.assistanteval.EvalKeyEntry;
 import com.minierp.backend.assistanteval.EvalQuestion;
 import com.minierp.backend.assistanteval.TruthCalculator;
 import com.minierp.backend.domain.assistant.service.AssistantService;
-import com.minierp.backend.support.MariaDbIntegrationTest;
+import com.minierp.backend.support.PostgresIntegrationTest;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -40,7 +40,7 @@ import static org.mockito.Mockito.when;
 @EnabledIfSystemProperty(named = "assistant.eval.live", matches = "true")
 @EnabledIfEnvironmentVariable(named = "ANTHROPIC_API_KEY", matches = ".+")
 @TestPropertySource(properties = { "workflow.ai.enabled=true", "workflow.ai.daily-limit=1000" })
-class AssistantEvalLiveRunnerTest extends MariaDbIntegrationTest {
+class AssistantEvalLiveRunnerTest extends PostgresIntegrationTest {
     @Container
     static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7.4-alpine").withExposedPorts(6379);
 

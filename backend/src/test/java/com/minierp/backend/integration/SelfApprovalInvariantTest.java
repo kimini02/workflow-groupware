@@ -6,7 +6,7 @@ import com.minierp.backend.domain.user.entity.User;
 import com.minierp.backend.domain.user.entity.UserRole;
 import com.minierp.backend.domain.user.repository.UserRepository;
 import com.minierp.backend.global.security.JwtTokenProvider;
-import com.minierp.backend.support.MariaDbIntegrationTest;
+import com.minierp.backend.support.PostgresIntegrationTest;
 import java.time.*;
 import java.util.*;
 import java.util.stream.Stream;
@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @AutoConfigureMockMvc
-class SelfApprovalInvariantTest extends MariaDbIntegrationTest {
+class SelfApprovalInvariantTest extends PostgresIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
     @Autowired JdbcTemplate jdbc;
@@ -43,8 +43,8 @@ class SelfApprovalInvariantTest extends MariaDbIntegrationTest {
         jdbc.update("UPDATE users SET department_id=1 WHERE id=?", chief.getId());
         jdbc.update("UPDATE departments SET parent_id=NULL,head_user_id=? WHERE id=1", chief.getId());
         jdbc.update("UPDATE departments SET parent_id=1,head_user_id=? WHERE id=2", leader.getId());
-        jdbc.update("UPDATE approval_forms SET skip_self=1,dedupe_approver=1,fallback_to_upper=1");
-        jdbc.update("UPDATE approval_forms SET allow_line_edit=1 WHERE code='GENERAL'");
+        jdbc.update("UPDATE approval_forms SET skip_self=true,dedupe_approver=true,fallback_to_upper=true");
+        jdbc.update("UPDATE approval_forms SET allow_line_edit=true WHERE code='GENERAL'");
         jdbc.update("DELETE FROM approval_form_steps WHERE form_id=3");
         jdbc.update("INSERT INTO approval_form_steps(form_id,step_order,line_kind,approver_type) "
                 + "VALUES(3,1,'APPROVER','DEPT_HEAD'),(3,2,'APPROVER','UPPER_DEPT_HEAD')");
@@ -209,7 +209,7 @@ class SelfApprovalInvariantTest extends MariaDbIntegrationTest {
                     + "VALUES(3,1,'APPROVER','USER',?)", drafter.getId());
         } else {
             String code = "T" + UUID.randomUUID().toString().replace("-", "");
-            jdbc.update("INSERT INTO roles(code,name,is_system) VALUES(?, '검증 전용 역할',0)", code);
+            jdbc.update("INSERT INTO roles(code,name,is_system) VALUES(?, '검증 전용 역할',false)", code);
             long role = jdbc.queryForObject("SELECT id FROM roles WHERE code=?", Long.class, code);
             jdbc.update("INSERT INTO user_roles(user_id,role_id) VALUES(?,?)", drafter.getId(), role);
             jdbc.update("INSERT INTO approval_form_steps(form_id,step_order,line_kind,approver_type,role_id) "
@@ -310,7 +310,7 @@ class SelfApprovalInvariantTest extends MariaDbIntegrationTest {
     @ValueSource(strings = {"USER", "ROLE"})
     void disabledSkipSelfKeepsRuleDrafterPending(String type) throws Exception {
         selfRule(type, employee);
-        jdbc.update("UPDATE approval_forms SET skip_self=0 WHERE code='GENERAL'");
+        jdbc.update("UPDATE approval_forms SET skip_self=false WHERE code='GENERAL'");
         assertThat(ids(preview("GENERAL", employee).path("finalLine"))).containsExactly(employee.getId());
         var submitted = data(postAs("/api/v1/approval-documents/" + draft("GENERAL", employee) + "/submit",
                 employee, null));
@@ -320,7 +320,7 @@ class SelfApprovalInvariantTest extends MariaDbIntegrationTest {
 
     @Test
     void manualSelfIsRejectedEvenWhenSkipSelfIsDisabled() throws Exception {
-        jdbc.update("UPDATE approval_forms SET skip_self=0 WHERE code='GENERAL'");
+        jdbc.update("UPDATE approval_forms SET skip_self=false WHERE code='GENERAL'");
         postAs("/api/v1/approval-documents", employee, request(List.of(step(employee, "APPROVER"))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("error.message").value("본인은 결재자로 지정할 수 없습니다."));

@@ -91,31 +91,32 @@ public class GlobalExceptionHandler {
         return response.body(ErrorResponse.of(clock, errorCode));
     }
 
-    /** MariaDB 교착(1213)과 잠금 대기 초과(1205). 실패한 트랜잭션은 롤백되므로 다시 시도하면 처리될 수 있다. */
-    private static final Set<Integer> LOCK_CONFLICT_ERRORS = Set.of(1213, 1205);
+    /** PostgreSQL 교착, 잠금 대기 초과, 직렬화 실패는 재시도 가능한 409로 안내한다. */
+    private static final Set<String> LOCK_CONFLICT_STATES = Set.of("40P01", "55P03", "40001");
 
-    /**
-     * 잠금 충돌만 409로 바꾸고 나머지 DB 오류는 기존 500 처리로 넘긴다. Spring의 기본 변환기는 1205(SQLState HY000)를
-     * 잠금 예외로 분류하지 않으므로 예외 종류 대신 원인의 MariaDB 오류 번호로 판단한다.
-     */
     @ExceptionHandler(DataAccessException.class)
     public ResponseEntity<ErrorResponse> handleDataAccess(
             DataAccessException exception, jakarta.servlet.http.HttpServletRequest request) {
-        Integer lockError = lockConflictError(exception);
-        if (lockError == null) {
+        String sqlState = lockConflictState(exception);
+        if (sqlState == null) {
             return handleException(exception, request);
         }
         // 자동 재시도 대신 빈도를 센다. 사용자·문서 내용·SQL 값은 남기지 않는다.
-        log.warn("Lock conflict answered with 409 mariadbError={} method={} path={}", lockError,
+        log.warn("Lock conflict answered with 409 sqlState={} method={} path={}", sqlState,
                 request.getMethod(), pathPattern(request));
         ErrorCode errorCode = ErrorCode.LOCK_CONFLICT;
         return ResponseEntity.status(errorCode.getStatus()).body(ErrorResponse.of(clock, errorCode));
     }
 
-    private static Integer lockConflictError(Throwable exception) {
+    private static String lockConflictState(Throwable exception) {
         for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
-            if (cause instanceof SQLException sqlException && LOCK_CONFLICT_ERRORS.contains(sqlException.getErrorCode())) {
-                return sqlException.getErrorCode();
+            if (cause instanceof SQLException sqlException) {
+                for (SQLException next = sqlException; next != null; next = next.getNextException()) {
+                    String state = next.getSQLState();
+                    if (state != null && LOCK_CONFLICT_STATES.contains(state)) {
+                        return state;
+                    }
+                }
             }
         }
         return null;

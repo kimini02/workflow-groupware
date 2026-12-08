@@ -22,7 +22,7 @@ class M3AttendanceTest extends AttendanceTestSupport {
         var in = data(postAs("/api/v1/attendance/clock-in", employeeToken, null));
         assertThat(in.path("inResult").asText()).isEqualTo("ON_TIME");
         jdbc.update(
-                "UPDATE work_schedules SET start_time='10:00',end_time='19:00',late_grace_min=0 WHERE is_default=1");
+                "UPDATE work_schedules SET start_time='10:00',end_time='19:00',late_grace_min=0 WHERE is_default=true");
         at(date, LocalTime.of(17, 59));
         var early = data(postAs("/api/v1/attendance/clock-out", employeeToken, null));
         assertThat(early.path("outResult").asText()).isEqualTo("EARLY");
@@ -31,7 +31,7 @@ class M3AttendanceTest extends AttendanceTestSupport {
         assertThat(data(postAs("/api/v1/attendance/clock-out", employeeToken, null)).path("outResult").asText())
                 .isEqualTo("ON_TIME");
         jdbc.update(
-                "UPDATE work_schedules SET start_time='09:00',end_time='18:00',late_grace_min=10 WHERE is_default=1");
+                "UPDATE work_schedules SET start_time='09:00',end_time='18:00',late_grace_min=10 WHERE is_default=true");
         at(date, LocalTime.of(9, 11));
         assertThat(data(postAs("/api/v1/attendance/clock-in", outsideToken, null)).path("inResult").asText())
                 .isEqualTo("LATE");
@@ -114,7 +114,7 @@ class M3AttendanceTest extends AttendanceTestSupport {
         assertThat(data(getAs("/api/v1/attendance/me?month=" + month, employeeToken)).path("days").size())
                 .isEqualTo(month.lengthOfMonth());
         jdbc.update(
-                "UPDATE role_permissions SET can_create=0 WHERE role_id=3 AND menu_id=(SELECT id FROM menus WHERE code='MY_ATTENDANCE')");
+                "UPDATE role_permissions SET can_create=false WHERE role_id=3 AND menu_id=(SELECT id FROM menus WHERE code='MY_ATTENDANCE')");
         try {
             postAs("/api/v1/attendance/clock-in", outsideToken, null).andExpect(status().isForbidden());
             assertThat(
@@ -123,7 +123,7 @@ class M3AttendanceTest extends AttendanceTestSupport {
                     .isZero();
         } finally {
             jdbc.update(
-                    "UPDATE role_permissions SET can_create=1 WHERE role_id=3 AND menu_id=(SELECT id FROM menus WHERE code='MY_ATTENDANCE')");
+                    "UPDATE role_permissions SET can_create=true WHERE role_id=3 AND menu_id=(SELECT id FROM menus WHERE code='MY_ATTENDANCE')");
         }
     }
 }

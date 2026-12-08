@@ -45,7 +45,7 @@ public class LeaveStore {
             LocalDateTime now) {
         return db.update("""
             INSERT INTO leave_requests(document_id,leave_type,start_date,end_date,used_days,handover_user_id,reason,created_at,updated_at)
-            VALUES(:id,:type,:start,:end,0,:handover,:reason,:now,:now) ON DUPLICATE KEY UPDATE leave_type=VALUES(leave_type),start_date=VALUES(start_date),end_date=VALUES(end_date),used_days=0,handover_user_id=VALUES(handover_user_id),reason=VALUES(reason),updated_at=VALUES(updated_at)
+            VALUES(:id,:type,:start,:end,0,:handover,:reason,:now,:now) ON CONFLICT (document_id) DO UPDATE SET leave_type=EXCLUDED.leave_type,start_date=EXCLUDED.start_date,end_date=EXCLUDED.end_date,used_days=0,handover_user_id=EXCLUDED.handover_user_id,reason=EXCLUDED.reason,updated_at=EXCLUDED.updated_at
             """,
                 map("id", id, "type", type, "start", start, "end", end, "handover", handover,
                         "reason", reason, "now", now));

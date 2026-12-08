@@ -15,20 +15,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * 잠금 대기 초과(1205)를 짧은 대기 제한(1초)으로 만들고, 쓰기 한 건 뒤에 실패한 요청이 409를 받고 그 쓰기까지 롤백되는지
+ * 잠금 대기 초과(55P03)를 짧은 대기 제한(1초)으로 만들고, 쓰기 한 건 뒤에 실패한 요청이 409를 받고 그 쓰기까지 롤백되는지
  * 확인한다. 요청은 MockMvc로 보낸다(서버 포트 없음).
  * <p>
  * 2단계 문서의 1단계 승인은 자기 결재 줄을 갱신한 뒤 다음 결재자 쪽 쓰기(다음 줄 갱신·알림)에서 다음 결재자 행의
  * 공유 잠금이 필요하다. 테스트 연결이 그 행을 잡아 두면 첫 쓰기 뒤에 대기 초과가 난다.
  */
 @Import(JdbcProbe.Configuration.class)
-@TestPropertySource(properties = "spring.datasource.hikari.connection-init-sql=SET SESSION innodb_lock_wait_timeout=1")
+@TestPropertySource(properties = "spring.datasource.hikari.connection-init-sql=SET lock_timeout = '1s'")
 class LockConflictWaitTimeoutTest extends LockConflictTestSupport {
     @Test
     void lockWaitTimeoutAfterAWriteAnswersConflictAndRollsBackThatWrite() throws Exception {
-        assertThat(jdbc.queryForObject("SELECT @@SESSION.innodb_lock_wait_timeout", Integer.class)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT @@GLOBAL.innodb_rollback_on_timeout", Integer.class))
-                .as("DB는 실패한 문장만 되돌린다. 앞선 쓰기는 애플리케이션 롤백으로만 사라진다").isZero();
+        assertThat(jdbc.queryForObject("SHOW lock_timeout", String.class)).isEqualTo("1s");
         var drafter = person("timeout-drafter");
         var first = person("timeout-first");
         var second = person("timeout-second");
@@ -37,7 +35,7 @@ class LockConflictWaitTimeoutTest extends LockConflictTestSupport {
         handlerLog.list.clear();
 
         List<String> writes = new CopyOnWriteArrayList<>();
-        try (var holder = DriverManager.getConnection(DATABASE.getJdbcUrl(), "root", DATABASE.getPassword())) {
+        try (var holder = DriverManager.getConnection(DATABASE.getJdbcUrl(), DATABASE.getUsername(), DATABASE.getPassword())) {
             holder.setAutoCommit(false);
             try (var lock = holder.prepareStatement("SELECT id FROM users WHERE id=? FOR UPDATE")) {
                 lock.setLong(1, second.user().getId());
@@ -63,7 +61,7 @@ class LockConflictWaitTimeoutTest extends LockConflictTestSupport {
         assertThat(writes).as("대기 초과 전에 끝난 쓰기").containsExactly("line_action_update rows=1");
         assertThat(rows(document)).as("앞선 쓰기까지 처리 전과 같다").isEqualTo(before);
         assertThat(warnings()).singleElement().extracting(event -> event.getFormattedMessage())
-                .isEqualTo("Lock conflict answered with 409 mariadbError=1205 method=POST path=" + APPROVE_PATTERN);
+                .isEqualTo("Lock conflict answered with 409 sqlState=55P03 method=POST path=" + APPROVE_PATTERN);
         assertThat(errors()).isEmpty();
 
         // 잠금이 풀리면 같은 요청이 처리된다.

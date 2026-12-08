@@ -19,7 +19,7 @@ class M2LegacyApprovalRaceTest {
     @Test
     void unconditionalLegacyApprovalAcceptsBothRequestsInTenControlledRaces() throws Exception {
         var source = new DriverManagerDataSource(DATABASE.getJdbcUrl(), DATABASE.getUsername(), DATABASE.getPassword());
-        Flyway.configure().dataSource(source).target("2").load().migrate();
+        Flyway.configure().dataSource(source).locations("classpath:db/mariadb-history").target("2").load().migrate();
         var jdbc = new JdbcTemplate(source);
         jdbc.update("""
             INSERT INTO users(id,created_at,login_id,user_name,user_email,department_id,position_id,status,

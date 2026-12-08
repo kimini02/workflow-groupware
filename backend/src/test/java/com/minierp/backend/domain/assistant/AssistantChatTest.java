@@ -34,7 +34,7 @@ class AssistantChatTest extends AssistantTestSupport {
         assertThat(((Number) row.get("input_tokens")).longValue()).isEqualTo(2700);
         assertThat(row.get("model")).isEqualTo("claude-sonnet-5-5");
         assertThat(row.get("effort")).isEqualTo("low");
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM assistant_tool_calls WHERE tool_name='get_my_leave_balance' AND allowed=1 AND result_rows=1",
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM assistant_tool_calls WHERE tool_name='get_my_leave_balance' AND allowed=true AND result_rows=1",
                 Map.of(), Integer.class)).isEqualTo(1);
         // 답 원문은 어떤 칸에도 저장하지 않는다(그런 칸 자체가 없다).
         String everything = String.join("|", jdbc.query("SELECT CONCAT_WS('|',question,status,IFNULL(refuse_reason,''),IFNULL(error_code,'')) FROM assistant_requests",
@@ -43,7 +43,7 @@ class AssistantChatTest extends AssistantTestSupport {
         assertThat(everything).doesNotContain("남은 연차는").doesNotContain("8.5일");
         assertThat(reply.data().path("requestId").asText()).isEqualTo(String.valueOf(row.get("id")));
         assertThat(jdbc.queryForObject("""
-            SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE()
+            SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=current_schema()
               AND table_name IN ('assistant_requests','assistant_tool_calls') AND column_name IN ('answer','reply','content','response')
             """, Map.of(), Integer.class)).isZero();
     }
@@ -165,7 +165,7 @@ class AssistantChatTest extends AssistantTestSupport {
         JsonNode result = lastToolResults(model.requests.get(1)).get(0);
         assertThat(result.path("is_error").asBoolean()).isTrue();
         assertThat(result.path("content").asText()).contains("UNKNOWN_TOOL");
-        assertThat(jdbc.queryForObject("SELECT allowed FROM assistant_tool_calls", Map.of(), Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT allowed FROM assistant_tool_calls", Map.of(), Boolean.class)).isFalse();
         // 결재 문서 상태는 그대로다.
         assertThat(jdbc.queryForObject("SELECT status FROM approval_documents WHERE doc_no='HR-2026-0212'", Map.of(), String.class))
                 .isEqualTo("IN_PROGRESS");

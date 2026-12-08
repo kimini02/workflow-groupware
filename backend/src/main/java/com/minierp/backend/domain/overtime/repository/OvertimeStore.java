@@ -16,14 +16,14 @@ public class OvertimeStore {
     public int upsertBody(long id, LocalDate date, LocalTime start, LocalTime end, String reason, LocalDateTime now) {
         return db.update("""
             INSERT INTO overtime_requests(document_id,overtime_date,start_time,end_time,reason,created_at,updated_at)
-            VALUES(:id,:date,:start,:end,:reason,:now,:now) ON DUPLICATE KEY UPDATE overtime_date=VALUES(overtime_date),start_time=VALUES(start_time),end_time=VALUES(end_time),reason=VALUES(reason),updated_at=VALUES(updated_at)
+            VALUES(:id,:date,:start,:end,:reason,:now,:now) ON CONFLICT (document_id) DO UPDATE SET overtime_date=EXCLUDED.overtime_date,start_time=EXCLUDED.start_time,end_time=EXCLUDED.end_time,reason=EXCLUDED.reason,updated_at=EXCLUDED.updated_at
             """,
                 map("id", id, "date", date, "start", start, "end", end, "reason", reason, "now", now));
     }
 
     public Map<String, Object> findBody(long id) {
         return db.one(
-                "SELECT overtime_date AS overtimeDate,TIME_FORMAT(start_time,'%H:%i:%s') AS startTime,TIME_FORMAT(end_time,'%H:%i:%s') AS endTime,reason FROM overtime_requests WHERE document_id=:id",
+                "SELECT overtime_date AS \"overtimeDate\",left(CAST(start_time AS text),8) AS \"startTime\",left(CAST(end_time AS text),8) AS \"endTime\",reason FROM overtime_requests WHERE document_id=:id",
                 map("id", id), ErrorCode.DOCUMENT_NOT_FOUND);
     }
 

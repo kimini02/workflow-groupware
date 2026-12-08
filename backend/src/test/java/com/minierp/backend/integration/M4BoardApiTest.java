@@ -52,11 +52,11 @@ class M4BoardApiTest extends BoardTestSupport {
     }
 
     void grant(long user, String scope, boolean update) {
-        long role = db.insert("INSERT INTO roles(code,name,is_system) VALUES(:code,'검증',0)",
+        long role = db.insert("INSERT INTO roles(code,name,is_system) VALUES(:code,'검증',false)",
                 map("code", UUID.randomUUID().toString()));
         jdbc.update("DELETE FROM user_roles WHERE user_id=?", user);
         jdbc.update("INSERT INTO user_roles VALUES(?,?)", user, role);
-        jdbc.update("INSERT INTO role_permissions SELECT ?,id,1,1,?,0,? FROM menus WHERE code='PROJECT'", role, update,
+        jdbc.update("INSERT INTO role_permissions SELECT ?,id,true,true,?,false,? FROM menus WHERE code='PROJECT'", role, update,
                 scope);
     }
 

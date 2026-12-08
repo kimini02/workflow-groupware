@@ -5,7 +5,7 @@ import com.minierp.backend.domain.notification.service.NotificationService;
 import com.minierp.backend.domain.user.entity.*;
 import com.minierp.backend.domain.user.repository.UserRepository;
 import com.minierp.backend.global.security.JwtTokenProvider;
-import com.minierp.backend.support.MariaDbIntegrationTest;
+import com.minierp.backend.support.PostgresIntegrationTest;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @AutoConfigureMockMvc
-class M2DocumentIntegrationTest extends MariaDbIntegrationTest {
+class M2DocumentIntegrationTest extends PostgresIntegrationTest {
     @Autowired
     MockMvc mvc;
     @Autowired

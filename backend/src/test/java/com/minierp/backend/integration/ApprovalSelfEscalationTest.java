@@ -6,7 +6,7 @@ import com.minierp.backend.domain.user.entity.User;
 import com.minierp.backend.domain.user.entity.UserRole;
 import com.minierp.backend.domain.user.repository.UserRepository;
 import com.minierp.backend.global.security.JwtTokenProvider;
-import com.minierp.backend.support.MariaDbIntegrationTest;
+import com.minierp.backend.support.PostgresIntegrationTest;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
@@ -24,7 +24,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @AutoConfigureMockMvc
-class ApprovalSelfEscalationTest extends MariaDbIntegrationTest {
+class ApprovalSelfEscalationTest extends PostgresIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
     @Autowired JdbcTemplate jdbc;
@@ -44,7 +44,7 @@ class ApprovalSelfEscalationTest extends MariaDbIntegrationTest {
         jdbc.update("UPDATE users SET department_id=1 WHERE id=?", chief.getId());
         jdbc.update("UPDATE departments SET parent_id=NULL,head_user_id=? WHERE id=1", chief.getId());
         jdbc.update("UPDATE departments SET parent_id=1,head_user_id=? WHERE id=2", leader.getId());
-        jdbc.update("UPDATE approval_forms SET skip_self=1,dedupe_approver=1,fallback_to_upper=1");
+        jdbc.update("UPDATE approval_forms SET skip_self=true,dedupe_approver=true,fallback_to_upper=true");
         // Keep the actual V3/V4 form steps, including both steps of LEAVE/GENERAL.
         leaveDate = LocalDate.now(clock).with(next(DayOfWeek.MONDAY));
         for (var person : List.of(employee, leader, chief)) {
@@ -239,7 +239,7 @@ class ApprovalSelfEscalationTest extends MariaDbIntegrationTest {
 
     @Test
     void disablingSkipSelfKeepsTheOriginalApprover() throws Exception {
-        jdbc.update("UPDATE approval_forms SET skip_self=0 WHERE code='OVERTIME'");
+        jdbc.update("UPDATE approval_forms SET skip_self=false WHERE code='OVERTIME'");
         assertThat(ids(preview("OVERTIME", leader).path("finalLine"))).containsExactly(leader.getId());
         var submitted = data(postAs("/api/v1/approval-documents/" + draft("OVERTIME", leader) + "/submit", leader, null));
         assertThat(submitted.path("status").asText()).isEqualTo("IN_PROGRESS");

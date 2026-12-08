@@ -38,7 +38,7 @@ public class ProjectStore {
     }
 
     public int insertLeaderIfMissing(long projectId, Long userId, LocalDateTime now) {
-        return db.update("INSERT IGNORE INTO project_members(project_id,user_id,created_at) VALUES(:p,:u,:now)",
+        return db.update("INSERT INTO project_members(project_id,user_id,created_at) VALUES(:p,:u,:now) ON CONFLICT (project_id,user_id) DO NOTHING",
                 map("p", projectId, "u", userId, "now", now));
     }
 

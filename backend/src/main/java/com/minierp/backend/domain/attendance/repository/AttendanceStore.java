@@ -33,9 +33,9 @@ public class AttendanceStore {
 
     public Schedule schedule(long user) {
         var scheduleRow = db.one("""
-          SELECT w.start_time,w.end_time,w.late_grace_min,d.name,IF(d.work_schedule_id IS NULL,'COMPANY','DEPARTMENT') AS source
+          SELECT w.start_time,w.end_time,w.late_grace_min,d.name,CASE WHEN d.work_schedule_id IS NULL THEN 'COMPANY' ELSE 'DEPARTMENT' END AS source
           FROM users u JOIN departments d ON d.id=u.department_id JOIN work_schedules w ON
-          (d.work_schedule_id=w.id OR (d.work_schedule_id IS NULL AND w.is_default=1)) WHERE u.id=:user
+          (d.work_schedule_id=w.id OR (d.work_schedule_id IS NULL AND w.is_default=true)) WHERE u.id=:user
           """, map("user", user), ErrorCode.USER_NOT_FOUND);
         return new Schedule(time(scheduleRow.get("start_time")), time(scheduleRow.get("end_time")),
                 ((Number) scheduleRow.get("late_grace_min")).intValue(), (String) scheduleRow.get("source"),
@@ -72,7 +72,7 @@ public class AttendanceStore {
     public Map<String, Object> record(long user, LocalDate date, boolean lock) {
         var rows = db.rows(
                 "SELECT a.*,d.doc_no AS fix_doc_no FROM attendances a LEFT JOIN approval_documents d ON d.id=a.fix_document_id WHERE a.user_id=:user AND a.work_date=:date"
-                        + (lock ? " FOR UPDATE" : ""), map("user", user, "date", date));
+                        + (lock ? " FOR UPDATE OF a" : ""), map("user", user, "date", date));
         return rows.isEmpty() ? null : rows.get(0);
     }
 
@@ -82,17 +82,17 @@ public class AttendanceStore {
           SELECT a.id,a.clock_in_at,a.clock_out_at,a.day_type,a.in_result,a.out_result,
             COALESCE(a.sched_start,w.start_time) AS sched_start,COALESCE(a.sched_end,w.end_time) AS sched_end,
             COALESCE(a.sched_grace_min,w.late_grace_min) AS sched_grace_min,
-            COALESCE(a.sched_source,IF(d.work_schedule_id IS NULL,'COMPANY','DEPARTMENT')) AS sched_source,
+            COALESCE(a.sched_source,CASE WHEN d.work_schedule_id IS NULL THEN 'COMPANY' ELSE 'DEPARTMENT' END) AS sched_source,
             COALESCE(a.sched_department_name,d.name) AS sched_department_name,h.name AS holiday_name,
             l.id AS leave_id,l.doc_no AS leave_no,l.leave_type,
             monthly.late_count,monthly.absent_count
           FROM users u JOIN departments d ON d.id=u.department_id
-          JOIN work_schedules w ON (w.id=d.work_schedule_id OR (d.work_schedule_id IS NULL AND w.is_default=1))
-          CROSS JOIN (SELECT COALESCE(SUM(in_result='LATE'),0) AS late_count,COALESCE(SUM(absent=1),0) AS absent_count
+          JOIN work_schedules w ON (w.id=d.work_schedule_id OR (d.work_schedule_id IS NULL AND w.is_default=true))
+          CROSS JOIN (SELECT COUNT(*) FILTER (WHERE in_result='LATE') AS late_count,COUNT(*) FILTER (WHERE absent) AS absent_count
             FROM attendances WHERE user_id=:user AND work_date BETWEEN :begin AND :end) monthly
           LEFT JOIN attendances a ON a.user_id=u.id AND a.work_date=:date
           LEFT JOIN holidays h ON h.holiday_date=:date
-          LEFT JOIN (SELECT x.leave_type,doc.id,doc.doc_no FROM approval_documents doc JOIN leave_requests x ON x.document_id=doc.id
+          LEFT JOIN LATERAL (SELECT x.leave_type,doc.id,doc.doc_no FROM approval_documents doc JOIN leave_requests x ON x.document_id=doc.id
             WHERE doc.drafter_id=:user AND doc.status='APPROVED' AND x.start_date<=:date AND x.end_date>=:date ORDER BY doc.id LIMIT 1) l ON 1=1
           WHERE u.id=:user
           """, map("user", user, "date", date, "begin", month.atDay(1), "end", month.atEndOfMonth()), ErrorCode
@@ -132,7 +132,7 @@ public class AttendanceStore {
         // A repeated batch changes neither business values nor audit times when the verdict is identical.
         db.update("""
           UPDATE attendances SET clock_in_at=:in,clock_out_at=:out,day_type=:day,in_result=:inResult,out_result=:outResult,absent=:absent,judged_at=:now,updated_at=:now
-          WHERE id=:id AND NOT(clock_in_at<=>:in AND clock_out_at<=>:out AND day_type<=>:day AND in_result<=>:inResult AND out_result<=>:outResult AND absent<=>:absent)
+          WHERE id=:id AND NOT(clock_in_at IS NOT DISTINCT FROM :in AND clock_out_at IS NOT DISTINCT FROM :out AND day_type IS NOT DISTINCT FROM :day AND in_result IS NOT DISTINCT FROM :inResult AND out_result IS NOT DISTINCT FROM :outResult AND absent IS NOT DISTINCT FROM :absent)
           """, map("id", row.get("id"), "in", in, "out", out, "day", day, "inResult", judged.inResult(), "outResult",
                 judged.outResult(),
                 "absent", row.get("fix_document_id") != null && (in != null || out != null) ? false : judged.absent(),

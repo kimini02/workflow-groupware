@@ -37,7 +37,7 @@ public class AssistantQueries {
         var args = map("me", asker, "from", from, "to", to, "limit", limit);
         long total = db.count("SELECT COUNT(*) " + where, args);
         var rows = db.rows("SELECT u.user_name AS name,dep.name AS department,l.leave_type,l.start_date,l.end_date " + where
-                + " ORDER BY l.start_date,u.user_name,l.id LIMIT :limit", args);
+                + " ORDER BY l.start_date,u.user_name COLLATE workflow_name_order,l.id LIMIT :limit", args);
         String department = db.rows("SELECT d.name FROM users a JOIN departments d ON d.id=a.department_id WHERE a.id=:me", args)
                 .stream().map(row -> (String) row.get("name")).findFirst().orElse(null);
         return new LeaveRows(rows, total, department);

@@ -67,8 +67,8 @@ public class TaskStore {
 
     public int updateRebalancedPositions(long projectId, String status, long moving) {
         return db.update("""
-    UPDATE tasks t JOIN (SELECT id,ROW_NUMBER() OVER(ORDER BY position,id)*1024 AS new_position FROM tasks
-      WHERE project_id=:p AND task_status=:status AND id<>:moving) ranked ON ranked.id=t.id SET t.position=ranked.new_position
+    UPDATE tasks t SET position=ranked.new_position FROM (SELECT id,ROW_NUMBER() OVER(ORDER BY position,id)*1024 AS new_position FROM tasks
+      WHERE project_id=:p AND task_status=:status AND id<>:moving) ranked WHERE ranked.id=t.id
     """,
                 map("p", projectId, "status", status, "moving", moving));
     }
@@ -76,8 +76,7 @@ public class TaskStore {
     public int insertDueClaim(Object task, Object user, Object due, LocalDateTime now) {
         return db.update("""
       INSERT INTO task_due_alerts(task_id,user_id,due_date,created_at)
-      SELECT :task,:user,:due,:now FROM DUAL
-      WHERE NOT EXISTS (SELECT 1 FROM task_due_alerts WHERE task_id=:task AND user_id=:user AND due_date=:due)
+      VALUES(:task,:user,:due,:now) ON CONFLICT (task_id,user_id,due_date) DO NOTHING
       """,
                 map("task", task, "user", user, "due", due, "now", now));
     }

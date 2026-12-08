@@ -7,7 +7,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.minierp.backend.assistanteval.EvalDay;
 import com.minierp.backend.global.security.JwtTokenProvider;
-import com.minierp.backend.support.MariaDbIntegrationTest;
+import com.minierp.backend.support.PostgresIntegrationTest;
 import java.time.Clock;
 import java.util.Map;
 import javax.sql.DataSource;
@@ -39,7 +39,7 @@ import org.testcontainers.junit.jupiter.Container;
 @AutoConfigureMockMvc
 @Import(AssistantTestSupport.FakeModelConfig.class)
 @TestPropertySource(properties = { "workflow.ai.enabled=true" })
-public abstract class AssistantTestSupport extends MariaDbIntegrationTest {
+public abstract class AssistantTestSupport extends PostgresIntegrationTest {
     @TestConfiguration(proxyBeanMethods = false)
     static class FakeModelConfig {
         @Bean

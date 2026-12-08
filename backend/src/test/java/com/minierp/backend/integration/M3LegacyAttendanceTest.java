@@ -21,7 +21,7 @@ class M3LegacyAttendanceTest {
     @BeforeAll
     static void setup() {
         var source = new DriverManagerDataSource(DATABASE.getJdbcUrl(), DATABASE.getUsername(), DATABASE.getPassword());
-        Flyway.configure().dataSource(source).target("3").load().migrate();
+        Flyway.configure().dataSource(source).locations("classpath:db/mariadb-history").target("3").load().migrate();
         db = new JdbcTemplate(source);
     }
 

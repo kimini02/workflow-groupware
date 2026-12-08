@@ -16,7 +16,7 @@ public class AttendanceFixStore {
     public int upsertBody(long id, LocalDate date, LocalTime in, LocalTime out, String reason) {
         return db.update("""
           INSERT INTO attendance_fix_requests(document_id,work_date,clock_in,clock_out,reason) VALUES(:id,:date,:in,:out,:reason)
-          ON DUPLICATE KEY UPDATE work_date=VALUES(work_date),clock_in=VALUES(clock_in),clock_out=VALUES(clock_out),reason=VALUES(reason),before_json=NULL
+          ON CONFLICT (document_id) DO UPDATE SET work_date=EXCLUDED.work_date,clock_in=EXCLUDED.clock_in,clock_out=EXCLUDED.clock_out,reason=EXCLUDED.reason,before_json=NULL
           """,
                 map("id", id, "date", date, "in", in, "out", out, "reason", reason));
     }
@@ -49,7 +49,7 @@ public class AttendanceFixStore {
 
     public int updateAttendanceFix(long doc, long user, LocalDate date, LocalDateTime now) {
         return db.update(
-                "UPDATE attendances SET absent=0,fix_document_id=:doc,judged_at=:now,updated_at=:now WHERE user_id=:user AND work_date=:date",
+                "UPDATE attendances SET absent=false,fix_document_id=:doc,judged_at=:now,updated_at=:now WHERE user_id=:user AND work_date=:date",
                 map("doc", doc, "user", user, "date", date, "now", now));
     }
 }

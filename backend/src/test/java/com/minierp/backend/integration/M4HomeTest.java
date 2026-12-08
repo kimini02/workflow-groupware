@@ -116,7 +116,7 @@ class M4HomeTest extends BoardTestSupport {
         postAs("/api/v1/attendance/clock-in", employeeToken, null).andExpect(status().is2xxSuccessful());
         assertThat(data(getAs("/api/v1/home", employeeToken)).path("today"))
                 .isEqualTo(data(getAs("/api/v1/attendance/today", employeeToken)));
-        jdbc.update("INSERT INTO holidays(holiday_date,name,substitute) VALUES(?,'검증 휴일',0)", date);
+        jdbc.update("INSERT INTO holidays(holiday_date,name,substitute) VALUES(?,'검증 휴일',false)", date);
         assertThat(data(getAs("/api/v1/home", employeeToken)).path("today"))
                 .isEqualTo(data(getAs("/api/v1/attendance/today", employeeToken)));
         jdbc.update("DELETE FROM holidays WHERE holiday_date=?", date);

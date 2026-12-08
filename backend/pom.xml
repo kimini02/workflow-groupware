@@ -70,7 +70,7 @@
 		</dependency>
 		<dependency>
 			<groupId>org.flywaydb</groupId>
-			<artifactId>flyway-mysql</artifactId>
+			<artifactId>flyway-database-postgresql</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.springdoc</groupId>
@@ -108,8 +108,8 @@
 			<optional>true</optional>
 		</dependency>
 		<dependency>
-			<groupId>org.mariadb.jdbc</groupId>
-			<artifactId>mariadb-java-client</artifactId>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
 			<scope>runtime</scope>
 		</dependency>
 		<dependency>
@@ -132,6 +132,22 @@
 			<artifactId>h2</artifactId>
 			<scope>test</scope>
 		</dependency>
+        <!-- Archived MariaDB migrations and measurements are test inputs only. -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mariadb.jdbc</groupId>
+            <artifactId>mariadb-java-client</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
 		<!-- Version is managed by Spring Boot's Testcontainers BOM. -->
 		<dependency>
 			<groupId>org.testcontainers</groupId>
@@ -147,6 +163,19 @@
 
 	<build>
 		<plugins>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<!-- V2-2 remeasures only the MariaDB Handler_read cases. -->
+					<excludedGroups>mariadb-measurement</excludedGroups>
+					<excludes>
+						<!-- Existing opt-in AI evaluations require a local answer file or live provider. -->
+						<exclude>**/AssistantEvalGradeRunnerTest.java</exclude>
+						<exclude>**/AssistantEvalLiveRunnerTest.java</exclude>
+					</excludes>
+				</configuration>
+			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
