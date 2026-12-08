@@ -36,6 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static com.minierp.backend.global.persistence.SqlStore.*;
 
 @AutoConfigureMockMvc
+@org.springframework.context.annotation.Import(com.minierp.backend.support.JdbcProbe.Configuration.class)
 @TestPropertySource(properties = { "app.mail.enabled=true", "app.mail.from=no-reply@example.test",
         "app.invitation.setup-url=https://workflow.example.test/password/setup" })
 class M1AcceptanceTest extends PostgresIntegrationTest {
@@ -351,7 +352,7 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
                     try {
                         return new TransactionTemplate(transactionManager).execute(status -> {
                             long next = db.count(
-                                    "SELECT COALESCE(MAX(CAST(SUBSTRING(login_id,5) AS UNSIGNED)),0)+1 FROM users WHERE login_id LIKE :prefix",
+                                    "SELECT COALESCE(MAX(CAST(SUBSTRING(login_id,5) AS bigint)),0)+1 FROM users WHERE login_id LIKE :prefix",
                                     map("prefix", year + "%"));
                             try {
                                 rendezvous.await(10, TimeUnit.SECONDS);
@@ -483,16 +484,10 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
     }
 
     private long treeQueryCount() {
-        var tx = new TransactionTemplate(transactionManager);
-        tx.setReadOnly(true);
-        return tx.execute(status -> {
-            long before = Long.parseLong(
-                    jdbc.queryForMap("SHOW SESSION STATUS LIKE 'Com_select'").get("Value").toString());
+        try (var trace = com.minierp.backend.support.JdbcProbe.start()) {
             organizations.tree();
-            long after = Long.parseLong(
-                    jdbc.queryForMap("SHOW SESSION STATUS LIKE 'Com_select'").get("Value").toString());
-            return after - before;
-        });
+            return trace.queries.stream().filter(query -> query.sql.startsWith("select ")).count();
+        }
     }
 
     @Test
