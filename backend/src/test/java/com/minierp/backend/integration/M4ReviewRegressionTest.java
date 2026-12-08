@@ -133,11 +133,11 @@ class M4ReviewRegressionTest extends BoardTestSupport {
 
     @Test
     void projectCreationAlsoRequiresViewPermission() throws Exception {
-        long role = db.insert("INSERT INTO roles(code,name,is_system) VALUES(:code,'C only',0)",
+        long role = db.insert("INSERT INTO roles(code,name,is_system) VALUES(:code,'C only',false)",
                 map("code", UUID.randomUUID().toString()));
         jdbc.update("DELETE FROM user_roles WHERE user_id=?", employee.getId());
         jdbc.update("INSERT INTO user_roles VALUES(?,?)", employee.getId(), role);
-        jdbc.update("INSERT INTO role_permissions SELECT ?,id,0,1,0,0,'SELF' FROM menus WHERE code='PROJECT'", role);
+        jdbc.update("INSERT INTO role_permissions SELECT ?,id,false,true,false,false,'SELF' FROM menus WHERE code='PROJECT'", role);
         long before = jdbc.queryForObject("SELECT COUNT(*) FROM projects", Long.class);
         postAs("/api/v1/projects", employeeToken,
                 map("key", "CV", "title", "권한", "startDate", date, "endDate", date.plusMonths(1),

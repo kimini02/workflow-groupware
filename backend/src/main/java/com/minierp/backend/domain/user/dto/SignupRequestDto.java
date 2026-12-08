@@ -25,4 +25,10 @@ public class SignupRequestDto {
     @NotBlank(message = "아이디는 필수입니다.")
     @Size(min = 4, max = 20, message = "아이디는 4자 이상 20자 이하여야 합니다.")
     private String id;
+    public void setId(String id) {
+        this.id = id == null ? null : id.strip();
+    }
+    public void setEmail(String email) {
+        this.email = email == null ? null : email.strip();
+    }
 }

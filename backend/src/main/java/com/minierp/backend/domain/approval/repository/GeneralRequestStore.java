@@ -14,7 +14,7 @@ public class GeneralRequestStore {
 
     public int upsertBody(long id, String content, Long amount) {
         return db.update(
-                "INSERT INTO general_requests(document_id,content,amount) VALUES(:id,:content,:amount) ON DUPLICATE KEY UPDATE content=VALUES(content),amount=VALUES(amount)",
+                "INSERT INTO general_requests(document_id,content,amount) VALUES(:id,:content,:amount) ON CONFLICT (document_id) DO UPDATE SET content=EXCLUDED.content,amount=EXCLUDED.amount",
                 map("id", id, "content", content, "amount", amount));
     }
 

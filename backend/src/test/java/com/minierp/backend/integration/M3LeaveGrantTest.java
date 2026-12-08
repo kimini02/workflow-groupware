@@ -147,7 +147,7 @@ class M3LeaveGrantTest extends AttendanceTestSupport {
         jdbc.update("UPDATE users SET department_id=3 WHERE id=?", outsider.getId());
         getAs("/api/v1/leave/admin/ledger/" + outsider.getId(), leaderToken).andExpect(status().isForbidden());
         getAs("/api/v1/leave/admin/balances?departmentId=3", leaderToken).andExpect(status().isForbidden());
-        jdbc.update("UPDATE role_permissions SET can_update=1,can_create=1 WHERE role_id=2 AND menu_id=6");
+        jdbc.update("UPDATE role_permissions SET can_update=true,can_create=true WHERE role_id=2 AND menu_id=6");
         try {
             postAs("/api/v1/leave/admin/grant-runs", leaderToken, Map.of("date", date.toString()))
                     .andExpect(status().isForbidden());
@@ -156,7 +156,7 @@ class M3LeaveGrantTest extends AttendanceTestSupport {
             postAs("/api/v1/leave/admin/adjustments", leaderToken, request).andExpect(status().isForbidden());
             assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM leave_ledger", Long.class)).isEqualTo(count);
         } finally {
-            jdbc.update("UPDATE role_permissions SET can_update=0,can_create=0 WHERE role_id=2 AND menu_id=6");
+            jdbc.update("UPDATE role_permissions SET can_update=false,can_create=false WHERE role_id=2 AND menu_id=6");
         }
         var balances = data(getAs("/api/v1/leave/admin/balances?year=" + date.getYear() + "&q=employee", chiefToken));
         assertThat(balances.path("content")).anySatisfy(r -> {

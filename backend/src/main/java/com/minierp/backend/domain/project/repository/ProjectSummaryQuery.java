@@ -14,12 +14,12 @@ public final class ProjectSummaryQuery {
                         : "");
         return "WITH selected AS (" + selected + "), " + """
    task_counts AS (
-    SELECT t.project_id,COUNT(*) AS total,SUM(t.task_status='DONE') AS done,
-     SUM(t.task_status<>'DONE' AND t.end_date<:today) AS overdue
-    FROM selected s STRAIGHT_JOIN tasks t ON t.project_id=s.id GROUP BY t.project_id
+    SELECT t.project_id,COUNT(*) AS total,COUNT(*) FILTER (WHERE t.task_status='DONE') AS done,
+     CAST(COUNT(*) FILTER (WHERE t.task_status<>'DONE' AND t.end_date<:today) AS numeric) AS overdue
+    FROM selected s JOIN tasks t ON t.project_id=s.id GROUP BY t.project_id
    ), member_counts AS (
-    SELECT m.project_id,COUNT(*) AS members,SUM(m.user_id=:actor) AS mine
-    FROM selected s STRAIGHT_JOIN project_members m ON m.project_id=s.id GROUP BY m.project_id
+    SELECT m.project_id,COUNT(*) AS members,COUNT(*) FILTER (WHERE m.user_id=:actor) AS mine
+    FROM selected s JOIN project_members m ON m.project_id=s.id GROUP BY m.project_id
    )
    SELECT p.*,COALESCE(m.members,0) AS member_count,COALESCE(m.mine,0) AS is_member,
     COALESCE(t.total,0) AS task_count,COALESCE(t.done,0) AS done_count,COALESCE(t.overdue,0) AS overdue_count

@@ -41,7 +41,7 @@ public class AssistantLogStore {
                 INSERT INTO assistant_tool_calls(request_id,seq,tool_name,input_json,allowed,result_rows,latency_ms,error_code)
                 VALUES(:request,:seq,:tool,:input,:allowed,:rows,:latency,:error)
                 """, map("request", id, "seq", ++seq, "tool", run.tool(), "input", run.inputJson(),
-                    "allowed", run.allowed() ? 1 : 0, "rows", run.rows(), "latency", run.latencyMs(),
+                    "allowed", run.allowed(), "rows", run.rows(), "latency", run.latencyMs(),
                     "error", run.errorCode()));
         }
         return id;

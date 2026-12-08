@@ -13,7 +13,7 @@ public class M2LeaveQueryTest extends ApprovalApiTestSupport {
     @Test
     void previewUsesWorkingDaysAndCrossYearReturnsErrorWithoutWrites() throws Exception {
         jdbc.update(
-                "INSERT INTO holidays(holiday_date,name,substitute) VALUES(?,'휴일',0) ON DUPLICATE KEY UPDATE name=name",
+                "INSERT INTO holidays(holiday_date,name,substitute) VALUES(?,'휴일',false) ON CONFLICT (holiday_date) DO NOTHING",
                 start.plusDays(1));
         var preview = data(
                 postAs("/api/v1/leave/days-preview", employeeToken,

@@ -1,7 +1,7 @@
 package com.minierp.backend.integration;
 
 import com.fasterxml.jackson.databind.*;
-import com.minierp.backend.support.MariaDbIntegrationTest;
+import com.minierp.backend.support.PostgresIntegrationTest;
 import com.minierp.backend.domain.user.entity.*;
 import com.minierp.backend.domain.user.repository.UserRepository;
 import org.junit.jupiter.api.*;
@@ -20,7 +20,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 /** Existing end-to-end coverage now uses the M2 contract and real MariaDB. */
 @AutoConfigureMockMvc
-class CoreApiIntegrationTest extends MariaDbIntegrationTest {
+class CoreApiIntegrationTest extends PostgresIntegrationTest {
     @Autowired
     MockMvc mvc;
     @Autowired

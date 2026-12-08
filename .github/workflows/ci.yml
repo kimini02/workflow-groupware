@@ -42,6 +42,9 @@ jobs:
       - name: Test
         run: ./mvnw -B -Duser.timezone=UTC test
 
+      - name: Reject skipped tests
+        run: python3 ../.github/scripts/check-surefire.py target/surefire-reports
+
       - name: Upload surefire reports
         if: failure()
         uses: actions/upload-artifact@v7

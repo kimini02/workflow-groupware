@@ -30,7 +30,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 잠금 충돌(1213·1205)만 409가 되고, 나머지 DB 오류는 기존 500 응답·로그 그대로인지 확인한다. */
+/** 잠금 충돌(40P01·55P03·40001)만 409가 되고, 나머지 DB 오류는 기존 500 응답·로그 그대로인지 확인한다. */
 class LockConflictHandlerTest {
     private static final String PATTERN = "/api/v1/approval-documents/{id}/approve";
     private static final String PATH = "/api/v1/approval-documents/4242/approve";
@@ -60,30 +60,33 @@ class LockConflictHandlerTest {
         return request;
     }
 
-    /** JdbcTemplate이 실제로 만든 예외 모양: 1213은 CannotAcquireLockException, 1205는 UncategorizedSQLException. */
+    /** JdbcTemplate이 실제로 만든 예외 모양: SQLSTATE로 분류한다. */
     private static DataAccessException deadlock() {
         return new CannotAcquireLockException("PreparedStatementCallback; SQL [UPDATE approval_lines SET status=?]",
-                new SQLTransactionRollbackException("Deadlock found when trying to get lock", "40001", 1213));
+                new SQLTransactionRollbackException("deadlock detected", "40P01", 0));
     }
 
     private static DataAccessException lockWaitTimeout() {
         return new UncategorizedSQLException("PreparedStatementCallback", "UPDATE approval_lines SET status=?",
-                new SQLException("Lock wait timeout exceeded; try restarting transaction", "HY000", 1205));
+                new SQLException("lock timeout", "55P03", 0));
     }
 
     @Test
-    void deadlockAndLockWaitTimeoutAnswerConflictWithOneWarnLineEach() {
-        for (var exception : List.of(deadlock(), lockWaitTimeout())) {
+    void lockConflictsAnswerConflictWithOneWarnLineEach() {
+        var serialization = new CannotAcquireLockException("serialization failure",
+                new SQLTransactionRollbackException("could not serialize access", "40001", 0));
+        for (var exception : List.of(deadlock(), lockWaitTimeout(), serialization)) {
             ResponseEntity<ErrorResponse> response = handler.handleDataAccess(exception, request(true));
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
             assertThat(response.getBody().getError().getCode()).isEqualTo("LOCK_CONFLICT");
             assertThat(response.getBody().getError().getMessage())
                     .isEqualTo("다른 요청과 겹쳤습니다. 잠시 후 다시 시도해 주세요.");
         }
-        assertThat(appender.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.WARN, Level.WARN);
+        assertThat(appender.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.WARN, Level.WARN, Level.WARN);
         assertThat(appender.list).extracting(ILoggingEvent::getFormattedMessage).containsExactly(
-                "Lock conflict answered with 409 mariadbError=1213 method=POST path=" + PATTERN,
-                "Lock conflict answered with 409 mariadbError=1205 method=POST path=" + PATTERN);
+                "Lock conflict answered with 409 sqlState=40P01 method=POST path=" + PATTERN,
+                "Lock conflict answered with 409 sqlState=55P03 method=POST path=" + PATTERN,
+                "Lock conflict answered with 409 sqlState=40001 method=POST path=" + PATTERN);
         assertThat(appender.list).allMatch(event -> event.getThrowableProxy() == null);
     }
 
@@ -91,7 +94,7 @@ class LockConflictHandlerTest {
     void lockConflictWithoutMappedPatternDoesNotLogActualPath() {
         handler.handleDataAccess(deadlock(), request(false));
         assertThat(appender.list).singleElement().extracting(ILoggingEvent::getFormattedMessage)
-                .isEqualTo("Lock conflict answered with 409 mariadbError=1213 method=POST path=unknown");
+                .isEqualTo("Lock conflict answered with 409 sqlState=40P01 method=POST path=unknown");
     }
 
     @Test

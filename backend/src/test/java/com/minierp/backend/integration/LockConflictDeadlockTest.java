@@ -29,8 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import(JdbcProbe.Configuration.class)
 class LockConflictDeadlockTest extends LockConflictTestSupport {
     /** 리팩토링 안전망이 호출 수에서 빼는 진단 폴링문과 같은 문장(M4DeterministicLockTest와 같음). */
-    private static final String LOCK_WAITS = "SELECT COUNT(*) FROM information_schema.INNODB_LOCK_WAITS w JOIN "
-            + "information_schema.INNODB_TRX t ON t.trx_id=w.requesting_trx_id WHERE t.trx_mysql_thread_id=?";
+    private static final String LOCK_WAITS = "SELECT cardinality(pg_blocking_pids(CAST(? AS integer)))";
 
     @Test
     void crossApprovalDeadlockLoserGetsConflictAndLeavesNoChange() throws Exception {
@@ -46,7 +45,7 @@ class LockConflictDeadlockTest extends LockConflictTestSupport {
         var reached = new CountDownLatch(2);
         var connections = List.of(new AtomicLong(), new AtomicLong());
         List<MockHttpServletResponse> responses = new ArrayList<>();
-        try (var holder = DriverManager.getConnection(DATABASE.getJdbcUrl(), "root", DATABASE.getPassword())) {
+        try (var holder = DriverManager.getConnection(DATABASE.getJdbcUrl(), DATABASE.getUsername(), DATABASE.getPassword())) {
             holder.setAutoCommit(false);
             try (var lock = holder.createStatement()) {
                 lock.executeQuery("SELECT id FROM approval_documents WHERE id IN (" + ofA + "," + ofB + ") FOR UPDATE")
@@ -80,7 +79,7 @@ class LockConflictDeadlockTest extends LockConflictTestSupport {
                 winnerDocument)).isEqualTo("APPROVED");
 
         assertThat(warnings()).singleElement().extracting(event -> event.getFormattedMessage())
-                .isEqualTo("Lock conflict answered with 409 mariadbError=1213 method=POST path=" + APPROVE_PATTERN);
+                .isEqualTo("Lock conflict answered with 409 sqlState=40P01 method=POST path=" + APPROVE_PATTERN);
         assertThat(errors()).isEmpty();
         System.out.printf("LOCK_CONFLICT_DEADLOCK statuses=%s loser=%s%n",
                 responses.stream().map(MockHttpServletResponse::getStatus).sorted(Comparator.naturalOrder()).toList(),
@@ -95,7 +94,7 @@ class LockConflictDeadlockTest extends LockConflictTestSupport {
             public void before(Statement statement, String sql) throws Exception {
                 if (sql.startsWith("select id from approval_documents") && sql.contains("for update")) {
                     try (var query = statement.getConnection().createStatement();
-                         var result = query.executeQuery("SELECT CONNECTION_ID()")) {
+                         var result = query.executeQuery("SELECT pg_backend_pid()")) {
                         result.next();
                         connection.set(result.getLong(1));
                     }
@@ -120,12 +119,10 @@ class LockConflictDeadlockTest extends LockConflictTestSupport {
             }
             Thread.sleep(10);
         }
-        var transactions = monitor.queryForList(
-                "SELECT trx_mysql_thread_id,trx_state,trx_query FROM information_schema.INNODB_TRX");
         var sessions = monitor.queryForList(
-                "SELECT ID,COMMAND,STATE,INFO FROM information_schema.PROCESSLIST WHERE ID IN (?,?)",
+                "SELECT pid,state,wait_event_type,wait_event FROM pg_stat_activity WHERE pid IN (?,?)",
                 connections.get(0).get(), connections.get(1).get());
-        throw new AssertionError("두 승인이 문서 행에서 기다리지 않았다. connections=" + connections + " trx="
-                + transactions + " sessions=" + sessions);
+        throw new AssertionError("두 승인이 문서 행에서 기다리지 않았다. connections=" + connections
+                + " sessions=" + sessions);
     }
 }

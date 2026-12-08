@@ -15,6 +15,7 @@ import com.minierp.backend.domain.assistant.tool.ToolRun;
 import com.minierp.backend.domain.assistant.tool.Visibility;
 import com.minierp.backend.global.permission.PermissionAccess;
 import com.minierp.backend.global.permission.RequirePermission;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -59,10 +60,10 @@ class AssistantToolSecurityTest extends AssistantTestSupport {
     void noMenuUserExists() {
         if (jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE id=:id", Map.of("id", NO_MENU_USER), Integer.class) == 0) {
             // 어떤 메뉴 권한도 없는 역할을 가진 사원(예: 외부 협력 계정)
-            jdbc.update("INSERT INTO roles(id,code,name,description,is_system) VALUES (99,'NOMENU','메뉴 없음','권한 없음',0)", Map.of());
+            jdbc.update("INSERT INTO roles(id,code,name,description,is_system) VALUES (99,'NOMENU','메뉴 없음','권한 없음',false)", Map.of());
             jdbc.update("""
                 INSERT INTO users(id,created_at,updated_at,user_name,user_email,user_pw,login_id,department_id,position_id,hire_date,status,must_change_pw,token_version)
-                VALUES (111,'2024-01-02 09:00:00',NULL,'권한없음','fx111@example.test','x','fx-111',2,1,'2024-03-04','ACTIVE',0,0)
+                VALUES (111,'2024-01-02 09:00:00',NULL,'권한없음','fx111@example.test','x','fx-111',2,1,'2024-03-04','ACTIVE',false,0)
                 """, Map.of());
             jdbc.update("INSERT INTO user_roles(user_id,role_id) VALUES (111,99)", Map.of());
         }
@@ -124,7 +125,7 @@ class AssistantToolSecurityTest extends AssistantTestSupport {
         JsonNode result = Msgs.messages(model.requests.get(1)).get(2).path("content").get(0);
         assertThat(result.path("is_error").asBoolean()).isTrue();
         assertThat(result.path("content").asText()).contains("PERMISSION_DENIED").doesNotContain("윤지호");
-        assertThat(jdbc.queryForObject("SELECT allowed FROM assistant_tool_calls", Map.of(), Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT allowed FROM assistant_tool_calls", Map.of(), Boolean.class)).isFalse();
     }
 
     // ---------- 도구 선언 검사: 대응 화면 API가 있고, 선언한 권한이 그 API의 @RequirePermission과 같은가 ----------
@@ -378,7 +379,7 @@ class AssistantToolSecurityTest extends AssistantTestSupport {
         if (jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE id=:id", Map.of("id", NO_ATTENDANCE_USER), Integer.class) > 0) {
             return;
         }
-        jdbc.update("INSERT INTO roles(id,code,name,description,is_system) VALUES (98,'NOATT','근태 없음','내 근태 권한만 없음',0)", Map.of());
+        jdbc.update("INSERT INTO roles(id,code,name,description,is_system) VALUES (98,'NOATT','근태 없음','내 근태 권한만 없음',false)", Map.of());
         // 사원 역할(3)의 권한에서 MY_ATTENDANCE 메뉴만 뺀다.
         jdbc.update("""
             INSERT INTO role_permissions SELECT 98,p.menu_id,p.can_view,p.can_create,p.can_update,p.can_delete,p.data_scope
@@ -386,7 +387,7 @@ class AssistantToolSecurityTest extends AssistantTestSupport {
             """, Map.of());
         jdbc.update("""
             INSERT INTO users(id,created_at,updated_at,user_name,user_email,user_pw,login_id,department_id,position_id,hire_date,status,must_change_pw,token_version)
-            VALUES (112,'2024-01-02 09:00:00',NULL,'근태없음','fx112@example.test','x','fx-112',2,1,'2024-03-04','ACTIVE',0,0)
+            VALUES (112,'2024-01-02 09:00:00',NULL,'근태없음','fx112@example.test','x','fx-112',2,1,'2024-03-04','ACTIVE',false,0)
             """, Map.of());
         jdbc.update("INSERT INTO user_roles(user_id,role_id) VALUES (112,98)", Map.of());
     }
@@ -397,12 +398,12 @@ class AssistantToolSecurityTest extends AssistantTestSupport {
             long id = 901 + i;
             jdbc.update("""
                 INSERT INTO approval_documents(id,doc_no,form_id,drafter_id,drafter_dept_id,title,status,current_step,submitted_at,completed_at,version,manual_line,created_at,updated_at)
-                VALUES (:id,:no,1,:drafter,2,'추가 휴가','APPROVED',NULL,'2026-09-01 09:00:00','2026-09-01 10:00:00',0,0,'2026-09-01 09:00:00','2026-09-01 10:00:00')
+                VALUES (:id,:no,1,:drafter,2,'추가 휴가','APPROVED',NULL,'2026-09-01 09:00:00','2026-09-01 10:00:00',0,false,'2026-09-01 09:00:00','2026-09-01 10:00:00')
                 """, Map.of("id", id, "no", "HR-2026-0" + id, "drafter", drafters[i]));
             jdbc.update("""
                 INSERT INTO leave_requests(document_id,leave_type,start_date,end_date,used_days,handover_user_id,reason,created_at,updated_at)
                 VALUES (:id,'ANNUAL',:day,:day,1.0,NULL,'행 상한 시험','2026-09-01 09:00:00','2026-09-01 09:00:00')
-                """, Map.of("id", id, "day", "2026-09-0" + (7 + i)));
+                """, Map.of("id", id, "day", LocalDate.of(2026, 9, 7 + i)));
         }
     }
 

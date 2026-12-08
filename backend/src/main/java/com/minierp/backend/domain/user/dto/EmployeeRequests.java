@@ -13,6 +13,9 @@ public final class EmployeeRequests {
             @NotNull Long departmentId,
             @NotNull Long positionId,
             @NotNull List<String> roleCodes) {
+        public Create {
+            email = email == null ? null : email.strip();
+        }
     }
 
     public record Patch(
@@ -23,6 +26,9 @@ public final class EmployeeRequests {
             @com.fasterxml.jackson.annotation.JsonFormat(
                     shape = com.fasterxml.jackson.annotation.JsonFormat.Shape.STRING, pattern = "uuuu-MM-dd",
                     lenient = com.fasterxml.jackson.annotation.OptBoolean.FALSE) LocalDate hireDate) {
+        public Patch {
+            email = email == null ? null : email.strip();
+        }
     }
 
     public record Status(@NotNull UserStatus status) {

@@ -7,7 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.minierp.backend.domain.assistant.gateway.ClaudeGateway;
 import com.minierp.backend.domain.assistant.tool.ToolRegistry;
 import com.minierp.backend.global.security.JwtTokenProvider;
-import com.minierp.backend.support.MariaDbIntegrationTest;
+import com.minierp.backend.support.PostgresIntegrationTest;
 import java.time.Instant;
 import java.util.Map;
 import javax.sql.DataSource;
@@ -23,7 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /** 기본 설정(workflow.ai.enabled=false): 404이고, Claude 클라이언트·도구·컨트롤러 빈이 하나도 없다. */
 @AutoConfigureMockMvc
-class AssistantDisabledTest extends MariaDbIntegrationTest {
+class AssistantDisabledTest extends PostgresIntegrationTest {
     @Autowired
     MockMvc mvc;
     @Autowired

@@ -20,7 +20,7 @@ public class ProjectQueries {
 
     public List<Map<String, Object>> findMembers(long id) {
         return db.rows(
-                "SELECT u.id,u.user_name AS name,pos.name AS title FROM project_members m JOIN users u ON u.id=m.user_id LEFT JOIN positions pos ON pos.id=u.position_id WHERE m.project_id=:id ORDER BY u.user_name,u.id",
+                "SELECT u.id,u.user_name AS name,pos.name AS title FROM project_members m JOIN users u ON u.id=m.user_id LEFT JOIN positions pos ON pos.id=u.position_id WHERE m.project_id=:id ORDER BY u.user_name COLLATE workflow_name_order,u.id",
                 map("id", id));
     }
 
@@ -108,7 +108,7 @@ public class ProjectQueries {
             args.put("status", status);
         }
         if (pattern != null) {
-            where += " AND (p.title LIKE :q ESCAPE '!' OR p.project_key LIKE :q ESCAPE '!')";
+            where += " AND (p.title ILIKE :q ESCAPE '!' OR p.project_key ILIKE :q ESCAPE '!')";
             args.put("q", pattern);
         }
         return where;

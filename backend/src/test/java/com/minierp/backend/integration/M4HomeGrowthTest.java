@@ -17,6 +17,7 @@ class M4HomeGrowthTest extends BoardTestSupport {
     @Autowired
     NamedParameterJdbcTemplate named;
     @Test
+    @org.junit.jupiter.api.Tag("mariadb-measurement")
     void homeSqlCountStaysFixedAndAnalyzesScopedWorkAtOneTenAndHundredTimes() throws Exception {
         long mine = project(employee, 0);
         long noise = project(chief, 0);

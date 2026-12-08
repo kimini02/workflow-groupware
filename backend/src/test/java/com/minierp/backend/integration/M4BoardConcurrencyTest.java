@@ -159,10 +159,10 @@ class M4BoardConcurrencyTest extends BoardTestSupport {
                 "M4_STATUS_PAIRED tasks=1000 warmups=3 samples=9 before_queries=%d after_queries=%d before_result_rows=%d after_result_rows=%d before_median_ms=%.3f after_median_ms=%.3f%n",
                 queryCounts[0], queryCounts[1], returned[0], returned[1], times[0][4], times[1][4]);
         System.out.println(
-                "M4_STATUS_ANALYZE_BEFORE " + jdbc.queryForList("ANALYZE SELECT * FROM tasks WHERE project_id=?", p));
+                "M4_STATUS_ANALYZE_BEFORE " + jdbc.queryForList("EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM tasks WHERE project_id=?", p));
         System.out.println(
                 "M4_STATUS_ANALYZE_AFTER " + jdbc.queryForList(
-                        "ANALYZE SELECT task_status,COUNT(*) FROM tasks WHERE project_id=? GROUP BY task_status", p));
+                        "EXPLAIN (ANALYZE, BUFFERS) SELECT task_status,COUNT(*) FROM tasks WHERE project_id=? GROUP BY task_status", p));
     }
 
     @Test

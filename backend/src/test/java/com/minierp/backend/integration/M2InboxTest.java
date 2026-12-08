@@ -34,7 +34,7 @@ public class M2InboxTest extends ApprovalApiTestSupport {
         assertTodoCount(outsideToken, 0);
         long older = draft("GENERAL", Map.of("content", "예전"));
         long newer = draft("GENERAL", Map.of("content", "최근"));
-        jdbc.update("UPDATE approval_documents SET updated_at=DATE_ADD(updated_at,INTERVAL 1 HOUR) WHERE id=?", older);
+        jdbc.update("UPDATE approval_documents SET updated_at=updated_at + INTERVAL '1 hour' WHERE id=?", older);
         var drafts = data(getAs("/api/v1/approval-inbox?box=drafts", employeeToken));
         assertThat(drafts.path("content").get(0).path("id").asLong()).isEqualTo(older);
         assertThat(drafts.path("page").path("totalElements").asInt()).isEqualTo(2);

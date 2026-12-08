@@ -16,7 +16,7 @@ WITH RECURSIVE candidates AS (
 ), department_chain AS (
     SELECT c.id AS document_id, c.drafter_id, dep.id AS department_id,
            dep.parent_id, dep.head_user_id, head.status AS head_status,
-           CAST(CONCAT(',', dep.id, ',') AS CHAR(4096)) AS visited, 0 AS cycle
+           CONCAT(',', dep.id, ',') AS visited, 0 AS cycle
     FROM candidates c
     LEFT JOIN departments dep ON dep.id = c.department_id
     LEFT JOIN users head ON head.id = dep.head_user_id
@@ -24,7 +24,7 @@ WITH RECURSIVE candidates AS (
     SELECT chain.document_id, chain.drafter_id, dep.id,
            dep.parent_id, dep.head_user_id, head.status,
            CONCAT(chain.visited, dep.id, ','),
-           CASE WHEN LOCATE(CONCAT(',', dep.id, ','), chain.visited) > 0 THEN 1 ELSE 0 END
+           CASE WHEN strpos(chain.visited, CONCAT(',', dep.id, ',')) > 0 THEN 1 ELSE 0 END
     FROM department_chain chain
     JOIN departments dep ON dep.id = chain.parent_id
     LEFT JOIN users head ON head.id = dep.head_user_id

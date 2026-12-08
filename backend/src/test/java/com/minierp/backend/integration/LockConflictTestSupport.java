@@ -75,9 +75,9 @@ abstract class LockConflictTestSupport extends ApprovalApiTestSupport {
         return rows;
     }
 
-    /** INNODB_TRX는 PROCESS 권한이 필요해 root로 본다. */
+    /** 테스트 컨테이너의 별도 연결에서 PostgreSQL 잠금 대기를 관찰한다. */
     JdbcTemplate monitor() {
-        return new JdbcTemplate(new DriverManagerDataSource(DATABASE.getJdbcUrl(), "root", DATABASE.getPassword()));
+        return new JdbcTemplate(new DriverManagerDataSource(DATABASE.getJdbcUrl(), DATABASE.getUsername(), DATABASE.getPassword()));
     }
 
     List<ILoggingEvent> warnings() {

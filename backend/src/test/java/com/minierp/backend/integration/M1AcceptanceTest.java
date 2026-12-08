@@ -1,7 +1,7 @@
 package com.minierp.backend.integration;
 
 import com.fasterxml.jackson.databind.*;
-import com.minierp.backend.support.MariaDbIntegrationTest;
+import com.minierp.backend.support.PostgresIntegrationTest;
 import com.minierp.backend.domain.user.entity.*;
 import com.minierp.backend.domain.user.repository.UserRepository;
 import com.minierp.backend.domain.user.service.EmployeeService;
@@ -36,9 +36,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static com.minierp.backend.global.persistence.SqlStore.*;
 
 @AutoConfigureMockMvc
+@org.springframework.context.annotation.Import(com.minierp.backend.support.JdbcProbe.Configuration.class)
 @TestPropertySource(properties = { "app.mail.enabled=true", "app.mail.from=no-reply@example.test",
         "app.invitation.setup-url=https://workflow.example.test/password/setup" })
-class M1AcceptanceTest extends MariaDbIntegrationTest {
+class M1AcceptanceTest extends PostgresIntegrationTest {
     @Autowired
     MockMvc mvc;
     @Autowired
@@ -221,6 +222,30 @@ class M1AcceptanceTest extends MariaDbIntegrationTest {
     }
 
     @Test
+    void accountKeysIgnoreCaseAndBoundarySpacesInHttpRequests() throws Exception {
+        var payload = map("name", "KimCaseFixture", "email", "Kim@x.com", "departmentId", 2,
+                "positionId", 1, "hireDate", "2024-01-01", "roleCodes", List.of("EMPLOYEE"));
+        mvc.perform(post("/api/v1/users").header("Authorization", auth(chiefToken))
+                .contentType(MediaType.APPLICATION_JSON).content(json(payload)))
+                .andExpect(status().is2xxSuccessful());
+        payload.put("email", "kim@x.com");
+        mvc.perform(post("/api/v1/users").header("Authorization", auth(chiefToken))
+                .contentType(MediaType.APPLICATION_JSON).content(json(payload)))
+                .andExpect(jsonPath("$.error.code").value("EMAIL_ALREADY_EXISTS"));
+        payload.put("email", " kim@x.com ");
+        mvc.perform(post("/api/v1/users").header("Authorization", auth(chiefToken))
+                .contentType(MediaType.APPLICATION_JSON).content(json(payload)))
+                .andExpect(jsonPath("$.error.code").value("EMAIL_ALREADY_EXISTS"));
+
+        assertThat(login(employee.getLoginId().toUpperCase(java.util.Locale.ROOT))).isNotBlank();
+        assertThat(login(" " + employee.getLoginId() + " ")).isNotBlank();
+        mvc.perform(get("/api/v1/users").header("Authorization", auth(chiefToken))
+                .param("q", "kIMcASE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content[0].name").value("KimCaseFixture"));
+    }
+
+    @Test
     void employeeRegistrationRequiresHireDate() throws Exception {
         var request = create("입사일필수");
         var body = map("name", request.name(), "email", request.email(), "departmentId", 2, "positionId", 1,
@@ -242,8 +267,8 @@ class M1AcceptanceTest extends MariaDbIntegrationTest {
     }
 
     private long grantEmployeeCreateOnly() {
-        long role = db.insert("INSERT INTO roles(code,name,is_system) VALUES('HR_RECRUITER','사원 등록 담당',0)", Map.of());
-        db.update("INSERT INTO role_permissions VALUES(:role,8,0,1,0,0,'ALL')", map("role", role));
+        long role = db.insert("INSERT INTO roles(code,name,is_system) VALUES('HR_RECRUITER','사원 등록 담당',false)", Map.of());
+        db.update("INSERT INTO role_permissions VALUES(:role,8,false,true,false,false,'ALL')", map("role", role));
         db.update("DELETE FROM user_roles WHERE user_id=:user", map("user", employee.getId()));
         db.update("INSERT INTO user_roles VALUES(:user,:role)", map("user", employee.getId(), "role", role));
         return role;
@@ -302,7 +327,7 @@ class M1AcceptanceTest extends MariaDbIntegrationTest {
     @Test
     void employeeCreatorWithRoleUpdateCanAssignChief() throws Exception {
         long role = grantEmployeeCreateOnly();
-        db.update("INSERT INTO role_permissions VALUES(:role,9,0,0,1,0,NULL)", map("role", role));
+        db.update("INSERT INTO role_permissions VALUES(:role,9,false,false,true,false,NULL)", map("role", role));
         var request = create("승인된역할등록");
         var permitted = new EmployeeRequests.Create(request.name(), request.email(), request.hireDate(),
                 request.departmentId(), request.positionId(), List.of("CHIEF"));
@@ -327,7 +352,7 @@ class M1AcceptanceTest extends MariaDbIntegrationTest {
                     try {
                         return new TransactionTemplate(transactionManager).execute(status -> {
                             long next = db.count(
-                                    "SELECT COALESCE(MAX(CAST(SUBSTRING(login_id,5) AS UNSIGNED)),0)+1 FROM users WHERE login_id LIKE :prefix",
+                                    "SELECT COALESCE(MAX(CAST(SUBSTRING(login_id,5) AS bigint)),0)+1 FROM users WHERE login_id LIKE :prefix",
                                     map("prefix", year + "%"));
                             try {
                                 rendezvous.await(10, TimeUnit.SECONDS);
@@ -335,7 +360,7 @@ class M1AcceptanceTest extends MariaDbIntegrationTest {
                                 throw new RuntimeException(ex);
                             }
                             db.update(
-                                    "INSERT INTO users(login_id,user_name,user_email,department_id,position_id,status,must_change_pw,token_version,created_at,updated_at) VALUES(:login,'unsafe',:email,2,1,'ACTIVE',0,0,:now,:now)",
+                                    "INSERT INTO users(login_id,user_name,user_email,department_id,position_id,status,must_change_pw,token_version,created_at,updated_at) VALUES(:login,'unsafe',:email,2,1,'ACTIVE',false,0,:now,:now)",
                                     map("login", String.format("%d%03d", year, next),
                                             "email", UUID.randomUUID() + "@example.test",
                                             "now", LocalDateTime.now(clock)));
@@ -459,16 +484,10 @@ class M1AcceptanceTest extends MariaDbIntegrationTest {
     }
 
     private long treeQueryCount() {
-        var tx = new TransactionTemplate(transactionManager);
-        tx.setReadOnly(true);
-        return tx.execute(status -> {
-            long before = Long.parseLong(
-                    jdbc.queryForMap("SHOW SESSION STATUS LIKE 'Com_select'").get("Value").toString());
+        try (var trace = com.minierp.backend.support.JdbcProbe.start()) {
             organizations.tree();
-            long after = Long.parseLong(
-                    jdbc.queryForMap("SHOW SESSION STATUS LIKE 'Com_select'").get("Value").toString());
-            return after - before;
-        });
+            return trace.queries.stream().filter(query -> query.sql.startsWith("select ")).count();
+        }
     }
 
     @Test
@@ -681,9 +700,9 @@ class M1AcceptanceTest extends MariaDbIntegrationTest {
 
     @Test
     void permissionWithoutAnyActionDoesNotWidenAnotherRolesScope() throws Exception {
-        long role = db.insert("INSERT INTO roles(code,name,is_system) VALUES('NO_ACTION','비활성 권한',0)", Map.of());
+        long role = db.insert("INSERT INTO roles(code,name,is_system) VALUES('NO_ACTION','비활성 권한',false)", Map.of());
         db.update("INSERT INTO user_roles VALUES(:user,:role)", map("user", leader.getId(), "role", role));
-        db.update("INSERT INTO role_permissions VALUES(:role,8,0,0,0,0,'ALL')", map("role", role));
+        db.update("INSERT INTO role_permissions VALUES(:role,8,false,false,false,false,'ALL')", map("role", role));
         mvc.perform(get("/api/v1/users").param("departmentId", "3").header("Authorization", auth(leaderToken)))
                 .andExpect(status().isForbidden());
     }
@@ -700,7 +719,7 @@ class M1AcceptanceTest extends MariaDbIntegrationTest {
 
     @Test
     void forcedPasswordChangeBlocksOtherRoutesAndRotatesToken() throws Exception {
-        db.update("UPDATE users SET must_change_pw=1 WHERE id=:id", map("id", chief.getId()));
+        db.update("UPDATE users SET must_change_pw=true WHERE id=:id", map("id", chief.getId()));
         mvc.perform(get("/api/v1/me").header("Authorization", auth(chiefToken))).andExpect(status().isOk());
         mvc.perform(get("/api/v1/me/permissions").header("Authorization", auth(chiefToken)))
                 .andExpect(status().isForbidden())
@@ -823,13 +842,13 @@ class M1AcceptanceTest extends MariaDbIntegrationTest {
     }
 
     private long employeeOperator(boolean create, boolean update, boolean roleUpdate) {
-        long role = db.insert("INSERT INTO roles(code,name,is_system) VALUES('REVIEW_OPERATOR','리뷰 담당',0)", Map.of());
+        long role = db.insert("INSERT INTO roles(code,name,is_system) VALUES('REVIEW_OPERATOR','리뷰 담당',false)", Map.of());
         db.update("DELETE FROM user_roles WHERE user_id=:id", map("id", employee.getId()));
         db.update("INSERT INTO user_roles VALUES(:user,:role)", map("user", employee.getId(), "role", role));
-        db.update("INSERT INTO role_permissions VALUES(:role,8,0,:c,:u,0,'ALL')",
+        db.update("INSERT INTO role_permissions VALUES(:role,8,false,:c,:u,false,'ALL')",
                 map("role", role, "c", create, "u", update));
         if (roleUpdate) {
-            db.update("INSERT INTO role_permissions VALUES(:role,9,0,0,1,0,NULL)", map("role", role));
+            db.update("INSERT INTO role_permissions VALUES(:role,9,false,false,true,false,NULL)", map("role", role));
         }
         return role;
     }

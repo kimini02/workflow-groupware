@@ -11,4 +11,7 @@ public class PasswordResetVerifyDto {
     private String email;
     @NotBlank(message = "인증 코드는 필수입니다.")
     private String verificationCode;
+    public void setEmail(String email) {
+        this.email = email == null ? null : email.strip();
+    }
 }

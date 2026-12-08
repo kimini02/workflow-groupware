@@ -1,6 +1,6 @@
 package com.minierp.backend.integration;
 
-import com.minierp.backend.support.MariaDbIntegrationTest;
+import com.minierp.backend.support.PostgresIntegrationTest;
 import com.minierp.backend.domain.user.entity.User;
 import com.minierp.backend.domain.user.repository.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -12,7 +12,7 @@ import java.util.TimeZone;
 import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
-class AuditClockMariaDbTest extends MariaDbIntegrationTest {
+class AuditClockPostgresTest extends PostgresIntegrationTest {
     @Autowired
     UserRepository users;
     @Autowired

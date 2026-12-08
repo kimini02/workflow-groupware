@@ -24,20 +24,20 @@ public class OrgQueries {
         return jdbc.queryForList("""
             SELECT d.id,d.name,d.code,d.parent_id,d.head_user_id,h.user_name AS head_name,p.name AS head_position
             FROM departments d LEFT JOIN users h ON h.id=d.head_user_id LEFT JOIN positions p ON p.id=h.position_id
-            WHERE d.demo_session_id <=> ?
+            WHERE d.demo_session_id  IS NOT DISTINCT FROM  ?
             ORDER BY d.sort_order,d.id
             """, realm);
     }
 
     public List<Map<String, Object>> findDepartmentMemberCounts(Long realm) {
         return jdbc.queryForList(
-                "SELECT department_id,COUNT(*) AS members FROM users WHERE demo_session_id <=> ? GROUP BY department_id",
+                "SELECT department_id,COUNT(*) AS members FROM users WHERE demo_session_id  IS NOT DISTINCT FROM  ? GROUP BY department_id",
                 realm);
     }
 
     public Map<String, Object> findHead(Object id) {
         return db.one(
-                "SELECT u.id,u.user_name AS name,p.name AS position,d.name AS departmentName FROM users u JOIN positions p ON p.id=u.position_id JOIN departments d ON d.id=u.department_id WHERE u.id=:id",
+                "SELECT u.id,u.user_name AS name,p.name AS position,d.name AS \"departmentName\" FROM users u JOIN positions p ON p.id=u.position_id JOIN departments d ON d.id=u.department_id WHERE u.id=:id",
                 map("id", id), ErrorCode.USER_NOT_FOUND);
     }
 
@@ -51,16 +51,16 @@ public class OrgQueries {
 
     public Map<String, Object> findSchedule(long id) {
         return db.one(
-                "SELECT id,name,TIME_FORMAT(start_time,'%H:%i') AS startTime,TIME_FORMAT(end_time,'%H:%i') AS endTime,late_grace_min AS lateGraceMin FROM work_schedules WHERE id=:id",
+                "SELECT id,name,left(CAST(start_time AS text),5) AS \"startTime\",left(CAST(end_time AS text),5) AS \"endTime\",late_grace_min AS \"lateGraceMin\" FROM work_schedules WHERE id=:id",
                 map("id", id), ErrorCode.RESOURCE_NOT_FOUND);
     }
 
     public Map<String, Object> findDefaultSchedule() {
-        return db.one("SELECT id FROM work_schedules WHERE is_default=1", Map.of(), ErrorCode.RESOURCE_NOT_FOUND);
+        return db.one("SELECT id FROM work_schedules WHERE is_default=true", Map.of(), ErrorCode.RESOURCE_NOT_FOUND);
     }
 
     public List<Map<String, Object>> findPositions() {
-        return db.rows("SELECT id,name,rank_order AS rankOrder FROM positions ORDER BY rank_order,id", Map.of());
+        return db.rows("SELECT id,name,rank_order AS \"rankOrder\" FROM positions ORDER BY rank_order,id", Map.of());
     }
 
     public Map<String, Object> findPosition(long id) {

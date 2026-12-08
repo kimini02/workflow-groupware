@@ -7,7 +7,7 @@ import com.minierp.backend.domain.user.entity.UserRole;
 import com.minierp.backend.domain.user.repository.UserRepository;
 import com.minierp.backend.domain.user.service.AuthService;
 import com.minierp.backend.domain.user.service.InitialAdminInitializer;
-import com.minierp.backend.support.MariaDbIntegrationTest;
+import com.minierp.backend.support.PostgresIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.DefaultApplicationArguments;
@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
-class InitialAdminMariaDbTest extends MariaDbIntegrationTest {
+class InitialAdminPostgresTest extends PostgresIntegrationTest {
     private static final String PASSWORD = "Aa1!" + UUID.randomUUID().toString().substring(0, 12);
     @DynamicPropertySource
     static void adminProperties(DynamicPropertyRegistry registry) {

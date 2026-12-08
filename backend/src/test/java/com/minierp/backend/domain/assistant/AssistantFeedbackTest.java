@@ -67,7 +67,7 @@ class AssistantFeedbackTest extends AssistantTestSupport {
     }
 
     private Map<String, Object> row(String requestId) {
-        return jdbc.queryForMap("SELECT * FROM assistant_requests WHERE id=:id", Map.of("id", requestId));
+        return jdbc.queryForMap("SELECT * FROM assistant_requests WHERE id=:id", Map.of("id", Long.parseLong(requestId)));
     }
 
     private Reply feedback(long userId, Map<String, Object> body) throws Exception {

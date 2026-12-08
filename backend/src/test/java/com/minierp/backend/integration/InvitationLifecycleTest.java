@@ -9,7 +9,7 @@ import com.minierp.backend.domain.user.repository.UserRepository;
 import com.minierp.backend.domain.user.service.EmployeeService;
 import com.minierp.backend.domain.user.service.InvitationService;
 import com.minierp.backend.global.service.InvitationTokenStore;
-import com.minierp.backend.support.MariaDbIntegrationTest;
+import com.minierp.backend.support.PostgresIntegrationTest;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @AutoConfigureMockMvc
 @TestPropertySource(properties = { "app.mail.enabled=true", "app.mail.from=no-reply@example.test" })
-class InvitationLifecycleTest extends MariaDbIntegrationTest {
+class InvitationLifecycleTest extends PostgresIntegrationTest {
     @Container
     static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7.4-alpine").withExposedPorts(6379);
     @DynamicPropertySource

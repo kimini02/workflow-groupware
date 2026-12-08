@@ -17,7 +17,7 @@ class M2DataMigrationTest {
     @Test
     void migratesLegacyRequestsAndPreservesEachEmployeesAvailableBalance() {
         var source = new DriverManagerDataSource(DATABASE.getJdbcUrl(), DATABASE.getUsername(), DATABASE.getPassword());
-        Flyway.configure().dataSource(source).target("2").load().migrate();
+        Flyway.configure().dataSource(source).locations("classpath:db/mariadb-history").target("2").load().migrate();
         var db = new JdbcTemplate(source);
         for (int id = 1; id <= 3; id++) {
             db.update("""
@@ -41,7 +41,7 @@ class M2DataMigrationTest {
             SELECT u.id,u.remaining_annual_leave-COALESCE((SELECT SUM(l.used_days) FROM leave_requests l
             WHERE l.requester_id=u.id AND l.app_status='PENDING'),0) AS available FROM users u ORDER BY u.id
             """);
-        var migration = Flyway.configure().dataSource(source).target("3").load();
+        var migration = Flyway.configure().dataSource(source).locations("classpath:db/mariadb-history").target("3").load();
         assertThat(migration.migrate().migrationsExecuted).isEqualTo(1);
         assertThat(migration.validateWithResult().validationSuccessful).isTrue();
         int migrationYear = db.queryForObject("SELECT YEAR(UTC_TIMESTAMP() + INTERVAL 9 HOUR)", Integer.class);

@@ -55,7 +55,7 @@ public class User extends BaseEntity {
     @Formula(
             "(select case coalesce(max(case r.code when 'CHIEF' then 2 when 'LEADER' then 1 else 0 end),0) when 2 then 'ADMIN' when 1 then 'TEAM_LEADER' else 'USER' end from user_roles ur join roles r on r.id=ur.role_id where ur.user_id=id)")
     private UserRole userRole;
-    @Formula("(select group_concat(r.code) from user_roles ur join roles r on r.id=ur.role_id where ur.user_id=id)")
+    @Formula("(select string_agg(r.code, ',' ORDER BY r.id) from user_roles ur join roles r on r.id=ur.role_id where ur.user_id=id)")
     private String roleCodes;
     @ElementCollection
     @CollectionTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id")

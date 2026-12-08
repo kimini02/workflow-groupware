@@ -15,7 +15,7 @@ public class AttendanceQueries {
 
     public Map<String, Object> findMonthlyCounts(long user, LocalDate begin, LocalDate end) {
         return db.one(
-                "SELECT COALESCE(SUM(in_result='LATE'),0) AS late_count,COALESCE(SUM(absent=1),0) AS absent_count FROM attendances WHERE user_id=:user AND work_date BETWEEN :begin AND :end",
+                "SELECT COUNT(*) FILTER (WHERE in_result='LATE') AS late_count,COUNT(*) FILTER (WHERE absent) AS absent_count FROM attendances WHERE user_id=:user AND work_date BETWEEN :begin AND :end",
                 map("user", user, "begin", begin, "end", end), ErrorCode.USER_NOT_FOUND);
     }
 

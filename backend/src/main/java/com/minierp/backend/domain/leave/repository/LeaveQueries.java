@@ -16,7 +16,7 @@ public class LeaveQueries {
 
     public List<Map<String, Object>> findGrantRuns(int limit) {
         return db.rows(
-                "SELECT id,job_name AS jobName,target_date AS targetDate,status,processed_count AS processedCount,skipped_count AS skippedCount,message,started_at AS startedAt,finished_at AS finishedAt FROM batch_runs WHERE job_name='LEAVE_GRANT' ORDER BY id DESC LIMIT :limit",
+                "SELECT id,job_name AS \"jobName\",target_date AS \"targetDate\",status,processed_count AS \"processedCount\",skipped_count AS \"skippedCount\",message,started_at AS \"startedAt\",finished_at AS \"finishedAt\" FROM batch_runs WHERE job_name='LEAVE_GRANT' ORDER BY id DESC LIMIT :limit",
                 map("limit", limit));
     }
 
@@ -102,7 +102,7 @@ public class LeaveQueries {
             SUM(CASE WHEN entry_type='ADJUST' THEN days ELSE 0 END) AS adjusted,SUM(days) AS available
             FROM leave_ledger WHERE leave_year=:year GROUP BY user_id
           ) l ON l.user_id=u.id WHERE
-          """ + where + " ORDER BY u.user_name,u.id LIMIT :size OFFSET :offset", args);
+          """ + where + " ORDER BY u.user_name COLLATE workflow_name_order,u.id LIMIT :size OFFSET :offset", args);
     }
 
     public Map<String, Object> findAdjustmentBalance(long id, int year) {
@@ -138,7 +138,7 @@ public class LeaveQueries {
         }
         if (pattern != null) {
             args.put("q", pattern);
-            where += " AND (u.user_name LIKE :q ESCAPE '!' OR u.login_id LIKE :q ESCAPE '!')";
+            where += " AND (u.user_name ILIKE :q ESCAPE '!' OR u.login_id ILIKE :q ESCAPE '!')";
         }
         return where;
     }

@@ -9,7 +9,7 @@ import com.minierp.backend.domain.user.service.EmployeeService;
 import com.minierp.backend.global.exception.BusinessException;
 import com.minierp.backend.global.permission.PermissionAccess;
 import com.minierp.backend.global.persistence.SqlStore;
-import com.minierp.backend.support.MariaDbIntegrationTest;
+import com.minierp.backend.support.PostgresIntegrationTest;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -22,7 +22,7 @@ import java.util.concurrent.*;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 /** Real transactions with controlled interleavings; neither SQL nor lock results are mocked. */
-class DepartmentHeadConcurrencyTest extends MariaDbIntegrationTest {
+class DepartmentHeadConcurrencyTest extends PostgresIntegrationTest {
     @Autowired
     EmployeeService employees;
     @Autowired

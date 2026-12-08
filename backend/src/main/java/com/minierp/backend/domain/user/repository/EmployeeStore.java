@@ -29,7 +29,7 @@ public class EmployeeStore {
 
     public int insertLoginSequence(int year) {
         return db.update(
-                "INSERT INTO login_id_sequences(hire_year,last_seq) VALUES(:year,0) ON DUPLICATE KEY UPDATE hire_year=VALUES(hire_year)",
+                "INSERT INTO login_id_sequences(hire_year,last_seq) VALUES(:year,0) ON CONFLICT (hire_year) DO NOTHING",
                 map("year", year));
     }
 
@@ -54,7 +54,7 @@ public class EmployeeStore {
         return db.insert("""
             INSERT INTO users(login_id,user_name,user_email,user_pw,department_id,position_id,hire_date,status,must_change_pw,token_version,
               created_at,updated_at)
-            VALUES(:login,:name,:email,NULL,:department,:position,:hire,'ACTIVE',0,0,:now,:now)
+            VALUES(:login,:name,:email,NULL,:department,:position,:hire,'ACTIVE',false,0,:now,:now)
             """,
                 map("login", login, "name", name, "email", email, "department", department,
                         "position", position, "hire", hire, "now", now));

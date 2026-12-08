@@ -7,7 +7,7 @@ import com.minierp.backend.domain.user.repository.UserRepository;
 import com.minierp.backend.global.exception.ErrorCode;
 import com.minierp.backend.global.persistence.SqlStore;
 import com.minierp.backend.global.security.JwtTokenProvider;
-import com.minierp.backend.support.MariaDbIntegrationTest;
+import com.minierp.backend.support.PostgresIntegrationTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @AutoConfigureMockMvc
-class SqlStoreDateTimeMariaDbTest extends MariaDbIntegrationTest {
+class SqlStoreDateTimePostgresTest extends PostgresIntegrationTest {
     @Autowired
     MockMvc mvc;
     @Autowired
@@ -67,7 +67,7 @@ class SqlStoreDateTimeMariaDbTest extends MariaDbIntegrationTest {
                 koreanTime.toLocalDate(), user.getId());
         // Read text directly from MariaDB so the expected value cannot inherit a JDBC timezone conversion.
         String databaseTime = jdbc.queryForObject(
-                "SELECT DATE_FORMAT(created_at,'%Y-%m-%dT%H:%i:%s.%f') FROM users WHERE id=?", String.class,
+                "SELECT to_char(created_at,'YYYY-MM-DD\"T\"HH24:MI:SS.US') FROM users WHERE id=?", String.class,
                 user.getId());
         assertThat(databaseTime).isEqualTo(koreanTime.toString());
         String token = tokens.generateAccessToken(user.getId().toString(), user.getTokenVersion());
@@ -87,8 +87,8 @@ class SqlStoreDateTimeMariaDbTest extends MariaDbIntegrationTest {
     void rowsAndOneNormalizeTemporalValuesRegardlessOfColumnName() throws Exception {
         // M2 submittedAt/completedAt follow the same query boundary as M1 createdAt.
         String sql = """
-                SELECT CAST(:at AS DATETIME(6)) AS submittedAt, CAST(:day AS DATE) AS workDate,
-                       CAST(NULL AS DATETIME(6)) AS completedAt, 7 AS version, 'unchanged' AS title
+                SELECT CAST(:at AS timestamp(6)) AS "submittedAt", CAST(:day AS DATE) AS "workDate",
+                       CAST(NULL AS timestamp(6)) AS "completedAt", 7 AS version, 'unchanged' AS title
                 """;
         LocalDateTime expected = LocalDateTime.now(clock).withNano(123456000);
         var args = Map.of("at", expected, "day", expected.toLocalDate());

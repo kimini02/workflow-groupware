@@ -9,4 +9,7 @@ public class FindIdRequestDto {
     private String name;
     @NotBlank(message = "이메일은 필수입니다.")
     private String email;
+    public void setEmail(String email) {
+        this.email = email == null ? null : email.strip();
+    }
 }

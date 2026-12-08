@@ -33,11 +33,11 @@ public class InboxRepository {
     public String selectionSql(String box, String formCode, String query) {
         String where = condition(box);
         if (formCode != null && !formCode.isBlank()) {
-            where += " AND f.code=:form";
+            where += " AND lower(f.code)=lower(:form)";
         }
         if (query != null && !query.isBlank()) {
-            where += documentNumberQuery(query) ? " AND d.doc_no LIKE :q ESCAPE '!'"
-                    : " AND (d.title LIKE :q ESCAPE '!' OR d.doc_no LIKE :q ESCAPE '!')";
+            where += documentNumberQuery(query) ? " AND d.doc_no ILIKE :q ESCAPE '!'"
+                    : " AND (d.title ILIKE :q ESCAPE '!' OR d.doc_no ILIKE :q ESCAPE '!')";
         }
         return
                 " FROM approval_documents d JOIN approval_forms f ON f.id=d.form_id JOIN users u ON u.id=d.drafter_id JOIN positions p ON p.id=u.position_id JOIN departments dep ON dep.id=d.drafter_dept_id WHERE "
@@ -49,7 +49,7 @@ public class InboxRepository {
                 "SELECT d.id,d.doc_no,d.title,d.status,d.submitted_at,d.updated_at,f.code,u.user_name,p.name AS position_name,dep.name AS department_name"
                 + selectionSql(box, formCode, query) + " ORDER BY "
                 + (box.equals("drafts") ? "d.updated_at" : "d.submitted_at")
-                + " DESC,d.id DESC LIMIT :size OFFSET :offset";
+                + " DESC NULLS LAST,d.id DESC LIMIT :size OFFSET :offset";
     }
 
     private static boolean documentNumberQuery(String query) {

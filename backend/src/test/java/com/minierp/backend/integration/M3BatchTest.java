@@ -81,7 +81,7 @@ class M3BatchTest extends AttendanceTestSupport {
                 jdbc.queryForObject("SELECT COUNT(*) FROM attendances WHERE work_date=?", Integer.class,
                         date.plusDays(6)))
                 .isZero();
-        jdbc.update("INSERT INTO holidays(holiday_date,name,substitute) VALUES(?,'휴일',0)", date.plusDays(1));
+        jdbc.update("INSERT INTO holidays(holiday_date,name,substitute) VALUES(?,'휴일',false)", date.plusDays(1));
         at(date.plusDays(2), LocalTime.of(0, 10));
         batch.runPreviousDay();
         assertThat(

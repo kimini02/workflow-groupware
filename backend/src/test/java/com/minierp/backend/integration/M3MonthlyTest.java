@@ -76,12 +76,12 @@ class M3MonthlyTest extends AttendanceTestSupport {
         assertThat(bytes).startsWith((byte) 0xEF, (byte) 0xBB, (byte) 0xBF);
         at(date.plusDays(1), LocalTime.of(0, 10));
         long before = jdbc.queryForObject("SELECT COUNT(*) FROM batch_runs", Long.class);
-        jdbc.update("UPDATE role_permissions SET can_update=1 WHERE role_id=2 AND menu_id=5");
+        jdbc.update("UPDATE role_permissions SET can_update=true WHERE role_id=2 AND menu_id=5");
         try {
             postAs("/api/v1/attendance/rejudge", leaderToken, Map.of("date", date.toString()))
                     .andExpect(status().isForbidden());
         } finally {
-            jdbc.update("UPDATE role_permissions SET can_update=0 WHERE role_id=2 AND menu_id=5");
+            jdbc.update("UPDATE role_permissions SET can_update=false WHERE role_id=2 AND menu_id=5");
         }
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM batch_runs", Long.class)).isEqualTo(before);
         data(postAs("/api/v1/attendance/rejudge", chiefToken, Map.of("date", date.toString())));
@@ -119,7 +119,7 @@ class M3MonthlyTest extends AttendanceTestSupport {
             month = month.plusMonths(1);
         }
         String code = "p-" + UUID.randomUUID();
-        jdbc.update("INSERT INTO departments(name,code,parent_id,sort_order,active) VALUES('성능',?,2,0,1)", code);
+        jdbc.update("INSERT INTO departments(name,code,parent_id,sort_order,active) VALUES('성능',?,2,0,true)", code);
         long dept = jdbc.queryForObject("SELECT id FROM departments WHERE code=?", Long.class, code);
         List<Object[]> values = new ArrayList<>();
         for (int i = 0; i < 50; i++) {
@@ -133,7 +133,7 @@ class M3MonthlyTest extends AttendanceTestSupport {
         jdbc.batchUpdate(
                 "INSERT INTO attendances(user_id,work_date,clock_in_at,in_result,created_at) VALUES(?,?,?,'ON_TIME',?)",
                 values);
-        jdbc.execute("ANALYZE TABLE attendances");
+        jdbc.execute("ANALYZE attendances");
         SqlStore target = AopTestUtils.getUltimateTargetObject(observed);
         clearInvocations(target);
         var result = data(getAs("/api/v1/attendance/monthly?month=" + month + "&departmentId=" + dept, chiefToken));
@@ -157,17 +157,9 @@ class M3MonthlyTest extends AttendanceTestSupport {
         // department existence + one table query; no per-cell reads
         var args = map("start", month.atDay(1), "end", month.atEndOfMonth(), "dept", dept);
         String sql = query.sql("u.department_id=:dept");
-        String before = sql.replace("attendances a ON", "attendances a IGNORE INDEX (uk_attendances_user_date) ON");
         var plan = db.rows("EXPLAIN " + sql, args);
-        assertThat(plan).anySatisfy(r -> {
-            assertThat(r.get("table")).isEqualTo("a");
-            assertThat(r.get("key")).isEqualTo("uk_attendances_user_date");
-        });
-        double beforeMs = median(before, args);
-        double afterMs = median(sql, args);
-        System.out.println("M3_MONTHLY_EXPLAIN=" + plan);
-        System.out.printf(Locale.ROOT,
-                "M3_MONTHLY_PERF users=50 days=31 data_queries=%d samples=9 warmups=3 median_before_ms=%.3f median_after_ms=%.3f%n",
-                queries, beforeMs, afterMs);
+        assertThat(plan).anySatisfy(row -> assertThat(row.get("QUERY PLAN").toString())
+                .contains("uk_attendances_user_date"));
+        System.out.println("M3_MONTHLY_POSTGRES_EXPLAIN=" + plan);
     }
 }

@@ -86,8 +86,14 @@ class M4OverdueTest extends BoardTestSupport {
     void invalidClaimFailsBatchRatherThanSilentlySkipping() {
         long task = dueTask();
         // Fault injection is confined to this disposable Testcontainers database.
-        jdbc.execute(
-                "CREATE TRIGGER m4_invalid_claim BEFORE INSERT ON task_due_alerts FOR EACH ROW SET NEW.user_id=9223372036854775807");
+        jdbc.execute("""
+                CREATE FUNCTION m4_reject_fixture_user() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN NEW.user_id := 9223372036854775807; RETURN NEW; END $$;
+                """);
+        jdbc.execute("""
+                CREATE TRIGGER m4_invalid_claim BEFORE INSERT ON task_due_alerts
+                FOR EACH ROW EXECUTE FUNCTION m4_reject_fixture_user()
+                """);
         try {
             assertThatThrownBy(() -> service.runToday())
                     .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
@@ -97,7 +103,8 @@ class M4OverdueTest extends BoardTestSupport {
                     .isZero();
             assertThat(jdbc.queryForObject("SELECT status FROM batch_runs", String.class)).isEqualTo("FAILED");
         } finally {
-            jdbc.execute("DROP TRIGGER m4_invalid_claim");
+            jdbc.execute("DROP TRIGGER m4_invalid_claim ON task_due_alerts");
+            jdbc.execute("DROP FUNCTION m4_reject_fixture_user()");
         }
         service.runToday();
         assertThat(alerts(task)).isEqualTo(1);

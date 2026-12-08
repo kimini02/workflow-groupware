@@ -13,7 +13,7 @@ public class ApprovalLineQueries {
     private final SqlStore db;
 
     public Map<String, Object> findForm(String code) {
-        return db.one("SELECT * FROM approval_forms WHERE code=:code", map("code", code), ErrorCode.FORM_NOT_FOUND);
+        return db.one("SELECT * FROM approval_forms WHERE lower(code)=lower(:code)", map("code", code), ErrorCode.FORM_NOT_FOUND);
     }
 
     public Map<String, Object> findPerson(long id) {

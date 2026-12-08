@@ -13,7 +13,7 @@ import org.springframework.core.env.MapPropertySource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.MariaDBContainer;
+import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.*;
 import java.net.URI;
 import java.net.http.*;
@@ -35,7 +35,7 @@ class M5ProductionTest {
     private static final String appPassword = secret();
     private static final String migratorPassword = secret();
     @Container
-    static final MariaDBContainer<?> maria = new MariaDBContainer<>("mariadb:10.11")
+    static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16")
             .withDatabaseName("mini_erp")
             .withPassword(secret());
     @Container
@@ -49,17 +49,26 @@ class M5ProductionTest {
     @BeforeAll
     static void boot() throws Exception {
         // Real accounts, scoped to the disposable database. Passwords are bound, never logged.
-        try (var admin = DriverManager.getConnection(maria.getJdbcUrl(), "root", maria.getPassword())) {
+        try (var admin = DriverManager.getConnection(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())) {
             for (var pair : Map.of("workflow_app", appPassword, "workflow_migrator", migratorPassword).entrySet()) {
                 try (var statement = admin.prepareStatement(
-                        "CREATE USER '" + pair.getKey() + "'@'%' IDENTIFIED BY ?")) {
+                        "SELECT set_config('workflow.test_role_password', ?, false)")) {
                     statement.setString(1, pair.getValue());
                     statement.execute();
                 }
+                // Build the DDL server-side with a safely quoted, bound ephemeral password.
+                try (var statement = admin.createStatement()) {
+                    statement.execute("DO $$ BEGIN EXECUTE format('CREATE ROLE %I LOGIN PASSWORD %L', '"
+                            + pair.getKey() + "', current_setting('workflow.test_role_password')); END $$");
+                }
             }
             try (var statement = admin.createStatement()) {
-                statement.execute("GRANT ALL PRIVILEGES ON mini_erp.* TO 'workflow_migrator'@'%'");
-                statement.execute("GRANT SELECT,INSERT,UPDATE,DELETE ON mini_erp.* TO 'workflow_app'@'%'");
+                statement.execute("ALTER SCHEMA public OWNER TO workflow_migrator");
+                statement.execute("GRANT USAGE ON SCHEMA public TO workflow_app");
+                statement.execute("ALTER DEFAULT PRIVILEGES FOR ROLE workflow_migrator IN SCHEMA public "
+                        + "GRANT SELECT,INSERT,UPDATE,DELETE ON TABLES TO workflow_app");
+                statement.execute("ALTER DEFAULT PRIVILEGES FOR ROLE workflow_migrator IN SCHEMA public "
+                        + "GRANT USAGE ON SEQUENCES TO workflow_app");
             }
         }
         Map<String, Object> settings = new HashMap<>();
@@ -68,7 +77,7 @@ class M5ProductionTest {
         settings.put("DB_MIGRATOR_USERNAME", "workflow_migrator");
         settings.put("DB_MIGRATOR_PASSWORD", migratorPassword);
         settings.put("JWT_SECRET", secret());
-        settings.put("spring.datasource.url", maria.getJdbcUrl());
+        settings.put("spring.datasource.url", postgres.getJdbcUrl());
         settings.put("spring.data.redis.host", redis.getHost());
         settings.put("spring.data.redis.port", redis.getMappedPort(6379));
         settings.put("spring.datasource.hikari.connection-timeout", 1000);
@@ -136,16 +145,16 @@ class M5ProductionTest {
     @Test
     @Order(1)
     void separatedAccountsMigrateAndPerformRepresentativeWritesButRejectDdl() throws Exception {
-        assertThat(jdbc.queryForObject("SELECT CURRENT_USER()", String.class)).startsWith("workflow_app@");
+        assertThat(jdbc.queryForObject("SELECT CURRENT_USER", String.class)).isEqualTo("workflow_app");
         assertThat(
                 jdbc.queryForList("SELECT DISTINCT installed_by FROM flyway_schema_history WHERE version IS NOT NULL",
                         String.class))
                 .containsExactly("workflow_migrator");
         assertThat(
                 jdbc.queryForObject(
-                        "SELECT COUNT(*) FROM flyway_schema_history WHERE success=1 AND version IS NOT NULL",
+                        "SELECT COUNT(*) FROM flyway_schema_history WHERE success AND version IS NOT NULL",
                         Integer.class))
-                .isEqualTo(9);
+                .isEqualTo(2);
         String password = secret();
         var leader = user("M5 approver", UserRole.TEAM_LEADER, password);
         var employee = user("M5 drafter", UserRole.USER, password);
@@ -199,12 +208,12 @@ class M5ProductionTest {
                     "CREATE TABLE forbidden_m5(id INT)")) {
                 SQLException error = org.junit.jupiter.api.Assertions.assertThrows(SQLException.class,
                         () -> statement.execute(sql));
-                assertThat(error.getErrorCode()).isEqualTo(1142);
+                assertThat(error.getSQLState()).isEqualTo("42501");
                 System.out.printf("M5_DDL sql=%s code=%d state=%s%n", sql, error.getErrorCode(), error.getSQLState());
             }
         }
         System.out.println(
-                "M5_DB migrations=6 installed_by=workflow_migrator runtime=workflow_app writes=login,submit,approve,clock-in,move,overdue SUCCESS");
+                "M5_DB migrations=2 installed_by=workflow_migrator runtime=workflow_app writes=login,submit,approve,clock-in,move,overdue SUCCESS");
     }
 
     @Test
@@ -255,7 +264,7 @@ class M5ProductionTest {
     @Order(4)
     void dbFailureReportsDownWithoutDetails() throws Exception {
         // Redis is healthy again; this failure is caused only by the DB.
-        maria.stop();
+        postgres.stop();
         var contributor = context.getBean("dbHealthContributor",
                 org.springframework.boot.actuate.health.HealthContributor.class);
         assertThat(

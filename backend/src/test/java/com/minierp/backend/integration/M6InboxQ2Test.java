@@ -38,8 +38,8 @@ class M6InboxQ2Test extends ApprovalApiTestSupport {
         try (var trace = JdbcProbe.start()) {
             assertThat(ids(data(getAs(url + "done&q=" + prefix, leaderToken)))).containsExactly(id);
             assertThat(inboxQueries(trace)).isEqualTo(3);
-            assertThat(trace.queries).anyMatch(query -> query.sql.contains("d.doc_no like ? escape '!'")
-                    && !query.sql.contains("d.title like"));
+            assertThat(trace.queries).anyMatch(query -> query.sql.contains("d.doc_no ilike ? escape '!'")
+                    && !query.sql.contains("d.title ilike"));
         }
         try (var trace = JdbcProbe.start()) {
             assertThat(ids(data(getAs(url + "done&q=" + number, outsideToken)))).isEmpty();

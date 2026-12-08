@@ -10,7 +10,7 @@ import com.minierp.backend.assistanteval.EvalDay;
 import com.minierp.backend.domain.assistant.gateway.ClaudeGateway;
 import com.minierp.backend.domain.assistant.gateway.FakeClaudeGateway;
 import com.minierp.backend.global.security.JwtTokenProvider;
-import com.minierp.backend.support.MariaDbIntegrationTest;
+import com.minierp.backend.support.PostgresIntegrationTest;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
@@ -35,9 +35,9 @@ import org.testcontainers.junit.jupiter.Container;
 
 /** 로컬 화면 개발용 가짜 모델(provider=fake): Claude 클라이언트 없이 실제 루프·도구·권한 검사를 지나 네 가지 상태와 503이 나온다. */
 @AutoConfigureMockMvc
-@ActiveProfiles({ "mariadb", "test" })
+@ActiveProfiles({ "postgresql", "test" })
 @TestPropertySource(properties = { "workflow.ai.enabled=true", "workflow.ai.provider=fake" })
-class AssistantFakeProviderTest extends MariaDbIntegrationTest {
+class AssistantFakeProviderTest extends PostgresIntegrationTest {
     @Container
     static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7.4-alpine").withExposedPorts(6379);
 
@@ -104,7 +104,7 @@ class AssistantFakeProviderTest extends MariaDbIntegrationTest {
     }
 
     private List<String> tools() {
-        return jdbc.queryForList("SELECT tool_name FROM assistant_tool_calls WHERE allowed=1", Map.of(), String.class);
+        return jdbc.queryForList("SELECT tool_name FROM assistant_tool_calls WHERE allowed=true", Map.of(), String.class);
     }
 
     private JsonNode ask(long userId, String question) throws Exception {

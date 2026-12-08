@@ -49,7 +49,7 @@ public class DemoSpaceFactory {
 
     private long department(long sessionId, String name, String code, Long parent) {
         return db.insert(
-                "INSERT INTO departments(name,code,parent_id,sort_order,active,demo_session_id) VALUES(:name,:code,:parent,0,1,:session)",
+                "INSERT INTO departments(name,code,parent_id,sort_order,active,demo_session_id) VALUES(:name,:code,:parent,0,true,:session)",
                 map("name", name, "code", code, "parent", parent, "session", sessionId));
     }
 
@@ -76,11 +76,11 @@ public class DemoSpaceFactory {
         long id = db.insert("""
             INSERT INTO users(created_at,user_name,user_email,user_pw,login_id,department_id,position_id,hire_date,
               status,must_change_pw,token_version,demo_session_id)
-            VALUES(:now,:name,:email,NULL,:login,:dept,:pos,:hire,'ACTIVE',0,0,:session)
+            VALUES(:now,:name,:email,NULL,:login,:dept,:pos,:hire,'ACTIVE',false,0,:session)
             """, map("now", now, "name", name, "email", "demo-" + sessionId + "-" + kind + "@demo.invalid",
                 "login", "demo-" + sessionId + "-" + kind, "dept", department, "pos", position,
                 "hire", today.minusYears(2), "session", sessionId));
-        var role = db.one("SELECT id FROM roles WHERE code=:code", map("code", roleCode), ErrorCode.ROLE_NOT_FOUND);
+        var role = db.one("SELECT id FROM roles WHERE lower(code)=lower(:code)", map("code", roleCode), ErrorCode.ROLE_NOT_FOUND);
         db.update("INSERT INTO user_roles(user_id,role_id) VALUES(:user,:role)",
                 map("user", id, "role", number(role, "id")));
         return id;

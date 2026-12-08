@@ -22,7 +22,7 @@ class M1DataMigrationTest {
             org.springframework.boot.test.system.CapturedOutput output) {
         var dataSource = new DriverManagerDataSource(DATABASE.getJdbcUrl(), DATABASE.getUsername(),
                 DATABASE.getPassword());
-        String location = "classpath:db/migration";
+        String location = "classpath:db/mariadb-history";
         Flyway.configure().dataSource(dataSource).locations(location).target("1").load().migrate();
         var jdbc = new JdbcTemplate(dataSource);
         String hash = "encoded-fixture-" + UUID.randomUUID();

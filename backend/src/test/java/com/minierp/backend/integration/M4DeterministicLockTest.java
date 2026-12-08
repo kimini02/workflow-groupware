@@ -45,7 +45,7 @@ class M4DeterministicLockTest extends BoardTestSupport {
         var events = new CopyOnWriteArrayList<String>();
         var pool = Executors.newFixedThreadPool(2);
         var monitor = new JdbcTemplate(
-                new DriverManagerDataSource(DATABASE.getJdbcUrl(), "root", DATABASE.getPassword()));
+                new DriverManagerDataSource(DATABASE.getJdbcUrl(), DATABASE.getUsername(), DATABASE.getPassword()));
         String status = completing ? "DONE" : "DOING";
         Long after = completing ? null : ids.get(0);
         try {
@@ -75,7 +75,7 @@ class M4DeterministicLockTest extends BoardTestSupport {
                     public void before(Statement st, String sql) throws Exception {
                         if (sql.startsWith("select id from projects") && sql.contains("for update")) {
                             try (var q = st.getConnection().createStatement();
-                            var rs = q.executeQuery("SELECT CONNECTION_ID()")) {
+                            var rs = q.executeQuery("SELECT pg_backend_pid()")) {
                                 rs.next();
                                 secondConnection.set(rs.getLong(1));
                             }
@@ -111,7 +111,7 @@ class M4DeterministicLockTest extends BoardTestSupport {
             long waits = 0;
             while (System.nanoTime() < deadline) {
                 waits = monitor.queryForObject(
-                        "SELECT COUNT(*) FROM information_schema.INNODB_LOCK_WAITS w JOIN information_schema.INNODB_TRX t ON t.trx_id=w.requesting_trx_id WHERE t.trx_mysql_thread_id=?",
+                        "SELECT cardinality(pg_blocking_pids(CAST(? AS integer)))",
                         Long.class, secondConnection.get());
                 if (waits > 0) {
                     break;

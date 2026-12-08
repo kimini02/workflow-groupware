@@ -15,7 +15,7 @@ public class OrgStore {
 
     public long insertDepartment(String name, String code, Long parent, Integer sort) {
         return db.insert(
-                "INSERT INTO departments(name,code,parent_id,sort_order,active) VALUES(:name,:code,:parent,:sort,1)",
+                "INSERT INTO departments(name,code,parent_id,sort_order,active) VALUES(:name,:code,:parent,:sort,true)",
                 map("name", name, "code", code, "parent", parent, "sort", sort));
     }
 
@@ -48,7 +48,7 @@ public class OrgStore {
 
     public int updateDefaultSchedule(LocalTime start, LocalTime end, Integer grace) {
         return db.update(
-                "UPDATE work_schedules SET start_time=:start,end_time=:end,late_grace_min=:grace WHERE is_default=1",
+                "UPDATE work_schedules SET start_time=:start,end_time=:end,late_grace_min=:grace WHERE is_default=true",
                 map("start", start, "end", end, "grace", grace));
     }
 
@@ -99,7 +99,7 @@ public class OrgStore {
     public long insertWorkSchedule(LocalTime start, LocalTime end, Integer grace, String name) {
         var params = workScheduleParameters(start, end, grace, name);
         return db.insert(
-                "INSERT INTO work_schedules(name,start_time,end_time,late_grace_min,is_default) VALUES(:name,:start,:end,:grace,0)",
+                "INSERT INTO work_schedules(name,start_time,end_time,late_grace_min,is_default) VALUES(:name,:start,:end,:grace,false)",
                 params);
     }
 

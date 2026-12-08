@@ -19,13 +19,13 @@ public class RoleQueries {
 
     public List<Map<String, Object>> findMenus() {
         return db.rows(
-                "SELECT id,code,name,menu_group AS menuGroup,sort_order AS sortOrder,allowed_actions AS allowedActions,scope_applicable AS scopeApplicable FROM menus ORDER BY sort_order,id",
+                "SELECT id,code,name,menu_group AS \"menuGroup\",sort_order AS \"sortOrder\",allowed_actions AS \"allowedActions\",scope_applicable AS \"scopeApplicable\" FROM menus ORDER BY sort_order,id",
                 Map.of());
     }
 
     public List<Map<String, Object>> findRoles() {
         return db.rows(
-                "SELECT r.id,r.code,r.name,r.description,r.is_system AS system,COUNT(ur.user_id) AS memberCount FROM roles r LEFT JOIN user_roles ur ON ur.role_id=r.id GROUP BY r.id,r.code,r.name,r.description,r.is_system ORDER BY r.id",
+                "SELECT r.id,r.code,r.name,r.description,r.is_system AS system,COUNT(ur.user_id) AS \"memberCount\" FROM roles r LEFT JOIN user_roles ur ON ur.role_id=r.id GROUP BY r.id,r.code,r.name,r.description,r.is_system ORDER BY r.id",
                 Map.of());
     }
 
@@ -39,7 +39,7 @@ public class RoleQueries {
 
     public List<Map<String, Object>> findPermissions(long id) {
         return db.rows(
-                "SELECT m.code AS menu,COALESCE(p.can_view,0) AS can_view,COALESCE(p.can_create,0) AS can_create,COALESCE(p.can_update,0) AS can_update,COALESCE(p.can_delete,0) AS can_delete,p.data_scope FROM menus m LEFT JOIN role_permissions p ON p.menu_id=m.id AND p.role_id=:id ORDER BY m.sort_order,m.id",
+                "SELECT m.code AS menu,COALESCE(p.can_view,false) AS can_view,COALESCE(p.can_create,false) AS can_create,COALESCE(p.can_update,false) AS can_update,COALESCE(p.can_delete,false) AS can_delete,p.data_scope FROM menus m LEFT JOIN role_permissions p ON p.menu_id=m.id AND p.role_id=:id ORDER BY m.sort_order,m.id",
                 map("id", id));
     }
 
