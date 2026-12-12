@@ -48,7 +48,7 @@ class M3LeaveAdjustmentConcurrencyTest extends AttendanceTestSupport {
                         }
                         gate.await(10, TimeUnit.SECONDS);
                         try (var insert = c.prepareStatement(
-                                "INSERT INTO leave_ledger(user_id,leave_year,entry_type,days,created_at) VALUES(?,?,'ADJUST',-6,?)")) {
+                                "INSERT INTO leave_ledger(tenant_id,user_id,leave_year,entry_type,days,created_at) VALUES(1,?,?,'ADJUST',-6,?)")) {
                             insert.setLong(1, id);
                             insert.setInt(2, date.getYear());
                             insert.setObject(3, LocalDateTime.now(clock));
