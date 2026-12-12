@@ -22,6 +22,8 @@ class InitialAdminPostgresTest extends PostgresIntegrationTest {
     private static final String PASSWORD = "Aa1!" + UUID.randomUUID().toString().substring(0, 12);
     @DynamicPropertySource
     static void adminProperties(DynamicPropertyRegistry registry) {
+        registry.add("INITIAL_TENANT_CODE", () -> "ORBIT");
+        registry.add("INITIAL_TENANT_NAME", () -> "첫 회사");
         registry.add("INITIAL_ADMIN_LOGIN_ID", () -> "bootstrap-admin");
         registry.add("INITIAL_ADMIN_NAME", () -> "최초 관리소장");
         registry.add("INITIAL_ADMIN_EMAIL", () -> "bootstrap@example.test");
@@ -30,6 +32,8 @@ class InitialAdminPostgresTest extends PostgresIntegrationTest {
 
     @Autowired
     UserRepository repository;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @Autowired java.time.Clock clock;
     @Autowired
     InitialAdminInitializer initializer;
     @Autowired
@@ -40,7 +44,9 @@ class InitialAdminPostgresTest extends PostgresIntegrationTest {
     ObjectMapper objectMapper;
     @Test
     void startupCreatesUsableAdminAndRepeatedStartupCallbackDoesNotDuplicate() {
-        var admin = repository.findByLoginId("bootstrap-admin").orElseThrow();
+        assertThat(jdbc.queryForObject("SELECT created_at FROM tenants WHERE code='ORBIT' AND name='첫 회사'",
+                java.time.LocalDateTime.class)).isEqualTo(java.time.LocalDateTime.now(clock));
+        var admin = repository.findByLoginId(1L, "bootstrap-admin").orElseThrow();
         assertThat(repository.count()).isEqualTo(1);
         assertThat(admin.getUserName()).isEqualTo("최초 관리소장");
         assertThat(admin.getUserEmail()).isEqualTo("bootstrap@example.test");
@@ -55,7 +61,7 @@ class InitialAdminPostgresTest extends PostgresIntegrationTest {
         assertThat(admin.getRemainingAnnualLeave()).isZero();
         assertThat(admin.getUserPw().equals(PASSWORD)).isFalse();
         assertThat(encoder.matches(PASSWORD, admin.getUserPw())).isTrue();
-        var login = objectMapper.convertValue(Map.of("id", "bootstrap-admin", "password", PASSWORD),
+        var login = objectMapper.convertValue(Map.of("tenantCode", "orbit", "id", "bootstrap-admin", "password", PASSWORD),
                 LoginRequestDto.class);
         assertThat(authService.login(login).getAccessToken()).isNotBlank();
         initializer.run(new DefaultApplicationArguments());

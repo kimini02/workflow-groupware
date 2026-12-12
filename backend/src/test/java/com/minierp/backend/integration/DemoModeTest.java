@@ -182,7 +182,7 @@ class DemoModeTest extends DemoTestSupport {
         assertThat(hash).hasSize(64).doesNotContain("10.2.0.1");
         // 비밀번호 로그인은 불가능하다.
         String loginId = jdbc.queryForObject("SELECT login_id FROM users WHERE id=?", String.class, employeeId);
-        send(HttpMethod.POST, "/api/v1/auth/login", null, Map.of("id", loginId, "password", "Password1!"))
+        send(HttpMethod.POST, "/api/v1/auth/login", null, Map.of("tenantCode", "DEFAULT", "id", loginId, "password", "Password1!"))
                 .andExpect(status().isUnauthorized());
         assertThat(data(send(HttpMethod.GET, "/api/v1/leave/balance", started.path("accessToken").asText(), null))
                 .path("available").decimalValue()).isEqualByComparingTo("15");

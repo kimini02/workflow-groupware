@@ -1,5 +1,6 @@
 package com.minierp.backend.domain.demo.service;
 
+import com.minierp.backend.global.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -13,6 +14,8 @@ public class DemoCleanupScheduler {
     private final DemoCleanupService service;
     @Scheduled(cron = "0 */10 * * * *", zone = "Asia/Seoul")
     public void cleanup() {
-        service.runOnce();
+        try (var scope = TenantContext.open(TenantContext.INITIAL_TENANT)) {
+            service.runOnce();
+        }
     }
 }

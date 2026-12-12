@@ -1,6 +1,7 @@
 package com.minierp.backend.global.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.minierp.backend.global.tenant.TenantContext;
 import com.minierp.backend.domain.user.repository.UserRepository;
 import com.minierp.backend.global.exception.*;
 import com.minierp.backend.global.response.ErrorResponse;
@@ -36,6 +37,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
+            long tenantId;
             try {
                 if (!jwtTokenProvider.validateToken(token)) {
                     throw new BusinessException(ErrorCode.INVALID_TOKEN);
@@ -53,6 +55,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     }
                     DemoRequest.mark(request, user.getDemoSessionId());
                 }
+                tenantId = user.getTenantId();
                 SecurityContextHolder.getContext()
                         .setAuthentication(jwtTokenProvider.getAuthentication(token, user.getUserRole().name()));
             } catch (BusinessException ex) {
@@ -62,6 +65,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 error(response, ErrorCode.INVALID_TOKEN);
                 return;
             }
+            try (var scope = TenantContext.open(tenantId)) {
+                chain.doFilter(request, response);
+            }
+            return;
         }
         chain.doFilter(request, response);
     }

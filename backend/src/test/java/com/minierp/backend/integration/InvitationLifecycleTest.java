@@ -75,7 +75,7 @@ class InvitationLifecycleTest extends PostgresIntegrationTest {
         String response = mvc.perform(
                 post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(Map.of("id", login, "password", password))))
+                        .content(mapper.writeValueAsString(Map.of("tenantCode", "DEFAULT", "id", login, "password", password))))
                 .andExpect(status().isOk())
                 .andReturn()
                 .getResponse()

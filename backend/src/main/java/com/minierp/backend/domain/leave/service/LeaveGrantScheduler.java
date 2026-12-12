@@ -1,5 +1,6 @@
 package com.minierp.backend.domain.leave.service;
 
+import com.minierp.backend.global.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -12,6 +13,8 @@ public class LeaveGrantScheduler {
     private final LeaveGrantService service;
     @Scheduled(cron = "0 30 0 * * *", zone = "Asia/Seoul")
     public void grant() {
-        service.runToday();
+        try (var scope = TenantContext.open(TenantContext.INITIAL_TENANT)) {
+            service.runToday();
+        }
     }
 }
