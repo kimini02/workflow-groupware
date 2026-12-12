@@ -2,7 +2,7 @@ import api, { unwrap } from './axios';
 
 /** 로그인·비밀번호·내 정보 (backend/md/12-rest-api-v2-m1.md) */
 export const authApi = {
-  login: (loginId, password) => unwrap(api.post('/auth/login', { id: loginId, password })),
+  login: (tenantCode, loginId, password) => unwrap(api.post('/auth/login', { tenantCode, id: loginId, password })),
   findId: (name, email) => unwrap(api.post('/auth/find-id/request', { name, email })),
   requestPasswordReset: (email) => unwrap(api.post('/auth/password/reset/request', { email })),
   verifyPasswordReset: (email, verificationCode) =>
