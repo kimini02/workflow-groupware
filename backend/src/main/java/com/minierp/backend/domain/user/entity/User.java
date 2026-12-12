@@ -22,7 +22,7 @@ import java.math.BigDecimal;
 public class User extends BaseEntity {
     @Column(name = "user_name", nullable = false, length = 50)
     private String userName;
-    @Column(name = "user_email", nullable = false, unique = true, length = 100)
+    @Column(name = "user_email", nullable = false, length = 100)
     private String userEmail;
     @Column(name = "user_pw", length = 255)
     private String userPw;
@@ -71,7 +71,7 @@ public class User extends BaseEntity {
     private BigDecimal usedAnnualLeave;
     @Formula("(select coalesce(sum(l.days),0) from leave_ledger l where l.user_id=id)")
     private BigDecimal remainingAnnualLeave;
-    @Column(name = "login_id", nullable = false, unique = true, length = 50)
+    @Column(name = "login_id", nullable = false, length = 50)
     private String loginId;
     private User(
             String userName,

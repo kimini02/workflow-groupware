@@ -12,7 +12,7 @@ public class Department {
     private Long id;
     @Column(nullable = false, length = 100)
     private String name;
-    @Column(nullable = false, unique = true, length = 40)
+    @Column(nullable = false, length = 40)
     private String code;
     @Column()
     private Long parentId;

@@ -29,7 +29,7 @@ public class EmployeeStore {
 
     public int insertLoginSequence(int year) {
         return db.update(
-                "INSERT INTO login_id_sequences(hire_year,last_seq) VALUES(:year,0) ON CONFLICT (hire_year) DO NOTHING",
+                "INSERT INTO login_id_sequences(hire_year,last_seq) VALUES(:year,0) ON CONFLICT (tenant_id,hire_year) DO NOTHING",
                 map("year", year));
     }
 
