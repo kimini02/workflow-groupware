@@ -141,7 +141,7 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
                 mvc.perform(
                         post("/api/v1/auth/login")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(json(map("id", id, "password", password)))))
+                                .content(json(map("tenantCode", "DEFAULT", "id", id, "password", password)))))
                 .path("data")
                 .path("accessToken")
                 .asText();
@@ -439,7 +439,7 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
         mvc.perform(
                 post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(json(map("id", employee.getLoginId(), "password", password))))
+                        .content(json(map("tenantCode", "DEFAULT", "id", employee.getLoginId(), "password", password))))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("ACCOUNT_INACTIVE"));
     }
@@ -601,7 +601,7 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
         mvc.perform(
                 post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(json(map("id", preview, "password", password))))
+                        .content(json(map("tenantCode", "DEFAULT", "id", preview, "password", password))))
                 .andExpect(status().isUnauthorized());
         body(
                 mvc.perform(
@@ -919,7 +919,7 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
                 post("/api/v1/auth/login")
                         .header("Authorization", auth(employeeToken))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(json(map("id", employee.getLoginId(), "password", password))))
+                        .content(json(map("tenantCode", "DEFAULT", "id", employee.getLoginId(), "password", password))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.accessToken").isNotEmpty());
     }

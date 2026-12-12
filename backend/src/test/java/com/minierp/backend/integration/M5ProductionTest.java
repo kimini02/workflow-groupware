@@ -139,7 +139,9 @@ class M5ProductionTest {
         var user = User.create(name, UUID.randomUUID().toString(), UUID.randomUUID() + "@example.test",
                 context.getBean(PasswordEncoder.class).encode(password), "01", "사원");
         user.changeRole(role);
-        return context.getBean(UserRepository.class).saveAndFlush(user);
+        try (var scope = com.minierp.backend.global.tenant.TenantContext.open(1L)) {
+            return context.getBean(UserRepository.class).saveAndFlush(user);
+        }
     }
 
     @Test
@@ -154,7 +156,7 @@ class M5ProductionTest {
                 SELECT version FROM flyway_schema_history
                 WHERE success AND version IS NOT NULL ORDER BY installed_rank
                 """, String.class))
-                .containsExactly("9", "10", "11");
+                .containsExactly("9", "10", "11", "12");
         String password = secret();
         var leader = user("M5 approver", UserRole.TEAM_LEADER, password);
         var employee = user("M5 drafter", UserRole.USER, password);
@@ -163,18 +165,18 @@ class M5ProductionTest {
         jdbc.update("UPDATE departments SET head_user_id=? WHERE id=1", chief.getId());
         var today = LocalDate.now(context.getBean(Clock.class));
         jdbc.update(
-                "INSERT INTO leave_ledger(user_id,leave_year,entry_type,days,memo,created_at) VALUES(?,?,'GRANT',10,'M5 test',?)",
+                "INSERT INTO leave_ledger(tenant_id,user_id,leave_year,entry_type,days,memo,created_at) VALUES(1,?,?,'GRANT',10,'M5 test',?)",
                 employee.getId(), today.getYear(), LocalDateTime.now(context.getBean(Clock.class)));
         String employeeToken = api("POST", "/api/v1/auth/login", null,
-                Map.of("id", employee.getLoginId(), "password", password))
+                Map.of("tenantCode", "DEFAULT", "id", employee.getLoginId(), "password", password))
                 .path("accessToken")
                 .asText();
         String leaderToken = api("POST", "/api/v1/auth/login", null,
-                Map.of("id", leader.getLoginId(), "password", password))
+                Map.of("tenantCode", "DEFAULT", "id", leader.getLoginId(), "password", password))
                 .path("accessToken")
                 .asText();
         String chiefToken = api("POST", "/api/v1/auth/login", null,
-                Map.of("id", chief.getLoginId(), "password", password))
+                Map.of("tenantCode", "DEFAULT", "id", chief.getLoginId(), "password", password))
                 .path("accessToken")
                 .asText();
         assertThat(employeeToken).isNotBlank();
@@ -199,7 +201,9 @@ class M5ProductionTest {
                 .path("id")
                 .asLong();
         api("POST", "/api/v1/tasks/" + task + "/move", leaderToken, Map.of("status", "DOING", "version", 0));
-        context.getBean(TaskOverdueService.class).runToday();
+        try (var scope = com.minierp.backend.global.tenant.TenantContext.open(1L)) {
+            context.getBean(TaskOverdueService.class).runToday();
+        }
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM task_due_alerts WHERE task_id=?", Integer.class, task))
                 .isEqualTo(1);
         try (var connection = jdbc.getDataSource().getConnection();
@@ -213,7 +217,7 @@ class M5ProductionTest {
             }
         }
         System.out.println(
-                "M5_DB migrations=3 installed_by=workflow_migrator runtime=workflow_app writes=login,submit,approve,clock-in,move,overdue SUCCESS");
+                "M5_DB migrations=4 installed_by=workflow_migrator runtime=workflow_app writes=login,submit,approve,clock-in,move,overdue SUCCESS");
     }
 
     @Test

@@ -73,10 +73,11 @@ class M4HomeTest extends BoardTestSupport {
         assertThat(home.path("notifications").path("unread").asInt()).isEqualTo(6);
         assertThat(home.path("notifications").path("items").size()).isEqualTo(5);
         assertThat(home.path("leave")).isEqualTo(data(getAs("/api/v1/leave/balance", employeeToken)));
-        try (var trace = JdbcProbe.start()) {
+        var audit = new HomeQueryAudit();
+        try (var trace = JdbcProbe.start(); var observer = JdbcProbe.observe(audit)) {
             data(getAs("/api/v1/home", employeeToken));
             System.out.printf("M4_HOME_FUNCTIONAL http_queries=%d%n", trace.queries.size());
-            assertThat(trace.queries).hasSizeLessThanOrEqualTo(15);
+            audit.verify(trace);
         }
     }
 

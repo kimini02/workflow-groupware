@@ -37,9 +37,9 @@ export const useAuthStore = create((set, get) => ({
   permissions: null,
   sessionError: null,
 
-  login: async ({ userId, password }) => {
+  login: async ({ tenantCode, userId, password }) => {
     try {
-      const result = await authApi.login(userId, password);
+      const result = await authApi.login(tenantCode, userId, password);
       localStorage.setItem(TOKEN_KEY, result.accessToken);
       localStorage.setItem(USER_KEY, JSON.stringify(result.user));
       localStorage.setItem(MUST_CHANGE_KEY, String(!!result.mustChangePassword));

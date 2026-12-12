@@ -39,7 +39,8 @@ class InitialAdminInitializerTest {
                 .withProperty("INITIAL_ADMIN_NAME", "초기 관리소장")
                 .withProperty("INITIAL_ADMIN_EMAIL", "initial-admin@example.test")
                 .withProperty("INITIAL_ADMIN_PASSWORD", password);
-        initializer = new InitialAdminInitializer(repository, encoder, environment);
+        initializer = new InitialAdminInitializer(repository, encoder, environment,
+                mock(org.springframework.jdbc.core.JdbcTemplate.class), java.time.Clock.systemUTC());
     }
 
     @Test
@@ -54,10 +55,11 @@ class InitialAdminInitializerTest {
 
     @Test
     void existingAdminDoesNotReadCredentialsOrWriteAnything() {
-        when(repository.existsByUserRole(UserRole.ADMIN)).thenReturn(true);
+        when(repository.existsByTenantIdAndUserRole(1L, UserRole.ADMIN)).thenReturn(true);
         var unreadEnvironment = mock(org.springframework.core.env.Environment.class);
-        new InitialAdminInitializer(repository, encoder, unreadEnvironment).run(new DefaultApplicationArguments());
-        verify(repository).existsByUserRole(UserRole.ADMIN);
+        new InitialAdminInitializer(repository, encoder, unreadEnvironment,
+                mock(org.springframework.jdbc.core.JdbcTemplate.class), java.time.Clock.systemUTC()).run(new DefaultApplicationArguments());
+        verify(repository).existsByTenantIdAndUserRole(1L, UserRole.ADMIN);
         verifyNoMoreInteractions(repository);
         verifyNoInteractions(unreadEnvironment);
     }
@@ -74,7 +76,7 @@ class InitialAdminInitializerTest {
             environment.setProperty("INITIAL_ADMIN_" + key, "   ");
         }
         initializer.run(new DefaultApplicationArguments());
-        verify(repository).existsByUserRole(UserRole.ADMIN);
+        verify(repository).existsByTenantIdAndUserRole(1L, UserRole.ADMIN);
         verifyNoMoreInteractions(repository);
         assertThat(output.getAll()).contains("최초 관리자 생성 생략");
         assertThat(output.getAll().contains(password)).isFalse();
@@ -106,7 +108,7 @@ class InitialAdminInitializerTest {
 
     @Test
     void duplicateLoginIdFailsWithoutChangingExistingAccount() {
-        when(repository.existsByLoginId("initial-admin")).thenReturn(true);
+        when(repository.existsByLoginId(1L, "initial-admin")).thenReturn(true);
         assertThatThrownBy(() -> initializer.run(new DefaultApplicationArguments()))
                 .isInstanceOfSatisfying(BusinessException.class,
                         ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.LOGIN_ID_ALREADY_EXISTS));
@@ -115,7 +117,7 @@ class InitialAdminInitializerTest {
 
     @Test
     void duplicateEmailFailsWithoutChangingExistingAccount() {
-        when(repository.existsByUserEmail("initial-admin@example.test")).thenReturn(true);
+        when(repository.existsByUserEmail(1L, "initial-admin@example.test")).thenReturn(true);
         assertThatThrownBy(() -> initializer.run(new DefaultApplicationArguments()))
                 .isInstanceOfSatisfying(BusinessException.class,
                         ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.EMAIL_ALREADY_EXISTS));

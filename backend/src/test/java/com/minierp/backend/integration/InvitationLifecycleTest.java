@@ -10,6 +10,7 @@ import com.minierp.backend.domain.user.service.EmployeeService;
 import com.minierp.backend.domain.user.service.InvitationService;
 import com.minierp.backend.global.service.InvitationTokenStore;
 import com.minierp.backend.support.PostgresIntegrationTest;
+import com.minierp.backend.global.tenant.TenantContext;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -75,7 +76,7 @@ class InvitationLifecycleTest extends PostgresIntegrationTest {
         String response = mvc.perform(
                 post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(Map.of("id", login, "password", password))))
+                        .content(mapper.writeValueAsString(Map.of("tenantCode", "DEFAULT", "id", login, "password", password))))
                 .andExpect(status().isOk())
                 .andReturn()
                 .getResponse()
@@ -196,11 +197,18 @@ class InvitationLifecycleTest extends PostgresIntegrationTest {
 
     @Autowired
     org.springframework.transaction.PlatformTransactionManager transactionManager;
+    private void inCompanyTransaction(java.util.function.Consumer<org.springframework.transaction.TransactionStatus> action) {
+        // MockMvc가 이미 열린 테스트 트랜잭션에 참여하므로 시작 전에 회사부터 정한다.
+        try (var scope = TenantContext.open(1L)) {
+            new org.springframework.transaction.support.TransactionTemplate(transactionManager).executeWithoutResult(action);
+        }
+    }
+
     @Test
     void emailChangeRevokesOnlyAfterCommit() throws Exception {
         var employee = register();
         String a = linkToken(0);
-        new org.springframework.transaction.support.TransactionTemplate(transactionManager).executeWithoutResult(tx -> {
+        inCompanyTransaction(tx -> {
             try {
                 changeEmail(employee.getId(), UUID.randomUUID() + "@example.test");
             } catch (Exception ex) {
@@ -216,7 +224,7 @@ class InvitationLifecycleTest extends PostgresIntegrationTest {
         var employee = register();
         String a = linkToken(0);
         String oldEmail = sent.get(0).getTo()[0];
-        new org.springframework.transaction.support.TransactionTemplate(transactionManager).executeWithoutResult(tx -> {
+        inCompanyTransaction(tx -> {
             try {
                 changeEmail(employee.getId(), UUID.randomUUID() + "@example.test");
             } catch (Exception ex) {

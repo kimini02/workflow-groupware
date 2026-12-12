@@ -13,13 +13,19 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @org.springframework.data.jpa.repository.Query("select u from User u where u.id = :id")
     Optional<User> findByIdForUpdate(@org.springframework.data.repository.query.Param("id") Long id);
-    boolean existsByUserRole(UserRole userRole);
-    @Query("select (count(u) > 0) from User u where lower(u.loginId) = lower(:value)")
-    boolean existsByLoginId(@Param("value") String loginId);
+    boolean existsByTenantIdAndUserRole(Long tenantId, UserRole userRole);
+    @Query("select (count(u) > 0) from User u where u.tenantId = :tenant and lower(u.loginId) = lower(:value)")
+    boolean existsByLoginId(@Param("tenant") long tenant, @Param("value") String loginId);
     @Query("select (count(u) > 0) from User u where lower(u.userEmail) = lower(:value)")
     boolean existsByUserEmail(@Param("value") String userEmail);
-    @Query("select u from User u where lower(u.loginId) = lower(:value)")
-    Optional<User> findByLoginId(@Param("value") String loginId);
+    @Query("select (count(u) > 0) from User u where u.tenantId = :tenant and lower(u.userEmail) = lower(:value)")
+    boolean existsByUserEmail(@Param("tenant") long tenant, @Param("value") String email);
+
+    @Query(value = "SELECT id FROM tenants WHERE lower(code) = lower(:code)", nativeQuery = true)
+    Optional<Long> findTenantId(@Param("code") String code);
+
+    @Query("select u from User u where u.tenantId = :tenant and lower(u.loginId) = lower(:value)")
+    Optional<User> findByLoginId(@Param("tenant") Long tenant, @Param("value") String loginId);
     @Query("select u from User u where lower(u.userEmail) = lower(:value)")
     Optional<User> findByUserEmail(@Param("value") String userEmail);
     List<User> findByUserRole(UserRole userRole);

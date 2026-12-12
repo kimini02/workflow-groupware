@@ -18,7 +18,9 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Import(FixedClockTestConfiguration.class)
 @SpringBootTest
 @ActiveProfiles("postgresql")
-@TestPropertySource(properties = { "app.batches.enabled=false", "INITIAL_ADMIN_LOGIN_ID=", "INITIAL_ADMIN_NAME=",
+// 기존 직접 SQL 픽스처만 단일 회사로 시작한다. 풀 재사용 시험과 prod 검증은 이 값 없이 실행한다.
+@TestPropertySource(properties = { "spring.datasource.hikari.data-source-properties.options=-c app.tenant_id=1",
+        "app.batches.enabled=false", "INITIAL_ADMIN_LOGIN_ID=", "INITIAL_ADMIN_NAME=",
         "INITIAL_ADMIN_EMAIL=", "INITIAL_ADMIN_PASSWORD=" })
 @Testcontainers(disabledWithoutDocker = true)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)

@@ -73,11 +73,12 @@ class M5HomeCountersTest extends BoardTestSupport {
         assign(tasks.get(8), outsider.getId());
         assign(taskIds(hidden).get(0), employee.getId());
         jdbc.update("DELETE FROM project_members WHERE project_id=? AND user_id=?", hidden, employee.getId());
-        try (var trace = JdbcProbe.start()) {
+        var audit = new HomeQueryAudit();
+        try (var trace = JdbcProbe.start(); var observer = JdbcProbe.observe(audit)) {
             var home = data(getAs("/api/v1/home", employeeToken));
             assertThat(home.path("myTasks").path("count").asInt(-1)).isEqualTo(7);
             assertThat(home.path("myTasks").path("items").size()).isEqualTo(5);
-            assertThat(trace.queries).hasSize(14);
+            audit.verify(trace);
             System.out.printf("M5_HOME_COUNTERS http_queries=%d count=7 items=5%n", trace.queries.size());
         }
     }

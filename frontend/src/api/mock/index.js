@@ -225,7 +225,8 @@ route(
   'POST',
   '/auth/login',
   ({ body }) => {
-    const user = db.users.find((u) => u.loginId === body.id);
+    const user = body.tenantCode?.trim().toLowerCase() === 'default'
+      && db.users.find((u) => u.loginId.toLowerCase() === body.id?.trim().toLowerCase());
     if (!user || user.invitationPending || user.password !== body.password) {
       fail(401, 'INVALID_CREDENTIALS', '아이디 또는 비밀번호가 올바르지 않습니다.');
     }

@@ -34,11 +34,21 @@ public class AuthService {
     private final JwtTokenProvider jwtTokenProvider;
     private final PasswordResetStoreService passwordResetStoreService;
     private final ApplicationEventPublisher events;
+    private String missingAccountHash;
+
+    @jakarta.annotation.PostConstruct
+    void prepareLoginComparison() {
+        // 없는 회사·계정도 동일한 인코더 비용을 한 번만 지불한다.
+        missingAccountHash = passwordEncoder.encode(UUID.randomUUID().toString());
+    }
+
     @Transactional(readOnly = true)
     public LoginResponseDto login(LoginRequestDto requestDto) {
-        User user = userRepository.findByLoginId(requestDto.getId())
-                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_CREDENTIALS));
-        if (user.getUserPw() == null || !passwordEncoder.matches(requestDto.getPassword(), user.getUserPw())) {
+        Long tenantId = userRepository.findTenantId(requestDto.tenantCode()).orElse(null);
+        User user = userRepository.findByLoginId(tenantId, requestDto.id()).orElse(null);
+        String stored = user == null ? null : user.getUserPw();
+        boolean matches = passwordEncoder.matches(requestDto.password(), stored == null ? missingAccountHash : stored);
+        if (tenantId == null || stored == null || !matches) {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
         }
         if (!user.isActive()) {

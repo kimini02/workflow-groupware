@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import com.minierp.backend.global.tenant.TenantContext;
 import org.springframework.transaction.support.TransactionTemplate;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -51,7 +52,7 @@ public class DemoSpaceService {
         long[] created = { 0 };
         boolean[] reserved = { false };
         DemoSpaceFactory.Space space;
-        try {
+        try (var scope = TenantContext.open(TenantContext.INITIAL_TENANT)) {
             space = new TransactionTemplate(transactions).execute(status -> {
                 long sessionId = sessions.insert(now, expiresAt, ipHash);
                 created[0] = sessionId;

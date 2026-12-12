@@ -20,6 +20,8 @@ import java.math.BigDecimal;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Getter
 public class User extends BaseEntity {
+    @Column(name = "tenant_id", nullable = false, insertable = false, updatable = false)
+    private Long tenantId;
     @Column(name = "user_name", nullable = false, length = 50)
     private String userName;
     @Column(name = "user_email", nullable = false, length = 100)

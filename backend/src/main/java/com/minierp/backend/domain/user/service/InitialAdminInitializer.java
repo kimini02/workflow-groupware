@@ -5,6 +5,10 @@ import com.minierp.backend.domain.user.entity.UserRole;
 import com.minierp.backend.domain.user.repository.UserRepository;
 import com.minierp.backend.global.exception.BusinessException;
 import com.minierp.backend.global.exception.ErrorCode;
+import com.minierp.backend.global.tenant.TenantContext;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import org.springframework.jdbc.core.JdbcTemplate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
@@ -22,10 +26,13 @@ public class InitialAdminInitializer implements ApplicationRunner {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final Environment environment;
+    private final JdbcTemplate jdbc;
+    private final Clock clock;
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (userRepository.existsByUserRole(UserRole.ADMIN)) {
+        long tenantId = TenantContext.INITIAL_TENANT;
+        if (userRepository.existsByTenantIdAndUserRole(tenantId, UserRole.ADMIN)) {
             return;
         }
         String loginId = environment.getProperty("INITIAL_ADMIN_LOGIN_ID");
@@ -46,12 +53,23 @@ public class InitialAdminInitializer implements ApplicationRunner {
             return;
         }
         // Never elevate an existing non-admin account or overwrite its password.
-        if (userRepository.existsByLoginId(loginId)) {
+        if (userRepository.existsByLoginId(tenantId, loginId)) {
             throw new BusinessException(ErrorCode.LOGIN_ID_ALREADY_EXISTS);
         }
-        if (userRepository.existsByUserEmail(email)) {
+        if (userRepository.existsByUserEmail(tenantId, email)) {
             throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
+        String code = environment.getProperty("INITIAL_TENANT_CODE", "DEFAULT").strip();
+        String companyName = environment.getProperty("INITIAL_TENANT_NAME", "기본 회사").strip();
+        if (code.isEmpty() || code.length() > 40 || companyName.isEmpty() || companyName.length() > 100) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE);
+        }
+        // V11의 시드와 역할·부서를 그대로 사용하며 최초 관리자와 한 번에 확정한다.
+        TenantContext.bind(jdbc, tenantId);
+        jdbc.update("""
+                UPDATE tenants SET code=?, name=?, created_at=?
+                WHERE id=? AND code='DEFAULT' AND name='기본 회사'
+                """, code, companyName, LocalDateTime.now(clock), tenantId);
         userRepository.saveAndFlush(User.createInitialAdmin(name, loginId, email, passwordEncoder.encode(password)));
     }
 }

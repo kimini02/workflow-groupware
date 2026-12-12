@@ -90,7 +90,7 @@ class CoreApiIntegrationTest extends PostgresIntegrationTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         mapper.writeValueAsString(
-                                                Map.of("id", user.getLoginId(), "password", password)))))
+                                                Map.of("tenantCode", "DEFAULT", "id", user.getLoginId(), "password", password)))))
                 .path("accessToken")
                 .asText();
     }
@@ -131,7 +131,7 @@ class CoreApiIntegrationTest extends PostgresIntegrationTest {
         mvc.perform(
                 post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(Map.of("id", employee.getLoginId(), "password", password))))
+                        .content(mapper.writeValueAsString(Map.of("tenantCode", "DEFAULT", "id", employee.getLoginId(), "password", password))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.accessToken").isNotEmpty())
                 .andExpect(jsonPath("$.data.tokenType").value("Bearer"))

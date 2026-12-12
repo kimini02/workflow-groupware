@@ -21,6 +21,7 @@ export default function LoginPage() {
   const [searchParams] = useSearchParams();
   const notice = REASON_MESSAGES[searchParams.get('reason')];
 
+  const [tenantCode, setTenantCode] = useState('');
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -59,7 +60,7 @@ export default function LoginPage() {
     e.preventDefault();
     setError('');
     setSubmitting(true);
-    const result = await login({ userId, password });
+    const result = await login({ tenantCode: tenantCode.trim(), userId, password });
     setSubmitting(false);
 
     if (!result?.success) {
@@ -87,6 +88,19 @@ export default function LoginPage() {
       )}
 
       <form onSubmit={handleLogin} className="space-y-4">
+        <Field label="회사 코드" htmlFor="tenantCode">
+          <Input
+            id="tenantCode"
+            value={tenantCode}
+            onChange={(e) => setTenantCode(e.target.value)}
+            placeholder="회사 코드를 입력하세요"
+            autoComplete="organization"
+            className="h-11"
+            maxLength={40}
+            required
+          />
+        </Field>
+
         <Field label="아이디" htmlFor="userId" hint="입사연도와 번호로 된 사번입니다 (예: 2026004)">
           <Input
             id="userId"
