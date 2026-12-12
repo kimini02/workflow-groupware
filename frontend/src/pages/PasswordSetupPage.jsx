@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle } from 'lucide-react';
 import AuthLayout from '@/components/layout/AuthLayout';
 import PasswordFields from '@/components/auth/PasswordFields';
-import { Button } from '@/components/ui';
+import { Button, Field, Input } from '@/components/ui';
 import { authApi } from '@/api/auth';
 import { isValidPassword } from '@/lib/password';
 import { getErrorCode, getErrorMessage } from '@/lib/errors';
@@ -14,13 +14,14 @@ export default function PasswordSetupPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('setupToken') || searchParams.get('token') || '';
 
+  const [tenantCode, setTenantCode] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
-  const [expired, setExpired] = useState(!token);
+  const expired = !token;
   const [submitting, setSubmitting] = useState(false);
 
-  const canSubmit = isValidPassword(password) && password === confirmPassword;
+  const canSubmit = tenantCode.trim() && isValidPassword(password) && password === confirmPassword;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -28,10 +29,10 @@ export default function PasswordSetupPage() {
     setError('');
     setSubmitting(true);
     try {
-      await authApi.setupPassword(token, password);
+      await authApi.setupPassword(tenantCode.trim(), token, password);
       navigate('/login?reason=password-set', { replace: true });
     } catch (err) {
-      if (getErrorCode(err) === 'SETUP_TOKEN_INVALID') setExpired(true);
+      if (getErrorCode(err) === 'SETUP_TOKEN_INVALID') setError('회사 코드를 확인해 주세요. 링크가 만료됐거나 이미 사용한 경우 초대를 다시 요청해 주세요.');
       else setError(getErrorMessage(err));
     } finally {
       setSubmitting(false);
@@ -54,6 +55,10 @@ export default function PasswordSetupPage() {
   return (
     <AuthLayout title="비밀번호 설정" description="WorkFlow에 오신 것을 환영합니다. 처음 쓸 비밀번호를 정해 주세요.">
       <form onSubmit={handleSubmit} className="space-y-5">
+        <Field label="회사 코드" htmlFor="tenantCode">
+          <Input id="tenantCode" required value={tenantCode} onChange={(e) => setTenantCode(e.target.value)}
+            placeholder="안내받은 회사 코드" disabled={submitting} className="h-11" />
+        </Field>
         <PasswordFields
           value={password}
           confirmValue={confirmPassword}

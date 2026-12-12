@@ -14,6 +14,7 @@ const ProfileModal = ({ isOpen, onClose, user: initialUser }) => {
   const [mode, setMode] = useState('profile');
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({
+    tenantCode: '',
     authCode: '',
     newPassword: '',
     confirmPassword: '',
@@ -66,13 +67,13 @@ const ProfileModal = ({ isOpen, onClose, user: initialUser }) => {
   const handleClose = () => {
     setMode('profile');
     setStep(1);
-    setFormData({ authCode: '', newPassword: '', confirmPassword: '', resetProof: '' });
+    setFormData({ tenantCode: '', authCode: '', newPassword: '', confirmPassword: '', resetProof: '' });
     onClose();
   };
 
   const handleRequestAuth = async () => {
     try {
-      const response = await axios.post('/auth/password/reset/request', { email: displayInfo.email });
+      const response = await axios.post('/auth/password/reset/request', { tenantCode: formData.tenantCode.trim(), email: displayInfo.email });
       if (response.data.success) {
         toast.success('인증번호를 발송했습니다.');
         setStep(2);
@@ -85,6 +86,7 @@ const ProfileModal = ({ isOpen, onClose, user: initialUser }) => {
   const handleVerifyCode = async () => {
     try {
       const response = await axios.post('/auth/password/reset/verify', {
+        tenantCode: formData.tenantCode.trim(),
         email: displayInfo.email,
         verificationCode: formData.authCode,
       });
@@ -104,6 +106,7 @@ const ProfileModal = ({ isOpen, onClose, user: initialUser }) => {
     }
     try {
       const response = await axios.post('/auth/password/reset/confirm', {
+        tenantCode: formData.tenantCode.trim(),
         resetProof: formData.resetProof,
         newPassword: formData.newPassword,
         newPasswordConfirm: formData.confirmPassword,
@@ -156,7 +159,7 @@ const ProfileModal = ({ isOpen, onClose, user: initialUser }) => {
   // ---- 비밀번호 변경 ----
   const stepFooter = {
     1: (
-      <Button block onClick={handleRequestAuth}>
+      <Button block disabled={!formData.tenantCode.trim()} onClick={handleRequestAuth}>
         인증번호 발송
       </Button>
     ),
@@ -186,6 +189,12 @@ const ProfileModal = ({ isOpen, onClose, user: initialUser }) => {
       size="sm"
       footer={stepFooter[step]}
     >
+      {step === 1 && (
+        <Field label="회사 코드" htmlFor="profile-tenant">
+          <Input id="profile-tenant" required value={formData.tenantCode}
+            onChange={(e) => setFormData({ ...formData, tenantCode: e.target.value })} />
+        </Field>
+      )}
       {step === 1 && (
         <div className="flex items-start gap-3 rounded-lg bg-gray-50 p-4">
           <Mail size={18} className="mt-0.5 shrink-0 text-gray-400" />
