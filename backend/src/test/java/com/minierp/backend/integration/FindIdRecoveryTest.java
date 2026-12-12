@@ -57,6 +57,12 @@ class FindIdRecoveryTest extends PostgresIntegrationTest {
     @MockitoBean JavaMailSender sender;
     User user;
 
+    private void inCompany(java.util.function.Consumer<org.springframework.transaction.TransactionStatus> work) {
+        try (var scope = com.minierp.backend.global.tenant.TenantContext.open(1L)) {
+            new TransactionTemplate(transactions).executeWithoutResult(work);
+        }
+    }
+
     @BeforeEach
     void account() {
         user = users.saveAndFlush(User.create("Find ID Fixture", "find-" + UUID.randomUUID(),
@@ -65,7 +71,7 @@ class FindIdRecoveryTest extends PostgresIntegrationTest {
 
     private org.springframework.mock.web.MockHttpServletResponse request(String name, String email) throws Exception {
         return mvc.perform(post("/api/v1/auth/find-id/request").contentType("application/json")
-                        .content(mapper.writeValueAsString(Map.of("name", name, "email", email))))
+                        .content(mapper.writeValueAsString(Map.of("tenantCode", "DEFAULT", "name", name, "email", email))))
                 .andReturn().getResponse();
     }
 
@@ -137,8 +143,8 @@ class FindIdRecoveryTest extends PostgresIntegrationTest {
     @Test
     void rolledBackRequestSendsNothing() throws Exception {
         var body = mapper.readValue(mapper.writeValueAsString(
-                Map.of("name", user.getUserName(), "email", user.getUserEmail())), FindIdRequestDto.class);
-        new TransactionTemplate(transactions).executeWithoutResult(status -> {
+                Map.of("tenantCode", "DEFAULT", "name", user.getUserName(), "email", user.getUserEmail())), FindIdRequestDto.class);
+        inCompany(status -> {
             auth.findId(body);
             status.setRollbackOnly();
         });
@@ -149,20 +155,21 @@ class FindIdRecoveryTest extends PostgresIntegrationTest {
     void findIdLimitsEachEmailAndDoesNotConsumeResetAllowance() throws Exception {
         for (int attempt = 0; attempt < 5; attempt++) {
             assertThat(request(user.getUserName(), user.getUserEmail()).getStatus()).isEqualTo(200);
+            verify(sender, timeout(2000).times(attempt + 1)).send(any(SimpleMailMessage.class));
         }
         verify(sender, timeout(2000).times(5)).send(any(SimpleMailMessage.class));
         var limited = request(user.getUserName(), user.getUserEmail());
         assertThat(limited.getStatus()).isEqualTo(429);
         assertThat(limited.getContentAsString()).contains("TOO_MANY_REQUESTS");
         verify(sender, after(100).times(5)).send(any(SimpleMailMessage.class));
-        assertThat(redisTemplate.getExpire("findid:req:" + user.getUserEmail(), TimeUnit.SECONDS))
+        assertThat(redisTemplate.getExpire("findid:req:1:" + user.getUserEmail(), TimeUnit.SECONDS))
                 .isBetween(1L, 60L);
         var another = users.saveAndFlush(User.create("Another Fixture", "other-" + UUID.randomUUID(),
                 UUID.randomUUID() + "@example.test", "unused-fixture-hash", "01", "사원"));
         assertThat(request(another.getUserName(), another.getUserEmail()).getStatus()).isEqualTo(200);
         verify(sender, timeout(2000).times(6)).send(any(SimpleMailMessage.class));
         var reset = mvc.perform(post("/api/v1/auth/password/reset/request").contentType("application/json")
-                        .content(mapper.writeValueAsString(Map.of("email", user.getUserEmail()))))
+                        .content(mapper.writeValueAsString(Map.of("tenantCode", "DEFAULT", "email", user.getUserEmail()))))
                 .andReturn().getResponse();
         assertThat(reset.getStatus()).isEqualTo(200);
         verify(sender, timeout(2000).times(7)).send(any(SimpleMailMessage.class));
@@ -189,11 +196,12 @@ class FindIdRecoveryTest extends PostgresIntegrationTest {
     void expiredFindIdWindowAllowsAnotherRequest() throws Exception {
         for (int attempt = 0; attempt < 5; attempt++) {
             assertThat(request(user.getUserName(), user.getUserEmail()).getStatus()).isEqualTo(200);
+            verify(sender, timeout(2000).times(attempt + 1)).send(any(SimpleMailMessage.class));
         }
         assertThat(request(user.getUserName(), user.getUserEmail()).getStatus()).isEqualTo(429);
         verify(sender, timeout(2000).times(5)).send(any(SimpleMailMessage.class));
         // Advance only this disposable Redis key's expiry; do not sleep for one minute.
-        redisTemplate.expire("findid:req:" + user.getUserEmail(), Duration.ZERO);
+        redisTemplate.expire("findid:req:1:" + user.getUserEmail(), Duration.ZERO);
         assertThat(request(user.getUserName(), user.getUserEmail()).getStatus()).isEqualTo(200);
         verify(sender, timeout(2000).times(6)).send(any(SimpleMailMessage.class));
     }

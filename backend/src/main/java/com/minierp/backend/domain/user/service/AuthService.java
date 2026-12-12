@@ -61,73 +61,92 @@ public class AuthService {
                 UserResponseDto.from(user), user.isMustChangePassword());
     }
 
-    @Transactional(readOnly = true)
-    public FindIdResponseDto findId(FindIdRequestDto requestDto) {
-        long requestCount = passwordResetStoreService.incrementFindIdRequestCount(requestDto.getEmail());
-        if (requestCount > passwordResetStoreService.getMaxRequestsPerMinute()) {
-            throw new BusinessException(ErrorCode.TOO_MANY_REQUESTS);
+    public FindIdResponseDto findId(FindIdRequestDto request) {
+        Long tenant = userRepository.findTenantId(request.getTenantCode().strip()).orElse(null);
+        checkLimit(passwordResetStoreService.incrementFindIdRequestCount(tenant == null ? 0 : tenant, request.getEmail()));
+        if (tenant != null) {
+            accounts.inCompany(tenant, () -> {
+                userRepository.findByEmailForUpdate(tenant, request.getEmail())
+                        .filter(user -> !user.isDemoUser() && user.getUserName().equals(request.getName()))
+                        .ifPresent(user -> {
+                            String generation = passwordResetStoreService.replaceFindIdMail(tenant, user.getId());
+                            events.publishEvent(new FindIdMailService.Requested(tenant, user.getId(),
+                                    user.getRecoveryGeneration(), generation, user.getUserEmail(), user.getLoginId()));
+                        });
+                return null;
+            });
         }
-        userRepository.findByUserEmail(requestDto.getEmail())
-                .filter(matchedUser -> !matchedUser.isDemoUser())
-                .filter(matchedUser -> matchedUser.getUserName().equals(requestDto.getName()))
-                .ifPresent(user -> events.publishEvent(
-                        new FindIdMailService.Requested(user.getUserEmail(), user.getLoginId())));
         return FindIdResponseDto.success();
     }
 
-    @Transactional
-    public PasswordResetRequestResponseDto requestPasswordReset(PasswordResetRequestDto requestDto) {
-        long requestCount = passwordResetStoreService.incrementRequestCount(requestDto.getEmail());
-        if (requestCount > passwordResetStoreService.getMaxRequestsPerMinute()) {
+    private void checkLimit(long count) {
+        if (count > passwordResetStoreService.getMaxRequestsPerMinute()) {
             throw new BusinessException(ErrorCode.TOO_MANY_REQUESTS);
         }
-        userRepository.findByUserEmail(requestDto.getEmail()).filter(user -> !user.isDemoUser())
-                .ifPresent(user -> {
-            String verificationCode = generateVerificationCode();
-            passwordResetStoreService.saveVerificationCode(user.getUserEmail(), verificationCode);
-            events.publishEvent(new PasswordResetMailService.Requested(user.getUserEmail(), verificationCode));
-        });
-        // 계정 존재 여부와 관계없이 동일 응답
+    }
+
+    public PasswordResetRequestResponseDto requestPasswordReset(PasswordResetRequestDto request) {
+        Long tenant = userRepository.findTenantId(request.getTenantCode().strip()).orElse(null);
+        checkLimit(passwordResetStoreService.incrementRequestCount(tenant == null ? 0 : tenant, request.getEmail()));
+        if (tenant != null) {
+            accounts.inCompany(tenant, () -> {
+                userRepository.findByEmailForUpdate(tenant, request.getEmail())
+                        .filter(user -> !user.isDemoUser() && user.getUserPw() != null)
+                        .ifPresent(user -> {
+                            String code = generateVerificationCode();
+                            String generation = passwordResetStoreService.saveVerificationCode(
+                                    tenant, user.getId(), user.getRecoveryGeneration(), code);
+                            events.publishEvent(new PasswordResetMailService.Requested(tenant, user.getId(),
+                                    user.getRecoveryGeneration(), generation, user.getUserEmail(), code));
+                        });
+                return null;
+            });
+        }
         return PasswordResetRequestResponseDto.success();
     }
 
-    @Transactional
-    public PasswordResetVerifyResponseDto verifyPasswordReset(PasswordResetVerifyDto requestDto) {
-        User user = userRepository.findByUserEmail(requestDto.getEmail())
-                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_RESET_REQUEST));
-        String savedCode = passwordResetStoreService.getVerificationCode(user.getUserEmail());
-        if (savedCode == null) {
-            throw new BusinessException(ErrorCode.OTP_EXPIRED);
-        }
-        if (!savedCode.equals(requestDto.getVerificationCode())) {
-            throw new BusinessException(ErrorCode.OTP_INVALID);
-        }
-        passwordResetStoreService.removeVerificationCode(user.getUserEmail());
-        String resetProof = UUID.randomUUID().toString();
-        passwordResetStoreService.saveResetProof(resetProof, user.getUserEmail());
-        return PasswordResetVerifyResponseDto.of(resetProof);
+    public PasswordResetVerifyResponseDto verifyPasswordReset(PasswordResetVerifyDto request) {
+        long tenant = userRepository.findTenantId(request.getTenantCode().strip())
+                .orElseThrow(() -> new BusinessException(ErrorCode.OTP_INVALID));
+        return accounts.inCompany(tenant, () -> {
+            var user = userRepository.findByEmailForUpdate(tenant, request.getEmail())
+                    .filter(account -> !account.isDemoUser() && account.getUserPw() != null)
+                    .orElseThrow(() -> new BusinessException(ErrorCode.OTP_INVALID));
+            String proof = passwordResetStoreService.verifyAndIssue(tenant, user.getId(),
+                    user.getRecoveryGeneration(), request.getVerificationCode());
+            if (proof == null) {
+                throw new BusinessException(ErrorCode.OTP_INVALID);
+            }
+            return PasswordResetVerifyResponseDto.of(proof);
+        });
     }
 
-    @Transactional
-    public PasswordResetConfirmResponseDto confirmPasswordReset(PasswordResetConfirmDto requestDto) {
-        if (!requestDto.getNewPassword().equals(requestDto.getNewPasswordConfirm())) {
+    public PasswordResetConfirmResponseDto confirmPasswordReset(PasswordResetConfirmDto request) {
+        if (!request.getNewPassword().equals(request.getNewPasswordConfirm())) {
             throw new BusinessException(ErrorCode.PASSWORD_POLICY_VIOLATION, "비밀번호 확인이 일치하지 않습니다.");
         }
-        validatePasswordPolicy(requestDto.getNewPassword());
-        String email = passwordResetStoreService.getEmailByResetProof(requestDto.getResetProof());
-        if (email == null) {
-            throw new BusinessException(ErrorCode.RESET_PROOF_INVALID);
-        }
-        User user = userRepository.findByUserEmail(email)
-                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_RESET_REQUEST));
-        // 기존 비밀번호와 동일한지 확인 (BCrypt)
-        if (passwordEncoder.matches(requestDto.getNewPassword(), user.getUserPw())) {
-            throw new BusinessException(ErrorCode.PASSWORD_POLICY_VIOLATION, "이전과 다른 비밀번호를 입력해주세요.");
-        }
-        String encodedPassword = passwordEncoder.encode(requestDto.getNewPassword());
-        user.updatePassword(encodedPassword);
-        passwordResetStoreService.removeResetProof(requestDto.getResetProof());
-        return PasswordResetConfirmResponseDto.success();
+        validatePasswordPolicy(request.getNewPassword());
+        long tenant = userRepository.findTenantId(request.getTenantCode().strip())
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESET_PROOF_INVALID));
+        return accounts.inCompany(tenant, () -> {
+            String proof = request.getResetProof();
+            Long owner = passwordResetStoreService.findOwner(tenant, proof);
+            if (owner == null) {
+                throw new BusinessException(ErrorCode.RESET_PROOF_INVALID);
+            }
+            User user = userRepository.findAccountForUpdate(tenant, owner)
+                    .filter(account -> !account.isDemoUser() && account.getUserPw() != null)
+                    .orElseThrow(() -> new BusinessException(ErrorCode.RESET_PROOF_INVALID));
+            if (passwordEncoder.matches(request.getNewPassword(), user.getUserPw())) {
+                throw new BusinessException(ErrorCode.PASSWORD_POLICY_VIOLATION, "이전과 다른 비밀번호를 입력해주세요.");
+            }
+            String encoded = passwordEncoder.encode(request.getNewPassword());
+            if (!passwordResetStoreService.consume(tenant, owner, user.getRecoveryGeneration(), proof)) {
+                throw new BusinessException(ErrorCode.RESET_PROOF_INVALID);
+            }
+            user.updatePassword(encoded);
+            return PasswordResetConfirmResponseDto.success();
+        });
     }
 
     private String generateVerificationCode() {

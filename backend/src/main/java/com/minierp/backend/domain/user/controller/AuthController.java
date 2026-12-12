@@ -29,13 +29,14 @@ public class AuthController {
     private final AuthService authService;
     private final com.minierp.backend.domain.user.service.InvitationService invitations;
     public record SetupRequest(
+            @jakarta.validation.constraints.NotBlank String tenantCode,
             @jakarta.validation.constraints.NotBlank String setupToken,
             @jakarta.validation.constraints.NotBlank String newPassword) {
     }
 
     @PostMapping("/password/setup")
     public ResponseEntity<ApiResponse<Void>> setupPassword(@Valid @RequestBody SetupRequest request) {
-        invitations.setup(request.setupToken(), request.newPassword());
+        invitations.setup(request.tenantCode(), request.setupToken(), request.newPassword());
         return ResponseEntity.ok(ApiResponse.successMessage(clock, "비밀번호 설정이 완료되었습니다."));
     }
 

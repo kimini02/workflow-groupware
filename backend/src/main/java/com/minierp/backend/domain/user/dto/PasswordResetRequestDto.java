@@ -6,6 +6,8 @@ import lombok.Getter;
 
 @Getter
 public class PasswordResetRequestDto {
+    @NotBlank(message = "회사 코드는 필수입니다.")
+    private String tenantCode;
     @NotBlank(message = "이메일은 필수입니다.")
     @Email(message = "이메일 형식이 올바르지 않습니다.")
     private String email;

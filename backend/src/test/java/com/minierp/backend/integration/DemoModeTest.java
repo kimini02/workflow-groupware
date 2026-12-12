@@ -540,8 +540,8 @@ class DemoModeTest extends DemoTestSupport {
         send(HttpMethod.POST, "/api/v1/users", token, EMPTY).andExpect(status().isForbidden());
         send(HttpMethod.POST, "/api/v1/users/" + employeeId + "/invitation", token, null).andExpect(status().isForbidden());
         // 로그인 전 공개 경로로 시연 계정의 아이디 찾기·비밀번호 재설정을 요청해도 메일 대상이 아니다.
-        send(HttpMethod.POST, "/api/v1/auth/find-id/request", null, Map.of("name", "강태오", "email", email));
-        send(HttpMethod.POST, "/api/v1/auth/password/reset/request", null, Map.of("email", email));
+        send(HttpMethod.POST, "/api/v1/auth/find-id/request", null, Map.of("tenantCode", "DEFAULT", "name", "강태오", "email", email));
+        send(HttpMethod.POST, "/api/v1/auth/password/reset/request", null, Map.of("tenantCode", "DEFAULT", "email", email));
         Thread.sleep(500);
         // 서비스 계층에서도 한 번 더 막는다: 받는 사람이 .invalid이거나 시연 사용자의 요청 안이면 예외다.
         assertThatThrownBy(() -> mailService.sendFindIdMail(email, "x")).hasMessageContaining("시연");

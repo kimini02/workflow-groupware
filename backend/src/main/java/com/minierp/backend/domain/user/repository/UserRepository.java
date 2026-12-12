@@ -16,8 +16,6 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     boolean existsByTenantIdAndUserRole(Long tenantId, UserRole userRole);
     @Query("select (count(u) > 0) from User u where u.tenantId = :tenant and lower(u.loginId) = lower(:value)")
     boolean existsByLoginId(@Param("tenant") long tenant, @Param("value") String loginId);
-    @Query("select (count(u) > 0) from User u where lower(u.userEmail) = lower(:value)")
-    boolean existsByUserEmail(@Param("value") String userEmail);
     @Query("select (count(u) > 0) from User u where u.tenantId = :tenant and lower(u.userEmail) = lower(:value)")
     boolean existsByUserEmail(@Param("tenant") long tenant, @Param("value") String email);
 
@@ -26,7 +24,19 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     @Query("select u from User u where u.tenantId = :tenant and lower(u.loginId) = lower(:value)")
     Optional<User> findByLoginId(@Param("tenant") Long tenant, @Param("value") String loginId);
-    @Query("select u from User u where lower(u.userEmail) = lower(:value)")
-    Optional<User> findByUserEmail(@Param("value") String userEmail);
+    @Query("select u from User u where u.tenantId = :tenant and lower(u.userEmail) = lower(:value)")
+    Optional<User> findByUserEmail(@Param("tenant") long tenant, @Param("value") String userEmail);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.tenantId = :tenant and lower(u.userEmail) = lower(:value)")
+    Optional<User> findByEmailForUpdate(@Param("tenant") long tenant, @Param("value") String email);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.tenantId = :tenant and u.id = :id")
+    Optional<User> findAccountForUpdate(@Param("tenant") long tenant, @Param("id") long id);
+
+    boolean existsByTenantIdAndIdAndRecoveryGenerationAndUserPwIsNull(long tenantId, long id, long generation);
+
+    Optional<User> findByTenantIdAndId(long tenantId, long id);
     List<User> findByUserRole(UserRole userRole);
 }

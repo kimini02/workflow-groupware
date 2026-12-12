@@ -103,23 +103,19 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
         links.clear();
         reset(tokens, mail);
         doAnswer(inv -> {
+            Long id = inv.getArgument(2);
+            links.values().removeIf(id::equals);
+            links.put(inv.getArgument(1), id);
+            return null;
+        }).when(tokens).save(eq(1L), anyString(), anyLong(), anyString(), anyLong());
+        doAnswer(inv -> {
             Long id = inv.getArgument(1);
             links.values().removeIf(id::equals);
-            links.put(inv.getArgument(0), id);
             return null;
-        }).when(tokens).save(anyString(), anyLong(), anyString());
-        doAnswer(inv -> {
-            Long id = inv.getArgument(0);
-            links.values().removeIf(id::equals);
-            return null;
-        }).when(tokens).revoke(anyLong());
-        doAnswer(inv -> {
-            Long id = inv.getArgument(0);
-            links.values().removeIf(id::equals);
-            return null;
-        }).when(tokens).revokeForEmail(anyLong(), anyString());
-        when(tokens.owner(anyString())).thenAnswer(inv -> links.get(inv.getArgument(0)));
-        when(tokens.consume(anyString(), anyString())).thenAnswer(inv -> links.remove(inv.getArgument(0)));
+        }).when(tokens).revokeForEmail(eq(1L), anyLong(), anyString(), anyLong());
+        when(tokens.owner(eq(1L), anyString())).thenAnswer(inv -> links.get(inv.getArgument(1)));
+        when(tokens.consume(eq(1L), anyString(), anyString(), anyLong()))
+                .thenAnswer(inv -> links.remove(inv.getArgument(1)));
         chiefToken = login(chief.getLoginId());
         leaderToken = login(leader.getLoginId());
         employeeToken = login(employee.getLoginId());
@@ -166,6 +162,12 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
                 .path("data")
                 .path("id")
                 .asLong();
+    }
+
+    private com.minierp.backend.domain.user.dto.RegistrationResult register(EmployeeRequests.Create request) {
+        try (var scope = com.minierp.backend.global.tenant.TenantContext.open(1L)) {
+            return employees.register(request);
+        }
     }
 
     private EmployeeRequests.Create create(String prefix) {
@@ -263,7 +265,7 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(body)))
                 .andExpect(status().isBadRequest());
-        assertThat(users.existsByUserEmail(request.email())).isFalse();
+        assertThat(users.existsByUserEmail(1L, request.email())).isFalse();
     }
 
     private long grantEmployeeCreateOnly() {
@@ -307,7 +309,7 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
                         .content(json(restricted)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("ACCESS_DENIED"));
-        assertThat(users.existsByUserEmail(request.email())).isFalse();
+        assertThat(users.existsByUserEmail(1L, request.email())).isFalse();
         verifyNoInteractions(tokens, mail);
     }
 
@@ -321,7 +323,7 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(request)))
                 .andExpect(status().isCreated());
-        assertThat(users.findByUserEmail(request.email()).orElseThrow().roleCodeList()).containsExactly("EMPLOYEE");
+        assertThat(users.findByUserEmail(1L, request.email()).orElseThrow().roleCodeList()).containsExactly("EMPLOYEE");
     }
 
     @Test
@@ -337,7 +339,7 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(permitted)))
                 .andExpect(status().isCreated());
-        assertThat(users.findByUserEmail(request.email()).orElseThrow().roleCodeList()).containsExactly("CHIEF");
+        assertThat(users.findByUserEmail(1L, request.email()).orElseThrow().roleCodeList()).containsExactly("CHIEF");
     }
 
     @Test
@@ -379,7 +381,7 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
             for (int i = 0; i < 8; i++) {
                 safe.add(pool.submit(() -> {
                     start.await(10, TimeUnit.SECONDS);
-                    return employees.register(create("동시등록")).getLoginId();
+                    return register(create("동시등록")).getLoginId();
                 }));
             }
             Set<String> ids = new HashSet<>();
@@ -623,7 +625,7 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
                             map("email", message.getTo()[0])) == 1)));
             return null;
         }).when(mail).send(any(SimpleMailMessage.class));
-        var created = employees.register(create("초대검증"));
+        var created = register(create("초대검증"));
         assertThat(created.isInvitationSent()).isTrue();
         assertThat(committed).isTrue();
         var capture = org.mockito.ArgumentCaptor.forClass(SimpleMailMessage.class);
@@ -635,12 +637,12 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
         mvc.perform(
                 post("/api/v1/auth/password/setup")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(json(map("setupToken", token, "newPassword", nextPassword))))
+                        .content(json(map("tenantCode", "DEFAULT", "setupToken", token, "newPassword", nextPassword))))
                 .andExpect(status().isOk());
         mvc.perform(
                 post("/api/v1/auth/password/setup")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(json(map("setupToken", token, "newPassword", nextPassword))))
+                        .content(json(map("tenantCode", "DEFAULT", "setupToken", token, "newPassword", nextPassword))))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("SETUP_TOKEN_INVALID"));
         mvc.perform(post("/api/v1/users/" + created.getId() + "/invitation").header("Authorization", auth(chiefToken)))
@@ -650,10 +652,12 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
     @Test
     void rollbackDoesNotSendInvitation() {
         var tx = new TransactionTemplate(transactionManager);
-        tx.executeWithoutResult(status -> {
-            employees.register(create("롤백검증"));
-            status.setRollbackOnly();
-        });
+        try (var scope = com.minierp.backend.global.tenant.TenantContext.open(1L)) {
+            tx.executeWithoutResult(status -> {
+                register(create("롤백검증"));
+                status.setRollbackOnly();
+            });
+        }
         verifyNoInteractions(mail, tokens);
     }
 
@@ -661,7 +665,7 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
     void disabledMailDoesNotCreateTokenOrSend() {
         org.springframework.test.util.ReflectionTestUtils.setField(invitations, "enabled", false);
         try {
-            assertThat(employees.register(create("메일끔")).isInvitationSent()).isFalse();
+            assertThat(register(create("메일끔")).isInvitationSent()).isFalse();
             verifyNoInteractions(mail, tokens);
         } finally {
             org.springframework.test.util.ReflectionTestUtils.setField(invitations, "enabled", true);
@@ -670,7 +674,7 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
 
     @Test
     void concurrentInvitationLinksCannotOverwriteFirstPassword() throws Exception {
-        var created = employees.register(create("초대경쟁"));
+        var created = register(create("초대경쟁"));
         var invitationTokens = new ArrayList<>(links.keySet());
         employees.invitation(created.getId());
         invitationTokens.addAll(links.keySet());
@@ -682,7 +686,7 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
                 results.add(pool.submit(() -> {
                     start.await(10, TimeUnit.SECONDS);
                     try {
-                        invitations.setup(token, "Aa1!" + UUID.randomUUID().toString().substring(0, 12));
+                        invitations.setup("DEFAULT", token, "Aa1!" + UUID.randomUUID().toString().substring(0, 12));
                         return true;
                     } catch (com.minierp.backend.global.exception.BusinessException ex) {
                         assertThat(ex.getErrorCode())
@@ -712,7 +716,7 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
         doThrow(new org.springframework.mail.MailSendException("fake failure"))
                 .when(mail)
                 .send(any(SimpleMailMessage.class));
-        var created = employees.register(create("메일실패"));
+        var created = register(create("메일실패"));
         assertThat(created.isInvitationSent()).isFalse();
         assertThat(users.existsById(created.getId())).isTrue();
     }
@@ -898,7 +902,7 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
     @Test
     void employeeCreateCannotResendPendingLeaderInvitation() throws Exception {
         employeeOperator(true, false, false);
-        var pending = employees.register(create("초대대기팀장"));
+        var pending = register(create("초대대기팀장"));
         db.update("INSERT INTO user_roles VALUES(:id,2)", map("id", pending.getId()));
         var before = new HashMap<>(links);
         var row = employees.raw(pending.getId());
@@ -926,13 +930,13 @@ class M1AcceptanceTest extends PostgresIntegrationTest {
 
     @Test
     void passwordSetupIgnoresMalformedBearerToken() throws Exception {
-        var created = employees.register(create("인증헤더무시"));
+        var created = register(create("인증헤더무시"));
         String token = links.keySet().iterator().next();
         mvc.perform(
                 post("/api/v1/auth/password/setup")
                         .header("Authorization", "Bearer not-a-jwt")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(json(map("setupToken", token, "newPassword", password))))
+                        .content(json(map("tenantCode", "DEFAULT", "setupToken", token, "newPassword", password))))
                 .andExpect(status().isOk());
         assertThat(encoder.matches(password, users.findById(created.getId()).orElseThrow().getUserPw())).isTrue();
     }

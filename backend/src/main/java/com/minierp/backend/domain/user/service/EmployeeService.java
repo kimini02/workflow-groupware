@@ -30,11 +30,10 @@ public class EmployeeService {
     private final PermissionAccess access;
     private final ApplicationEventPublisher events;
     private final Clock clock;
-    private final com.minierp.backend.global.service.InvitationTokenStore invitationTokens;
-    public record InvitationEmailChanged(long userId, String oldEmail) {
+    public record InvitationEmailChanged(long tenant, long userId, String oldEmail, long generation) {
     }
 
-    public record InvitationRequested(long userId, String email, RegistrationResult result) {
+    public record InvitationRequested(long tenant, long userId, String email, long generation, RegistrationResult result) {
     }
 
     public Map<String, Object> raw(long id) {
@@ -183,6 +182,10 @@ public class EmployeeService {
 
     @Transactional
     public RegistrationResult register(Create request) {
+        Long tenant = com.minierp.backend.global.tenant.TenantContext.findId();
+        if (tenant == null) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE);
+        }
         // Creating an account must not bypass the separate permission to assign roles.
         if (request.roleCodes() != null && request.roleCodes().stream().anyMatch(code -> !"EMPLOYEE".equals(code))) {
             access.require("ROLE", Action.UPDATE);
@@ -209,7 +212,7 @@ public class EmployeeService {
             store.insertUserRole(id, role);
         }
         var result = new RegistrationResult(id, loginId);
-        events.publishEvent(new InvitationRequested(id, request.email(), result));
+        events.publishEvent(new InvitationRequested(tenant, id, request.email(), 0, result));
         return result;
     }
 
@@ -244,7 +247,8 @@ public class EmployeeService {
             throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
         if (request.email() != null && !request.email().equals(old.get("user_email"))) {
-            events.publishEvent(new InvitationEmailChanged(id, (String) old.get("user_email")));
+            events.publishEvent(new InvitationEmailChanged(number(old, "tenant_id"), id,
+                    (String) old.get("user_email"), number(old, "recovery_generation")));
         }
         return getEmployeeViews(List.of(id)).get(0);
     }
@@ -290,9 +294,11 @@ public class EmployeeService {
         if (user.get("user_pw") != null) {
             throw new BusinessException(ErrorCode.INVITATION_ALREADY_ACCEPTED);
         }
-        invitationTokens.revoke(id);
+        // 발급 순서를 행 잠금 아래 정한다. 롤백한 재발송은 기존 링크를 무효화하지 않는다.
+        store.advanceInvitation(id);
         var result = new RegistrationResult(id, (String) user.get("login_id"));
-        events.publishEvent(new InvitationRequested(id, (String) user.get("user_email"), result));
+        events.publishEvent(new InvitationRequested(number(user, "tenant_id"), id, (String) user.get("user_email"),
+                number(user, "recovery_generation") + 1, result));
         return result;
     }
 }
