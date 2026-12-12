@@ -150,6 +150,25 @@ class TenantContextTest extends PostgresIntegrationTest {
         }
     }
 
+    @Autowired com.minierp.backend.global.security.JwtTokenProvider jwt;
+
+    @Test
+    void aSignedTokenWithoutCompanyOrWithAnotherCompanyRequiresLogin() throws Exception {
+        var user = users.findByLoginId(1L, "shared").orElseThrow();
+        var key = (javax.crypto.SecretKey) org.springframework.test.util.ReflectionTestUtils.getField(jwt, "key");
+        String subject = user.getId().toString();
+        String legacy = io.jsonwebtoken.Jwts.builder().subject(subject).claim("ver", user.getTokenVersion())
+                .expiration(new java.util.Date(System.currentTimeMillis() + 60000)).signWith(key).compact();
+        for (String token : java.util.List.of(legacy, jwt.generateAccessToken(other, subject, user.getTokenVersion()))) {
+            mvc.perform(get("/api/v1/test/tenant").header("Authorization", "Bearer " + token))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                            .jsonPath("$.error.code").value("TOKEN_REVOKED"));
+            assertThat(TenantContext.findId()).isNull();
+            assertThat(jdbc.queryForObject(SETTING, Long.class)).isNull();
+        }
+    }
+
     @Test
     void missingContextNeverFallsBackToCompanyOne() {
         assertThat(jdbc.queryForObject("""

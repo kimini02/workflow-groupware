@@ -423,7 +423,7 @@ class AssistantEvalIntegrationTest extends PostgresIntegrationTest {
     /** persona 이름(EMPLOYEE 등)이면 그 사람, 아니면 사원 번호 문자열로 화면 API를 부른다. */
     private String token(String who) {
         long id = EvalDay.PERSONA_NAMES.containsKey(who) ? userId(EvalDay.PERSONA_NAMES.get(who)) : Long.parseLong(who);
-        return jwt.generateAccessToken(String.valueOf(id), 0);
+        return jwt.generateAccessToken(1L, String.valueOf(id), 0);
     }
 
     private JsonNode api(String who, String url) throws Exception {

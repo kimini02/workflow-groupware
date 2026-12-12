@@ -28,16 +28,17 @@ public class JwtTokenProvider {
         this.key = Keys.hmacShaKeyFor(keyBytes);
     }
 
-    public String generateAccessToken(String subject, int tokenVersion) {
-        return generateAccessToken(subject, tokenVersion, accessTokenExpirationMs);
+    public String generateAccessToken(long tenantId, String subject, int tokenVersion) {
+        return generateAccessToken(tenantId, subject, tokenVersion, accessTokenExpirationMs);
     }
 
     /** 시연 토큰처럼 만료 시각을 직접 정해야 할 때 쓴다. */
-    public String generateAccessToken(String subject, int tokenVersion, long expirationMs) {
+    public String generateAccessToken(long tenantId, String subject, int tokenVersion, long expirationMs) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + expirationMs);
         return Jwts.builder()
                 .subject(subject)
+                .claim("tenantId", tenantId)
                 .claim(VERSION_CLAIM_KEY, tokenVersion)
                 .issuedAt(now)
                 .expiration(expiry)
@@ -55,6 +56,17 @@ public class JwtTokenProvider {
 
     public long getAccessTokenExpirationSeconds() {
         return accessTokenExpirationMs / 1000;
+    }
+
+    public Long getTenantId(String token) {
+        Object claim = getClaims(token).get("tenantId");
+        if (claim instanceof Integer || claim instanceof Long) {
+            long id = ((Number) claim).longValue();
+            if (id > 0) {
+                return id;
+            }
+        }
+        return null;
     }
 
     public Integer getTokenVersion(String token) {

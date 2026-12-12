@@ -70,7 +70,7 @@ class SqlStoreDateTimePostgresTest extends PostgresIntegrationTest {
                 "SELECT to_char(created_at,'YYYY-MM-DD\"T\"HH24:MI:SS.US') FROM users WHERE id=?", String.class,
                 user.getId());
         assertThat(databaseTime).isEqualTo(koreanTime.toString());
-        String token = tokens.generateAccessToken(user.getId().toString(), user.getTokenVersion());
+        String token = tokens.generateAccessToken(1L, user.getId().toString(), user.getTokenVersion());
         var response = mvc.perform(get("/api/v1/users").param("q", login).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andReturn()

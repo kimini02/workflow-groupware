@@ -74,7 +74,7 @@ public abstract class ApprovalApiTestSupport extends PostgresIntegrationTest {
     }
 
     protected String token(User user) {
-        return jwt.generateAccessToken(user.getId().toString(), user.getTokenVersion());
+        return jwt.generateAccessToken(1L, user.getId().toString(), user.getTokenVersion());
     }
 
     protected JsonNode data(ResultActions action) throws Exception {

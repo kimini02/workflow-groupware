@@ -42,14 +42,13 @@ final class HomeQueryAudit implements JdbcProbe.Observer {
         assertThat(executions).hasSameSizeAs(trace.queries);
         executions.forEach(e -> System.out.println("HOME_SQL " + e));
         assertThat(executions).allMatch(e -> e.transactionActive() && !e.autoCommit());
-        assertThat(executions).filteredOn(e -> !e.tenantKnown())
-                .extracting(Execution::caller).containsExactly("JwtAuthenticationFilter.doFilterInternal");
+        assertThat(executions).allMatch(Execution::tenantKnown);
         assertThat(trace.queries).filteredOn(q -> !BIND.equals(q.sql)).hasSize(14);
-        assertThat(trace.queries).filteredOn(q -> BIND.equals(q.sql)).hasSize(2);
+        assertThat(trace.queries).filteredOn(q -> BIND.equals(q.sql)).hasSize(3);
         var tenantTransactions = executions.stream()
                 .filter(e -> e.tenantKnown() && !e.autoCommit() && !e.binding())
                 .map(Execution::connection).distinct().toList();
-        assertThat(tenantTransactions).hasSize(2);
+        assertThat(tenantTransactions).hasSize(3);
         assertThat(executions).filteredOn(Execution::binding)
                 .allMatch(e -> e.tenantKnown() && !e.autoCommit())
                 .extracting(Execution::connection).containsExactlyInAnyOrderElementsOf(tenantTransactions);

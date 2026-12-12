@@ -32,7 +32,7 @@ class AuthVerificationCodeTest {
         try (var random = mockConstruction(SecureRandom.class,
                 (generator, context) -> when(generator.nextInt(900_000)).thenReturn(0, 899_999))) {
             var service = new AuthService(users, mock(PasswordEncoder.class), mock(JwtTokenProvider.class),
-                    store, events);
+                    store, events, mock(AccountTransactions.class));
             service.requestPasswordReset(request);
             service.requestPasswordReset(request);
             assertThat(random.constructed()).hasSize(1);

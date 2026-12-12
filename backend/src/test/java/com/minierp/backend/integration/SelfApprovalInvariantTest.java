@@ -64,7 +64,7 @@ class SelfApprovalInvariantTest extends PostgresIntegrationTest {
     }
 
     String token(User person) {
-        return jwt.generateAccessToken(person.getId().toString(), person.getTokenVersion());
+        return jwt.generateAccessToken(1L, person.getId().toString(), person.getTokenVersion());
     }
 
     ResultActions postAs(String path, User person, Object body) throws Exception {

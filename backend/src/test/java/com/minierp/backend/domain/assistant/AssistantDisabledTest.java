@@ -40,7 +40,7 @@ class AssistantDisabledTest extends PostgresIntegrationTest {
         if (jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE id=103", Map.of(), Integer.class) == 0) {
             new ResourceDatabasePopulator(new ClassPathResource("assistant-eval/fixture.sql")).execute(dataSource);
         }
-        String token = jwt.generateAccessToken("103", 0);
+        String token = jwt.generateAccessToken(1L, "103", 0);
         var response = mvc.perform(post("/api/v1/assistant/chat").header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"question\":\"내 연차 몇 개 남았어?\"}")).andReturn().getResponse();
         assertThat(response.getStatus()).isEqualTo(404);

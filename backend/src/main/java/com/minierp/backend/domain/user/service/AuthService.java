@@ -42,10 +42,12 @@ public class AuthService {
         missingAccountHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
-    @Transactional(readOnly = true)
+    private final AccountTransactions accounts;
+
     public LoginResponseDto login(LoginRequestDto requestDto) {
         Long tenantId = userRepository.findTenantId(requestDto.tenantCode()).orElse(null);
-        User user = userRepository.findByLoginId(tenantId, requestDto.id()).orElse(null);
+        User user = tenantId == null ? null : accounts.inCompany(tenantId,
+                () -> userRepository.findByLoginId(tenantId, requestDto.id()).orElse(null));
         String stored = user == null ? null : user.getUserPw();
         boolean matches = passwordEncoder.matches(requestDto.password(), stored == null ? missingAccountHash : stored);
         if (tenantId == null || stored == null || !matches) {
@@ -54,7 +56,7 @@ public class AuthService {
         if (!user.isActive()) {
             throw new BusinessException(ErrorCode.ACCOUNT_INACTIVE);
         }
-        String accessToken = jwtTokenProvider.generateAccessToken(String.valueOf(user.getId()), user.getTokenVersion());
+        String accessToken = jwtTokenProvider.generateAccessToken(user.getTenantId(), String.valueOf(user.getId()), user.getTokenVersion());
         return LoginResponseDto.of(accessToken, jwtTokenProvider.getAccessTokenExpirationSeconds(),
                 UserResponseDto.from(user), user.isMustChangePassword());
     }
@@ -150,7 +152,7 @@ public class AuthService {
         }
         user.updatePassword(passwordEncoder.encode(newPassword));
         userRepository.flush();
-        return LoginResponseDto.of(jwtTokenProvider.generateAccessToken(userId.toString(), user.getTokenVersion()),
+        return LoginResponseDto.of(jwtTokenProvider.generateAccessToken(user.getTenantId(), userId.toString(), user.getTokenVersion()),
                 jwtTokenProvider.getAccessTokenExpirationSeconds(), UserResponseDto.from(user),
                 user.isMustChangePassword());
     }
