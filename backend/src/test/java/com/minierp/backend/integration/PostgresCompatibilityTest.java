@@ -41,7 +41,7 @@ class PostgresCompatibilityTest extends PostgresIntegrationTest {
 
     @Test
     @org.springframework.transaction.annotation.Transactional
-    void jdbcBoundAccountLookupUsesCaseInsensitiveUniqueIndex() {
+    void jdbcBoundAccountLookupUsesCaseInsensitiveIndex() {
         jdbc.update("""
                 INSERT INTO users (created_at,user_name,user_email,login_id,department_id,position_id)
                 SELECT timestamp '2026-01-01 00:00:00', 'Index Fixture', 'Index-' || n || '@example.test',
@@ -52,10 +52,10 @@ class PostgresCompatibilityTest extends PostgresIntegrationTest {
                 Long.class, "INDEX-5")).isEqualTo(1);
         assertThat(jdbc.queryForList("EXPLAIN (COSTS OFF) SELECT id FROM users WHERE lower(login_id)=lower(?)",
                 String.class, "INDEX-5"))
-                .anyMatch(line -> line.contains("Index Scan using uk_users_login_id"));
+                .anyMatch(line -> line.contains("Index Scan using idx_users_login_lookup"));
         assertThat(jdbc.queryForList("EXPLAIN (COSTS OFF) SELECT id FROM users WHERE lower(user_email)=lower(?)",
                 String.class, "INDEX-5@EXAMPLE.TEST"))
-                .anyMatch(line -> line.contains("Index Scan using uk_users_email"));
+                .anyMatch(line -> line.contains("Index Scan using idx_users_email_lookup"));
     }
 
     @Test

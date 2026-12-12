@@ -150,11 +150,11 @@ class M5ProductionTest {
                 jdbc.queryForList("SELECT DISTINCT installed_by FROM flyway_schema_history WHERE version IS NOT NULL",
                         String.class))
                 .containsExactly("workflow_migrator");
-        assertThat(
-                jdbc.queryForObject(
-                        "SELECT COUNT(*) FROM flyway_schema_history WHERE success AND version IS NOT NULL",
-                        Integer.class))
-                .isEqualTo(2);
+        assertThat(jdbc.queryForList("""
+                SELECT version FROM flyway_schema_history
+                WHERE success AND version IS NOT NULL ORDER BY installed_rank
+                """, String.class))
+                .containsExactly("9", "10", "11");
         String password = secret();
         var leader = user("M5 approver", UserRole.TEAM_LEADER, password);
         var employee = user("M5 drafter", UserRole.USER, password);
@@ -213,7 +213,7 @@ class M5ProductionTest {
             }
         }
         System.out.println(
-                "M5_DB migrations=2 installed_by=workflow_migrator runtime=workflow_app writes=login,submit,approve,clock-in,move,overdue SUCCESS");
+                "M5_DB migrations=3 installed_by=workflow_migrator runtime=workflow_app writes=login,submit,approve,clock-in,move,overdue SUCCESS");
     }
 
     @Test
