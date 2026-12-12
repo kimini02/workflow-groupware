@@ -22,6 +22,8 @@ import java.math.BigDecimal;
 public class User extends BaseEntity {
     @Column(name = "tenant_id", nullable = false, insertable = false, updatable = false)
     private Long tenantId;
+    @Column(name = "recovery_generation", nullable = false, insertable = false, updatable = false)
+    private long recoveryGeneration;
     @Column(name = "user_name", nullable = false, length = 50)
     private String userName;
     @Column(name = "user_email", nullable = false, length = 100)

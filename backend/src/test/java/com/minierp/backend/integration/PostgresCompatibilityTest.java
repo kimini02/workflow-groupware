@@ -47,11 +47,6 @@ class PostgresCompatibilityTest extends PostgresIntegrationTest {
                 SELECT timestamp '2026-01-01 00:00:00', 'Index Fixture', 'Index-' || n || '@example.test',
                        'Index-' || n, 2, 1 FROM generate_series(1, 20000) AS sample(n)
                 """);
-        // ③ 이전 복구 조회의 기존 단일 회사 실행계획은 같은 표본에서 확인한다.
-        jdbc.execute("ANALYZE users");
-        assertThat(jdbc.queryForList("EXPLAIN (COSTS OFF) SELECT id FROM users WHERE lower(user_email)=lower(?)",
-                String.class, "INDEX-5@EXAMPLE.TEST"))
-                .anyMatch(line -> line.contains("Index Scan using idx_users_email_lookup"));
         long tenant = jdbc.queryForObject("""
                 INSERT INTO tenants(code,name,status,created_at) VALUES('INDEX2','다른 회사','ACTIVE',?) RETURNING id
                 """, Long.class, LocalDateTime.of(2026, 1, 1, 0, 0));
@@ -66,6 +61,9 @@ class PostgresCompatibilityTest extends PostgresIntegrationTest {
                 SELECT ?,created_at,user_name,user_email,login_id,?,? FROM users WHERE tenant_id=1
                 """, tenant, dept, position);
         jdbc.execute("ANALYZE users");
+        assertThat(jdbc.queryForList("EXPLAIN (COSTS OFF) SELECT id FROM users WHERE tenant_id=? AND lower(user_email)=lower(?)",
+                String.class, tenant, "INDEX-5@EXAMPLE.TEST"))
+                .anyMatch(line -> line.contains("Index Scan using uk_users_email"));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE tenant_id=? AND lower(login_id)=lower(?)",
                 Long.class, tenant, "INDEX-5")).isEqualTo(1);
         assertThat(jdbc.queryForList("EXPLAIN (COSTS OFF) SELECT id FROM users WHERE tenant_id=? AND lower(login_id)=lower(?)",
