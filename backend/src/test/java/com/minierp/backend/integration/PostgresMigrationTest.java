@@ -9,6 +9,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.JdbcTemplate;
 import static org.assertj.core.api.Assertions.assertThat;
 
+@org.springframework.test.context.TestPropertySource(properties = "spring.datasource.hikari.data-source-properties.options=")
 class PostgresMigrationTest extends PostgresIntegrationTest {
     @Autowired
     Flyway flyway;
@@ -23,8 +24,8 @@ class PostgresMigrationTest extends PostgresIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT VERSION()", String.class)).startsWith("PostgreSQL 16.");
         assertThat(environment.getProperty("spring.jpa.hibernate.ddl-auto")).isEqualTo("validate");
         assertThat(entityManagerFactory.isOpen()).isTrue();
-        assertThat(flyway.info().applied()).hasSize(5);
-        assertThat(flyway.info().current().getScript()).isEqualTo("V13__account_recovery.sql");
+        assertThat(flyway.info().applied()).hasSize(6);
+        assertThat(flyway.info().current().getScript()).isEqualTo("V14__assistant_user_tenant.sql");
         assertThat(flyway.validateWithResult().validationSuccessful).isTrue();
         assertThat(jdbc.queryForList("""
                 SELECT table_name FROM information_schema.tables
@@ -46,7 +47,7 @@ class PostgresMigrationTest extends PostgresIntegrationTest {
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM information_schema.table_constraints
                 WHERE constraint_schema = current_schema() AND constraint_type = 'FOREIGN KEY'
-                """, Long.class)).isEqualTo(77);
+                """, Long.class)).isEqualTo(78);
         assertThat(jdbc.queryForList("""
                 SELECT indexname FROM pg_indexes
                 WHERE schemaname = current_schema() AND indexname LIKE 'uk!_%' ESCAPE '!'
@@ -68,6 +69,29 @@ class PostgresMigrationTest extends PostgresIntegrationTest {
     @Test
     void repeatedMigrationDoesNotRecreateSchema() {
         assertThat(flyway.migrate().migrationsExecuted).isZero();
-        assertThat(flyway.info().applied()).hasSize(5);
+        assertThat(flyway.info().applied()).hasSize(6);
+    }
+
+    @Test
+    void assistantRequestCannotReferenceAnotherCompanyOrAnAbsentUser() {
+        long second = jdbc.queryForObject("""
+                INSERT INTO tenants(code,name,status,created_at)
+                VALUES('OTHER','두 번째','ACTIVE',LOCALTIMESTAMP) RETURNING id
+                """, Long.class);
+        long user = jdbc.queryForObject("""
+                INSERT INTO users(tenant_id,created_at,user_name,user_email,login_id,department_id,position_id)
+                VALUES(1,LOCALTIMESTAMP,'사원','test@example.test','fixture',2,1) RETURNING id
+                """, Long.class);
+        String insert = """
+                INSERT INTO assistant_requests(tenant_id,user_id,created_at,question,status,model,effort)
+                VALUES(?,?,LOCALTIMESTAMP,'확인','ANSWER','fake','low')
+                """;
+        assertThat(jdbc.update(insert, 1L, user)).isOne();
+        for (long invalid : new long[] { user, -1 }) {
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(insert, second, invalid))
+                    .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class)
+                    .hasMessageContaining("fk_assistant_requests_tenant_user");
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM assistant_requests", Long.class)).isOne();
     }
 }
