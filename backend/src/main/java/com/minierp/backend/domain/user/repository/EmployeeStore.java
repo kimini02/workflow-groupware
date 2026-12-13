@@ -69,6 +69,10 @@ public class EmployeeStore {
         return db.one("SELECT * FROM users WHERE id=:id FOR UPDATE", map("id", id), ErrorCode.USER_NOT_FOUND);
     }
 
+    public void advanceInvitation(long id) {
+        db.update("UPDATE users SET recovery_generation = recovery_generation + 1 WHERE id=:id", map("id", id));
+    }
+
     public int updateEmployee(
             long id,
             String name,
@@ -78,7 +82,14 @@ public class EmployeeStore {
             LocalDate hire,
             LocalDateTime now) {
         return db.update(
-                "UPDATE users SET user_name=COALESCE(:name,user_name),user_email=COALESCE(:email,user_email),department_id=COALESCE(:dept,department_id),position_id=COALESCE(:position,position_id),hire_date=COALESCE(:hire,hire_date),updated_at=:now WHERE id=:id",
+                """
+                UPDATE users SET recovery_generation = recovery_generation +
+                       CASE WHEN user_email IS DISTINCT FROM COALESCE(:email,user_email) THEN 1 ELSE 0 END,
+                       user_name=COALESCE(:name,user_name), user_email=COALESCE(:email,user_email),
+                       department_id=COALESCE(:dept,department_id), position_id=COALESCE(:position,position_id),
+                       hire_date=COALESCE(:hire,hire_date), updated_at=:now
+                WHERE id=:id
+                """,
                 map("id", id, "name", name, "email", email, "dept", dept, "position", position,
                         "hire", hire, "now", now));
     }

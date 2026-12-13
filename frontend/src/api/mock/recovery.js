@@ -3,7 +3,8 @@ export function installRecovery({ route, db, fail, validatePassword }) {
   const codes = new Map();
   const proofs = new Map();
   const requests = new Map();
-  const byEmail = (email) => db.users.find((user) => user.email === email);
+  const inCompany = (body) => body.tenantCode?.trim().toLowerCase() === 'default';
+  const byEmail = (email) => db.users.find((user) => user.email.toLowerCase() === email);
   const publicRoute = (path, handler) => route('POST', path, handler, { auth: false });
 
   publicRoute('/auth/find-id/request', () => ({
@@ -11,25 +12,31 @@ export function installRecovery({ route, db, fail, validatePassword }) {
   }));
 
   publicRoute('/auth/password/reset/request', ({ body }) => {
-    const email = body.email;
+    const email = body.email.trim().toLowerCase();
+    const key = JSON.stringify([body.tenantCode?.trim().toLowerCase(), email]);
     const now = Date.now();
-    const request = requests.get(email);
+    const request = requests.get(key);
     const rate = request && request.expires > now ? request : { count: 0, expires: now + 60000 };
     rate.count += 1;
-    requests.set(email, rate);
+    requests.set(key, rate);
     if (rate.count > 5) fail(429, 'TOO_MANY_REQUESTS', '너무 많은 요청입니다. 잠시 후 다시 시도해주세요.');
-    if (byEmail(email)) codes.set(email, { code: '123456', expires: now + 5 * 60000 });
+    if (inCompany(body) && byEmail(email)) {
+      for (const [proof, entry] of proofs) if (entry.email === email) proofs.delete(proof);
+      codes.set(email, { code: '123456', attempts: 0, expires: now + 5 * 60000 });
+    }
     return { message: '인증번호가 발송되었습니다' };
   });
 
   publicRoute('/auth/password/reset/verify', ({ body }) => {
-    if (!byEmail(body.email)) fail(400, 'INVALID_RESET_REQUEST', '유효하지 않은 비밀번호 재설정 요청입니다.');
-    const code = codes.get(body.email);
-    if (!code || code.expires <= Date.now()) fail(401, 'OTP_EXPIRED', '인증번호가 만료되었습니다.');
-    if (body.verificationCode !== code.code) fail(401, 'OTP_INVALID', '유효하지 않은 인증번호입니다.');
-    codes.delete(body.email);
+    const email = body.email.trim().toLowerCase();
+    const code = inCompany(body) && codes.get(email);
+    if (!code || code.expires <= Date.now() || body.verificationCode !== code.code) {
+      if (code && ++code.attempts >= 5) codes.delete(email);
+      fail(401, 'OTP_INVALID', '유효하지 않은 인증번호입니다.');
+    }
+    codes.delete(email);
     const resetProof = crypto.randomUUID();
-    proofs.set(resetProof, { email: body.email, expires: Date.now() + 15 * 60000 });
+    proofs.set(resetProof, { email, expires: Date.now() + 15 * 60000 });
     return { resetProof, message: '인증번호가 확인되었습니다' };
   });
 
@@ -39,7 +46,7 @@ export function installRecovery({ route, db, fail, validatePassword }) {
     }
     validatePassword(body.newPassword);
     const proof = proofs.get(body.resetProof);
-    if (!proof || proof.expires <= Date.now()) fail(401, 'RESET_PROOF_INVALID', '유효하지 않은 재설정 인증입니다.');
+    if (!inCompany(body) || !proof || proof.expires <= Date.now()) fail(401, 'RESET_PROOF_INVALID', '유효하지 않은 재설정 인증입니다.');
     const user = byEmail(proof.email);
     if (user.password === body.newPassword) {
       fail(400, 'PASSWORD_POLICY_VIOLATION', '이전과 다른 비밀번호를 입력해주세요.');

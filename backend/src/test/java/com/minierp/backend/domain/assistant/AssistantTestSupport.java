@@ -97,7 +97,7 @@ public abstract class AssistantTestSupport extends PostgresIntegrationTest {
     }
 
     protected String token(long userId) {
-        return jwt.generateAccessToken(String.valueOf(userId), 0);
+        return jwt.generateAccessToken(1L, String.valueOf(userId), 0);
     }
 
     /** 질문 한 번을 보내고 (상태 코드, 본문)을 돌려준다. */

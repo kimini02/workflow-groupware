@@ -6,6 +6,8 @@ import lombok.Getter;
 
 @Getter
 public class PasswordResetConfirmDto {
+    @NotBlank(message = "회사 코드는 필수입니다.")
+    private String tenantCode;
     @NotBlank(message = "재설정 인증은 필수입니다.")
     private String resetProof;
     @NotBlank(message = "새 비밀번호는 필수입니다.")

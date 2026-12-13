@@ -1,6 +1,8 @@
 package com.minierp.backend.domain.user.service;
 
 import com.minierp.backend.global.service.MailService;
+import com.minierp.backend.global.service.PasswordResetStoreService;
+import com.minierp.backend.domain.user.repository.UserRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.task.TaskExecutor;
@@ -14,13 +16,20 @@ import org.springframework.transaction.event.TransactionalEventListener;
 public class FindIdMailService {
     private final TaskExecutor executor;
     private final MailService mail;
+    private final AccountTransactions accounts;
+    private final UserRepository users;
+    private final PasswordResetStoreService store;
 
-    public FindIdMailService(@Qualifier("accountRecoveryMailExecutor") TaskExecutor executor, MailService mail) {
+    public FindIdMailService(@Qualifier("accountRecoveryMailExecutor") TaskExecutor executor, MailService mail,
+            AccountTransactions accounts, UserRepository users, PasswordResetStoreService store) {
+        this.accounts = accounts;
+        this.users = users;
+        this.store = store;
         this.executor = executor;
         this.mail = mail;
     }
 
-    public record Requested(String email, String loginId) {
+    public record Requested(long tenant, long userId, long version, String generation, String email, String loginId) {
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -28,6 +37,15 @@ public class FindIdMailService {
         try {
             executor.execute(() -> {
                 try {
+                    // 실행기는 요청 스레드의 문맥을 물려받지 않는다. SMTP 전에 조회 트랜잭션을 끝낸다.
+                    boolean current = accounts.inCompany(event.tenant(), () ->
+                            users.findByTenantIdAndId(event.tenant(), event.userId())
+                                    .filter(user -> user.getRecoveryGeneration() == event.version()
+                                            && user.getUserEmail().equals(event.email()) && user.getLoginId().equals(event.loginId()))
+                                    .isPresent());
+                    if (!current || !store.isCurrentFindId(event.tenant(), event.userId(), event.generation())) {
+                        return;
+                    }
                     mail.sendFindIdMail(event.email(), event.loginId());
                 } catch (RuntimeException ignored) {
                     // SMTP exceptions may contain addresses, credentials or message bodies.

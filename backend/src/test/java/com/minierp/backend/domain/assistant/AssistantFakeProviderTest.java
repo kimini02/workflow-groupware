@@ -115,7 +115,7 @@ class AssistantFakeProviderTest extends PostgresIntegrationTest {
 
     private org.springframework.mock.web.MockHttpServletResponse send(long userId, String question) throws Exception {
         return mvc.perform(post("/api/v1/assistant/chat")
-                .header("Authorization", "Bearer " + jwt.generateAccessToken(String.valueOf(userId), 0))
+                .header("Authorization", "Bearer " + jwt.generateAccessToken(1L, String.valueOf(userId), 0))
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("question", question))))
                 .andReturn().getResponse();
     }

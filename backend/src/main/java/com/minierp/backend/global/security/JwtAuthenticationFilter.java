@@ -37,35 +37,40 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
-            long tenantId;
-            try {
-                if (!jwtTokenProvider.validateToken(token)) {
-                    throw new BusinessException(ErrorCode.INVALID_TOKEN);
-                }
-                long id = Long.parseLong(jwtTokenProvider.getSubject(token));
-                var user = users.findById(id).orElseThrow(() -> new BusinessException(ErrorCode.TOKEN_REVOKED));
-                if (!Objects.equals(jwtTokenProvider.getTokenVersion(token), user.getTokenVersion())
-                        || !user.isActive()) {
-                    throw new BusinessException(ErrorCode.TOKEN_REVOKED);
-                }
-                if (user.isDemoUser()) {
-                    // 시연 사용자는 공간이 끝났거나 만료됐으면 토큰이 남아 있어도 쓸 수 없다.
-                    if (!demoGate.isLive(user.getDemoSessionId())) {
-                        throw new BusinessException(ErrorCode.TOKEN_REVOKED);
-                    }
-                    DemoRequest.mark(request, user.getDemoSessionId());
-                }
-                tenantId = user.getTenantId();
-                SecurityContextHolder.getContext()
-                        .setAuthentication(jwtTokenProvider.getAuthentication(token, user.getUserRole().name()));
-            } catch (BusinessException ex) {
-                error(response, ex.getErrorCode());
-                return;
-            } catch (NumberFormatException ex) {
+            if (!jwtTokenProvider.validateToken(token)) {
                 error(response, ErrorCode.INVALID_TOKEN);
                 return;
             }
+            Long tenantId = jwtTokenProvider.getTenantId(token);
+            if (tenantId == null) {
+                error(response, ErrorCode.TOKEN_REVOKED);
+                return;
+            }
             try (var scope = TenantContext.open(tenantId)) {
+                try {
+                    long id = Long.parseLong(jwtTokenProvider.getSubject(token));
+                    var user = users.findById(id).orElseThrow(() -> new BusinessException(ErrorCode.TOKEN_REVOKED));
+                    if (!tenantId.equals(user.getTenantId())
+                            || !Objects.equals(jwtTokenProvider.getTokenVersion(token), user.getTokenVersion())
+                            || !user.isActive()) {
+                        throw new BusinessException(ErrorCode.TOKEN_REVOKED);
+                    }
+                    if (user.isDemoUser()) {
+                        // 시연 사용자는 공간이 끝났거나 만료됐으면 토큰이 남아 있어도 쓸 수 없다.
+                        if (!demoGate.isLive(user.getDemoSessionId())) {
+                            throw new BusinessException(ErrorCode.TOKEN_REVOKED);
+                        }
+                        DemoRequest.mark(request, user.getDemoSessionId());
+                    }
+                    SecurityContextHolder.getContext()
+                            .setAuthentication(jwtTokenProvider.getAuthentication(token, user.getUserRole().name()));
+                } catch (BusinessException ex) {
+                    error(response, ex.getErrorCode());
+                    return;
+                } catch (NumberFormatException ex) {
+                    error(response, ErrorCode.INVALID_TOKEN);
+                    return;
+                }
                 chain.doFilter(request, response);
             }
             return;

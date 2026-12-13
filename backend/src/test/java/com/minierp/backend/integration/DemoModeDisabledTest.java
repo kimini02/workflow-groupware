@@ -33,7 +33,7 @@ class DemoModeDisabledTest extends BoardTestSupport {
         var now = LocalDateTime.now(clock);
         long session = sessions.insert(now, now.plusHours(2), "0".repeat(64));
         var space = factory.create(session, now);
-        String leftover = jwt.generateAccessToken(String.valueOf(space.employeeId()), 0);
+        String leftover = jwt.generateAccessToken(1L, String.valueOf(space.employeeId()), 0);
         mvc.perform(MockMvcRequestBuilders.request(HttpMethod.GET, "/api/v1/me").header("Authorization", "Bearer " + leftover))
                 .andExpect(status().isUnauthorized());
         mvc.perform(MockMvcRequestBuilders.get("/api/v1/me").header("Authorization", "Bearer " + chiefToken))

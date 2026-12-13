@@ -47,7 +47,7 @@ export default function FindPwPage() {
   const [resetProof, setResetProof] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState('');
-  const [formData, setFormData] = useState({ email: '', authCode: '', newPassword: '', confirmPassword: '' });
+  const [formData, setFormData] = useState({ tenantCode: '', email: '', authCode: '', newPassword: '', confirmPassword: '' });
 
   const handleChange = (e) => {
     const { id, value } = e.target;
@@ -56,7 +56,7 @@ export default function FindPwPage() {
 
   // The same message is shown whether an account exists or not.
   const requestCode = async () => {
-    const result = await authApi.requestPasswordReset(formData.email);
+    const result = await authApi.requestPasswordReset(formData.tenantCode.trim(), formData.email);
     setNotice(result.message);
     setResetProof('');
     setFormData((prev) => ({ ...prev, authCode: '' }));
@@ -81,7 +81,7 @@ export default function FindPwPage() {
     if (submitting) return;
     setSubmitting(true);
     try {
-      const result = await authApi.verifyPasswordReset(formData.email, formData.authCode);
+      const result = await authApi.verifyPasswordReset(formData.tenantCode.trim(), formData.email, formData.authCode);
       setResetProof(result.resetProof);
       setStep(3);
     } catch (error) {
@@ -113,7 +113,7 @@ export default function FindPwPage() {
     if (submitting || !canReset) return;
     setSubmitting(true);
     try {
-      await authApi.confirmPasswordReset(resetProof, formData.newPassword, formData.confirmPassword);
+      await authApi.confirmPasswordReset(formData.tenantCode.trim(), resetProof, formData.newPassword, formData.confirmPassword);
       setResetProof('');
       setFormData((prev) => ({ ...prev, authCode: '', newPassword: '', confirmPassword: '' }));
       setStep(4);
@@ -162,6 +162,10 @@ export default function FindPwPage() {
       {/* STEP 1: 본인확인 */}
       {step === 1 && (
         <form onSubmit={handleVerifyUser} className="space-y-4">
+          <Field label="회사 코드" htmlFor="tenantCode">
+            <Input id="tenantCode" required value={formData.tenantCode} onChange={handleChange}
+              placeholder="로그인할 때 쓰는 회사 코드" disabled={submitting} className="h-11" />
+          </Field>
           <Field label="이메일" htmlFor="email">
             <Input
               id="email"

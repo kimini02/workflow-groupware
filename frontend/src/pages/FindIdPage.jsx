@@ -12,7 +12,7 @@ export default function FindIdPage() {
   const [step, setStep] = useState(1);
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [formData, setFormData] = useState({ userName: '', email: '' });
+  const [formData, setFormData] = useState({ tenantCode: '', userName: '', email: '' });
 
   const handleChange = (e) => {
     const { id, value } = e.target;
@@ -24,7 +24,7 @@ export default function FindIdPage() {
     if (submitting) return;
     setSubmitting(true);
     try {
-      const result = await authApi.findId(formData.userName, formData.email);
+      const result = await authApi.findId(formData.tenantCode.trim(), formData.userName, formData.email);
       setMessage(result.message);
       setStep(2);
     } catch (error) {
@@ -66,8 +66,12 @@ export default function FindIdPage() {
   }
 
   return (
-    <AuthLayout title="아이디 찾기" description="사원 정보에 등록된 이름과 이메일을 입력하세요." footer={links}>
+    <AuthLayout title="아이디 찾기" description="회사 코드와 등록된 이름, 이메일을 입력하세요." footer={links}>
       <form onSubmit={handleFindId} className="space-y-4">
+        <Field label="회사 코드" htmlFor="tenantCode">
+          <Input id="tenantCode" required value={formData.tenantCode} onChange={handleChange}
+            placeholder="로그인할 때 쓰는 회사 코드" disabled={submitting} className="h-11" />
+        </Field>
         <Field label="이름" htmlFor="userName">
           <Input
             id="userName"

@@ -56,6 +56,8 @@ class InvitationLifecycleTest extends PostgresIntegrationTest {
     @Autowired
     InvitationTokenStore tokens;
     @Autowired
+    org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @Autowired
     UserRepository users;
     @Autowired
     PasswordEncoder encoder;
@@ -91,9 +93,11 @@ class InvitationLifecycleTest extends PostgresIntegrationTest {
     }
 
     private RegistrationResult register() {
-        return employees.register(
-                new EmployeeRequests.Create("초대검증", UUID.randomUUID() + "@example.test", LocalDate.now(clock), 2L, 1L,
+        try (var scope = TenantContext.open(1L)) {
+            return employees.register(
+                    new EmployeeRequests.Create("초대검증", UUID.randomUUID() + "@example.test", LocalDate.now(clock), 2L, 1L,
                         List.of("EMPLOYEE")));
+        }
     }
 
     private String linkToken(int index) {
@@ -114,7 +118,7 @@ class InvitationLifecycleTest extends PostgresIntegrationTest {
         return mvc.perform(
                 post("/api/v1/auth/password/setup")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(Map.of("setupToken", token, "newPassword", password))));
+                        .content(mapper.writeValueAsString(Map.of("tenantCode", "DEFAULT", "setupToken", token, "newPassword", password))));
     }
 
     private void invalid(String token) throws Exception {
@@ -162,7 +166,7 @@ class InvitationLifecycleTest extends PostgresIntegrationTest {
         String oldEmail = sent.get(0).getTo()[0];
         changeEmail(employee.getId(), UUID.randomUUID() + "@example.test");
         invitations.send(
-                new EmployeeService.InvitationRequested(employee.getId(), oldEmail,
+                new EmployeeService.InvitationRequested(1L, employee.getId(), oldEmail, 0,
                         new RegistrationResult(employee.getId(), employee.getLoginId())));
         assertThat(sent).hasSize(1);
     }
@@ -181,14 +185,14 @@ class InvitationLifecycleTest extends PostgresIntegrationTest {
             for (String token : candidates) {
                 results.add(pool.submit(() -> {
                     start.await(10, TimeUnit.SECONDS);
-                    tokens.save(token, employee.getId());
+                    tokens.save(1L, token, employee.getId(), sent.get(0).getTo()[0], 0);
                     return null;
                 }));
             }
             for (var result : results) {
                 result.get(20, TimeUnit.SECONDS);
             }
-            long usable = candidates.stream().map(tokens::consume).filter(Objects::nonNull).count();
+            long usable = candidates.stream().map(token -> tokens.consume(1L, token, sent.get(0).getTo()[0], 0)).filter(Objects::nonNull).count();
             assertThat(usable).isEqualTo(1);
         } finally {
             pool.shutdownNow();
@@ -214,7 +218,7 @@ class InvitationLifecycleTest extends PostgresIntegrationTest {
             } catch (Exception ex) {
                 throw new IllegalStateException(ex);
             }
-            assertThat(tokens.owner(a)).isEqualTo(employee.getId());
+            assertThat(tokens.owner(1L, a)).isEqualTo(employee.getId());
         });
         invalid(a);
     }
@@ -243,7 +247,7 @@ class InvitationLifecycleTest extends PostgresIntegrationTest {
         changeEmail(employee.getId(), UUID.randomUUID() + "@example.test");
         employees.invitation(employee.getId());
         String b = linkToken(1);
-        tokens.revokeForEmail(employee.getId(), oldEmail);
+        tokens.revokeForEmail(1L, employee.getId(), oldEmail, 0);
         setup(b).andExpect(status().isOk());
     }
 
@@ -254,7 +258,7 @@ class InvitationLifecycleTest extends PostgresIntegrationTest {
         changeEmail(employee.getId(), UUID.randomUUID() + "@example.test");
         String stale = UUID.randomUUID().toString();
         // Simulate a token left behind while an after-commit Redis deletion is delayed.
-        tokens.save(stale, employee.getId(), oldEmail);
+        tokens.save(1L, stale, employee.getId(), oldEmail, 0);
         invalid(stale);
         assertThat(users.findById(employee.getId()).orElseThrow().getUserPw()).isNull();
     }
@@ -271,7 +275,7 @@ class InvitationLifecycleTest extends PostgresIntegrationTest {
         assertThat(sent).hasSize(1);
         assertThat(sent.get(0).getText()).contains("로그인 아이디: " + employee.path("loginId").asText(),
                 "http://localhost:5173/password/setup?setupToken=" + linkToken(0));
-        assertThat(tokens.owner(linkToken(0))).isEqualTo(employee.path("id").asLong());
+        assertThat(tokens.owner(1L, linkToken(0))).isEqualTo(employee.path("id").asLong());
     }
 
     @Test
@@ -286,7 +290,67 @@ class InvitationLifecycleTest extends PostgresIntegrationTest {
                 "http://localhost:5173/password/setup?setupToken=" + linkToken(1));
         assertThat(sent.get(1).getTo()).containsExactly(users.findById(employee.getId()).orElseThrow().getUserEmail());
         assertThat(linkToken(1)).isNotEqualTo(original);
-        assertThat(tokens.owner(original)).isNull();
+        assertThat(tokens.owner(1L, original)).isNull();
     }
 
+
+    @Test
+    void registeringWhileSmtpWaitsDoesNotBlockResendOrAddressChange() throws Exception {
+        var entered = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        var pool = Executors.newFixedThreadPool(2);
+        String address = UUID.randomUUID() + "@example.test";
+        doAnswer(call -> {
+            var message = new SimpleMailMessage((SimpleMailMessage) call.getArgument(0));
+            sent.add(message);
+            if (sent.size() == 1) {
+                entered.countDown();
+                if (!release.await(15, TimeUnit.SECONDS)) throw new IllegalStateException("SMTP fixture timeout");
+            }
+            return null;
+        }).when(mail).send(any(SimpleMailMessage.class));
+        try {
+            var first = pool.submit(this::register);
+            assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
+            long id = users.findByUserEmail(1L, sent.get(0).getTo()[0]).orElseThrow().getId();
+            var concurrent = pool.submit(() -> {
+                employees.invitation(id);
+                changeEmail(id, address);
+                employees.invitation(id);
+                return true;
+            });
+            assertThat(concurrent.get(7, TimeUnit.SECONDS)).isTrue();
+            assertThat(first.isDone()).isFalse();
+            release.countDown();
+            assertThat(first.get(5, TimeUnit.SECONDS).getId()).isEqualTo(id);
+            assertThat(sent).hasSize(3);
+            invalid(linkToken(0));
+            invalid(linkToken(1));
+            assertThat(sent.get(2).getTo()).containsExactly(address);
+            setup(linkToken(2)).andExpect(status().isOk());
+            invalid(linkToken(2));
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void wrongCompanyCannotConsumeAndDelayedSameAddressEventCannotReplaceLatestLink() throws Exception {
+        var employee = register();
+        employees.invitation(employee.getId());
+        invitations.send(new EmployeeService.InvitationRequested(1L, employee.getId(), sent.get(0).getTo()[0],
+                0, new RegistrationResult(employee.getId(), employee.getLoginId())));
+        assertThat(sent).hasSize(2);
+        jdbc.update("INSERT INTO tenants(code,name,status,created_at) VALUES('OTHER','다른 회사','ACTIVE',?)",
+                LocalDateTime.now(clock));
+        for (String code : List.of("missing", "OTHER")) {
+            mvc.perform(post("/api/v1/auth/password/setup").contentType(MediaType.APPLICATION_JSON)
+                            .content(mapper.writeValueAsString(Map.of("tenantCode", code,
+                                    "setupToken", linkToken(1), "newPassword", password))))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.error.code").value("SETUP_TOKEN_INVALID"));
+        }
+        setup(linkToken(1)).andExpect(status().isOk());
+    }
 }

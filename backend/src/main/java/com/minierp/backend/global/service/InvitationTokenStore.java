@@ -30,49 +30,39 @@ public class InvitationTokenStore {
             redis.call('DEL', KEYS[1])
             return nil
         end
-        if ARGV[3] ~= '' and redis.call('GET', KEYS[2]) ~= ARGV[3] then return nil end
+        if redis.call('GET', KEYS[2]) ~= ARGV[3] then return nil end
         redis.call('DEL', KEYS[1], KEYS[2], active)
         return id
         """, String.class);
     private static final DefaultRedisScript<Long> REVOKE = new DefaultRedisScript<>("""
         local token = redis.call('GET', KEYS[1])
         if token then
-            if ARGV[3] ~= '' and redis.call('GET', ARGV[2] .. token) ~= ARGV[3] then return 0 end
+            if redis.call('GET', ARGV[2] .. token) ~= ARGV[3] then return 0 end
             redis.call('DEL', ARGV[1] .. token, ARGV[2] .. token)
         end
         return redis.call('DEL', KEYS[1])
         """, Long.class);
-    public void save(String token, long userId) {
-        save(token, userId, "");
+    public void save(long tenant, String token, long userId, String email, long generation) {
+        String prefix = TOKEN_PREFIX + tenant + ":";
+        String address = EMAIL_PREFIX + tenant + ":";
+        redis.execute(SAVE, List.of(USER_PREFIX + tenant + ":" + userId, prefix + token, address + token),
+                token, Long.toString(userId), prefix, address, generation + ":" + email);
     }
 
-    public void save(String token, long userId, String email) {
-        redis.execute(SAVE, List.of(USER_PREFIX + userId, TOKEN_PREFIX + token, EMAIL_PREFIX + token), token,
-                Long.toString(userId), TOKEN_PREFIX, EMAIL_PREFIX, email);
-    }
-
-    /** Only locates the user to lock; consume must still validate the active token afterward. */
-    public Long owner(String token) {
-        String id = redis.opsForValue().get(TOKEN_PREFIX + token);
+    public Long owner(long tenant, String token) {
+        String id = redis.opsForValue().get(TOKEN_PREFIX + tenant + ":" + token);
         return id == null ? null : Long.valueOf(id);
     }
 
-    public Long consume(String token) {
-        return consume(token, "");
-    }
-
-    public Long consume(String token, String email) {
-        String id = redis.execute(CONSUME, List.of(TOKEN_PREFIX + token, EMAIL_PREFIX + token), token, USER_PREFIX,
-                email);
+    public Long consume(long tenant, String token, String email, long generation) {
+        String id = redis.execute(CONSUME, List.of(TOKEN_PREFIX + tenant + ":" + token,
+                EMAIL_PREFIX + tenant + ":" + token), token, USER_PREFIX + tenant + ":", generation + ":" + email);
         return id == null ? null : Long.valueOf(id);
     }
 
-    // A late callback must not delete a new invitation issued for the new address.
-    public void revokeForEmail(long userId, String email) {
-        redis.execute(REVOKE, List.of(USER_PREFIX + userId), TOKEN_PREFIX, EMAIL_PREFIX, email);
-    }
-
-    public void revoke(long userId) {
-        redis.execute(REVOKE, List.of(USER_PREFIX + userId), TOKEN_PREFIX, EMAIL_PREFIX, "");
+    // 지연된 이전 이벤트가 같은 주소로 다시 발급한 초대를 지우지 않도록 세대까지 확인한다.
+    public void revokeForEmail(long tenant, long userId, String email, long generation) {
+        redis.execute(REVOKE, List.of(USER_PREFIX + tenant + ":" + userId),
+                TOKEN_PREFIX + tenant + ":", EMAIL_PREFIX + tenant + ":", generation + ":" + email);
     }
 }

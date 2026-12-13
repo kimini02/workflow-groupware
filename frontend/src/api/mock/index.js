@@ -246,7 +246,7 @@ route(
   'POST',
   '/auth/password/setup',
   ({ body }) => {
-    const userId = db.setupTokens[body.setupToken];
+    const userId = body.tenantCode?.trim().toLowerCase() === 'default' && db.setupTokens[body.setupToken];
     if (!userId) fail(401, 'SETUP_TOKEN_INVALID', '비밀번호 설정 링크가 만료되었거나 이미 사용되었습니다.');
     validatePassword(body.newPassword);
     const user = userById(userId);

@@ -66,7 +66,9 @@ public class DemoSpaceService {
             }
             throw ex;
         }
-        return issue(space.employeeId(), created[0], expiresAt);
+        try (var scope = TenantContext.open(TenantContext.INITIAL_TENANT)) {
+            return issue(space.employeeId(), created[0], expiresAt);
+        }
     }
 
     /** 같은 시연 공간의 사원 ↔ 팀장으로 토큰을 바꾼다. */
@@ -120,7 +122,7 @@ public class DemoSpaceService {
         User user = users.findById(userId).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
         var now = LocalDateTime.now(clock);
         long remainingMillis = Math.max(1000, Duration.between(now, expiresAt).toMillis());
-        String token = jwt.generateAccessToken(String.valueOf(userId), user.getTokenVersion(), remainingMillis);
+        String token = jwt.generateAccessToken(user.getTenantId(), String.valueOf(userId), user.getTokenVersion(), remainingMillis);
         int used = (int) Math.min(limits.writesUsed(sessionId), properties.getMaxWrites());
         var demo = new DemoSessionResponseDto.Demo(expiresAt, remainingMillis / 1000, properties.getMaxWrites(), used,
                 properties.getMaxWrites() - used, roleName(user));

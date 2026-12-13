@@ -114,7 +114,7 @@ abstract class ConcurrencyExperimentSupport {
         User user = User.create(name, login, login + "@example.test", "unused-encoded", "01", "사원");
         user.changeRole(role);
         user = users.saveAndFlush(user);
-        return new Person(user.getId(), jwt.generateAccessToken(user.getId().toString(), user.getTokenVersion()));
+        return new Person(user.getId(), jwt.generateAccessToken(1L, user.getId().toString(), user.getTokenVersion()));
     }
 
     Person drafter(int annualDays) {

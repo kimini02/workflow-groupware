@@ -17,7 +17,7 @@ installRecovery({
     if (!isValidPassword(password)) fail(400, 'PASSWORD_POLICY_VIOLATION', 'Invalid fixture password');
   },
 });
-const call = (path, body) => routes.get(`/auth/${path}`)({ body });
+const call = (path, body) => routes.get(`/auth/${path}`)({ body: { tenantCode: 'DEFAULT', ...body } });
 const request = (email = user.email) => call('password/reset/request', { email });
 const verify = (verificationCode = '123456') => call('password/reset/verify', { email: user.email, verificationCode });
 const confirm = (resetProof, password = 'After123!') => call('password/reset/confirm', {
@@ -34,16 +34,19 @@ try {
   rejects(() => verify('000000'), 'OTP_INVALID');
   request(); // A resend must call the API and replace the stored code/expiry.
   const first = verify().resetProof;
-  rejects(() => verify(), 'OTP_EXPIRED');
+  rejects(() => verify(), 'OTP_INVALID');
   rejects(() => confirm(first, 'short'), 'PASSWORD_POLICY_VIOLATION');
   rejects(() => confirm(first, 'Before123!'), 'PASSWORD_POLICY_VIOLATION');
+  rejects(() => call('password/reset/confirm', {
+    tenantCode: 'other', resetProof: first, newPassword: 'After123!', newPasswordConfirm: 'After123!',
+  }), 'RESET_PROOF_INVALID');
   confirm(first);
   assert.equal(user.password, 'After123!');
   assert.equal(user.tokenVersion, 1);
   rejects(() => confirm(first, 'Another123!'), 'RESET_PROOF_INVALID');
   request();
   now += 5 * 60000;
-  rejects(() => verify(), 'OTP_EXPIRED');
+  rejects(() => verify(), 'OTP_INVALID');
   request();
   const expired = verify().resetProof;
   now += 15 * 60000;

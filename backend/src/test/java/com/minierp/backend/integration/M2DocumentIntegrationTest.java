@@ -75,7 +75,7 @@ class M2DocumentIntegrationTest extends PostgresIntegrationTest {
     }
 
     private String token(User u) {
-        return jwt.generateAccessToken(u.getId().toString(), u.getTokenVersion());
+        return jwt.generateAccessToken(1L, u.getId().toString(), u.getTokenVersion());
     }
 
     private JsonNode result(ResultActions request) throws Exception {
