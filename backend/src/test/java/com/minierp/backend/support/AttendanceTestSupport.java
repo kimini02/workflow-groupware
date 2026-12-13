@@ -51,8 +51,29 @@ public abstract class AttendanceTestSupport extends PostgresIntegrationTest {
                 .thenReturn(date.atTime(time).atZone(ZoneId.of("Asia/Seoul")).toInstant());
     }
 
+    @Autowired
+    private org.springframework.transaction.PlatformTransactionManager fixtureManager;
+
+    protected <T> T inCompany(java.util.function.Supplier<T> work) {
+        try (var company = com.minierp.backend.global.tenant.TenantContext.open(1L)) {
+            return work.get();
+        }
+    }
+
+    protected void seedCompany(Runnable seed) {
+        inCompany(() -> new org.springframework.transaction.support.TransactionTemplate(fixtureManager)
+                .execute(status -> {
+                    seed.run();
+                    return null;
+                }));
+    }
+
     @BeforeEach
     void fixture() {
+        seedCompany(this::seedAttendance);
+    }
+
+    private void seedAttendance() {
         date = LocalDate.now(TestClocks.fixed())
                 .with(java.time.temporal.TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY));
         at(date, LocalTime.of(9, 20));
@@ -88,7 +109,7 @@ public abstract class AttendanceTestSupport extends PostgresIntegrationTest {
         String id = "test-" + UUID.randomUUID();
         var u = User.create(name, id, id + "@example.test", "unused-encoded", "01", "사원");
         u.changeRole(role);
-        return users.saveAndFlush(u);
+        return inCompany(() -> users.saveAndFlush(u));
     }
 
     protected String token(User user) {

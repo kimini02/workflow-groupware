@@ -12,6 +12,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.mockito.Mockito.*;
 
+@org.springframework.test.context.TestPropertySource(properties = "spring.datasource.hikari.data-source-properties.options=")
 class M3AttendanceFixTest extends AttendanceTestSupport {
     @Autowired
     AbsenceBatchService batch;
@@ -28,7 +29,7 @@ class M3AttendanceFixTest extends AttendanceTestSupport {
 
     void old(LocalDate day) {
         jdbc.update(
-                "INSERT INTO attendances(user_id,work_date,clock_in_at,sched_grace_min,in_result,created_at) VALUES(?,?,?,10,'LATE',?)",
+                "INSERT INTO attendances(tenant_id,user_id,work_date,clock_in_at,sched_grace_min,in_result,created_at) VALUES(1,?,?,?,10,'LATE',?)",
                 employee.getId(), day, day.atTime(9, 14), LocalDateTime.now(clock));
     }
 
@@ -120,14 +121,14 @@ class M3AttendanceFixTest extends AttendanceTestSupport {
         submit(id);
         data(postAs("/api/v1/approval-documents/" + id + "/approve", leaderToken, null));
         assertThat(attendance(day).get("absent")).isEqualTo(false);
-        batch.run(day);
+        inCompany(() -> batch.run(day));
         assertThat(attendance(day).get("absent")).isEqualTo(false);
     }
 
     @Test
     void absentDayCheckoutOnlyIsRejectedAtSubmission() throws Exception {
         var day = date.minusWeeks(1);
-        batch.run(day);
+        inCompany(() -> batch.run(day));
         var before = attendance(day);
         long id = draft("ATTENDANCE_FIX", body(day, null, "18:00"));
         postAs("/api/v1/approval-documents/" + id + "/submit", employeeToken, null)

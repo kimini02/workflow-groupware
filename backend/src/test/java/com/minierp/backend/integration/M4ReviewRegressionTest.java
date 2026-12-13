@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@org.springframework.test.context.TestPropertySource(properties = "spring.datasource.hikari.data-source-properties.options=")
 class M4ReviewRegressionTest extends BoardTestSupport {
     @org.springframework.beans.factory.annotation.Autowired
     com.minierp.backend.domain.task.service.TaskOverdueService overdue;
@@ -16,9 +17,9 @@ class M4ReviewRegressionTest extends BoardTestSupport {
         long p = project(leader, 1);
         long task = taskIds(p).get(0);
         jdbc.update("UPDATE tasks SET end_date=? WHERE id=?", date.minusDays(1), task);
-        jdbc.update("INSERT INTO task_assignments(task_id,user_id,created_at) VALUES(?,?,?)", task, employee.getId(),
+        jdbc.update("INSERT INTO task_assignments(tenant_id,task_id,user_id,created_at) VALUES(1,?,?,?)", task, employee.getId(),
                 java.time.LocalDateTime.now(clock));
-        overdue.runToday();
+        inCompany(overdue::runToday);
         jdbc.update("DELETE FROM task_assignments WHERE task_id=?", task);
         jdbc.update(
                 "DELETE FROM project_members WHERE project_id=(SELECT project_id FROM tasks WHERE id=?) AND user_id=?",
@@ -133,11 +134,11 @@ class M4ReviewRegressionTest extends BoardTestSupport {
 
     @Test
     void projectCreationAlsoRequiresViewPermission() throws Exception {
-        long role = db.insert("INSERT INTO roles(code,name,is_system) VALUES(:code,'C only',false)",
+        long role = db.insert("INSERT INTO roles(tenant_id,code,name,is_system) VALUES(1,:code,'C only',false)",
                 map("code", UUID.randomUUID().toString()));
         jdbc.update("DELETE FROM user_roles WHERE user_id=?", employee.getId());
-        jdbc.update("INSERT INTO user_roles VALUES(?,?)", employee.getId(), role);
-        jdbc.update("INSERT INTO role_permissions SELECT ?,id,false,true,false,false,'SELF' FROM menus WHERE code='PROJECT'", role);
+        jdbc.update("INSERT INTO user_roles(tenant_id,user_id,role_id) VALUES(1,?,?)", employee.getId(), role);
+        jdbc.update("INSERT INTO role_permissions SELECT ?,id,false,true,false,false,'SELF',1 FROM menus WHERE code='PROJECT'", role);
         long before = jdbc.queryForObject("SELECT COUNT(*) FROM projects", Long.class);
         postAs("/api/v1/projects", employeeToken,
                 map("key", "CV", "title", "권한", "startDate", date, "endDate", date.plusMonths(1),

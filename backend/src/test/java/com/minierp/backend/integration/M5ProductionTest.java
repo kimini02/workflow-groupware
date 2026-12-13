@@ -156,7 +156,7 @@ class M5ProductionTest {
                 SELECT version FROM flyway_schema_history
                 WHERE success AND version IS NOT NULL ORDER BY installed_rank
                 """, String.class))
-                .containsExactly("9", "10", "11", "12", "13");
+                .containsExactly("9", "10", "11", "12", "13", "14");
         String password = secret();
         var leader = user("M5 approver", UserRole.TEAM_LEADER, password);
         var employee = user("M5 drafter", UserRole.USER, password);
@@ -217,7 +217,7 @@ class M5ProductionTest {
             }
         }
         System.out.println(
-                "M5_DB migrations=5 installed_by=workflow_migrator runtime=workflow_app writes=login,submit,approve,clock-in,move,overdue SUCCESS");
+                "M5_DB migrations=6 installed_by=workflow_migrator runtime=workflow_app writes=login,submit,approve,clock-in,move,overdue SUCCESS");
     }
 
     @Test
