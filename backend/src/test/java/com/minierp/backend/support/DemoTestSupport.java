@@ -50,6 +50,10 @@ public abstract class DemoTestSupport extends BoardTestSupport {
         jdbc.update("UPDATE users SET user_name=? WHERE id=?", OPS_NAMES.get(1), leader.getId());
         jdbc.update("UPDATE users SET user_name=? WHERE id=?", OPS_NAMES.get(2), chief.getId());
         jdbc.update("UPDATE users SET user_name=? WHERE id=?", OPS_NAMES.get(3), outsider.getId());
+        seedCompany(this::seedApprovalLines);
+    }
+
+    private void seedApprovalLines() {
         // 운영과 같은 결재선 규칙: 부서장 → 상위 부서장, 인사 담당 참조
         jdbc.update("DELETE FROM approval_form_steps");
         jdbc.update("""

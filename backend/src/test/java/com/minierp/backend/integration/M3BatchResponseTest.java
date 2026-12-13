@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.util.*;
 import static org.assertj.core.api.Assertions.*;
 
+@org.springframework.test.context.TestPropertySource(properties = "spring.datasource.hikari.data-source-properties.options=")
 class M3BatchResponseTest extends AttendanceTestSupport {
     @Test
     void grantReturnsItsPersistedRunWithLocalTimestamps() throws Exception {

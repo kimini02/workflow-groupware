@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@org.springframework.test.context.TestPropertySource(properties = "spring.datasource.hikari.data-source-properties.options=")
 class M3LeaveGrantTest extends AttendanceTestSupport {
     @Autowired
     LeaveGrantService grants;
@@ -29,10 +30,10 @@ class M3LeaveGrantTest extends AttendanceTestSupport {
         var hire = LocalDate.of(date.getYear(), 1, 31);
         long id = hired(hire, "ACTIVE");
         at(hire.plusMonths(1), LocalTime.of(0, 30));
-        grants.runToday();
+        inCompany(grants::runToday);
         assertThat(amount("M-" + id + "-1")).isEqualByComparingTo("1");
         at(hire.plusMonths(11), LocalTime.of(0, 30));
-        grants.runToday();
+        inCompany(grants::runToday);
         assertThat(
                 jdbc.queryForObject("SELECT COUNT(*) FROM leave_ledger WHERE user_id=? AND grant_key LIKE 'M-%'",
                         Integer.class, id))
@@ -51,13 +52,13 @@ class M3LeaveGrantTest extends AttendanceTestSupport {
         long proportional = hired(july, "ON_LEAVE");
         var through = LocalDate.of(year, 7, 1);
         at(through, LocalTime.of(0, 30));
-        grants.runToday();
+        inCompany(grants::runToday);
         assertThat(amount("A-" + proportional)).isEqualByComparingTo("8");
         List<Long> ids = new ArrayList<>();
         for (int years : List.of(1, 3, 21)) {
             ids.add(hired(LocalDate.of(year - years, 1, 1), "ACTIVE"));
         }
-        grants.run(LocalDate.of(year, 1, 1));
+        inCompany(() -> grants.run(LocalDate.of(year, 1, 1)));
         assertThat(amount("A-" + ids.get(0))).isEqualByComparingTo("15");
         assertThat(
                 jdbc.queryForObject("SELECT COUNT(*) FROM leave_ledger WHERE grant_key=?", Integer.class,
@@ -84,7 +85,7 @@ class M3LeaveGrantTest extends AttendanceTestSupport {
                 .isZero();
         assertThat(amount("M-" + id + "-2")).isEqualByComparingTo("1");
         long count = jdbc.queryForObject("SELECT COUNT(*) FROM leave_ledger", Long.class);
-        grants.runToday();
+        inCompany(grants::runToday);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM leave_ledger", Long.class)).isEqualTo(count);
         assertThat(
                 jdbc.queryForObject("SELECT COUNT(*) FROM leave_ledger WHERE user_id IN (?,?)", Integer.class, missing,
@@ -105,7 +106,7 @@ class M3LeaveGrantTest extends AttendanceTestSupport {
                 var gate = new java.util.concurrent.CyclicBarrier(2);
                 java.util.concurrent.Callable<Object> call = () -> {
                     gate.await(10, java.util.concurrent.TimeUnit.SECONDS);
-                    return grants.run(date);
+                    return inCompany(() -> grants.run(date));
                 };
                 var a = pool.submit(call);
                 var b = pool.submit(call);
@@ -178,9 +179,9 @@ class M3LeaveGrantTest extends AttendanceTestSupport {
         long id = hired(date.minusYears(3), "ACTIVE");
         long missing = hired(null, "ACTIVE");
         jdbc.update(
-                "INSERT INTO leave_ledger(user_id,leave_year,entry_type,days,memo,created_at) VALUES(?,?,'GRANT',7,'v1 이관',?)",
+                "INSERT INTO leave_ledger(tenant_id,user_id,leave_year,entry_type,days,memo,created_at) VALUES(1,?,?,'GRANT',7,'v1 이관',?)",
                 id, date.getYear(), LocalDateTime.now(clock));
-        grants.run(date);
+        inCompany(() -> grants.run(date));
         assertThat(
                 jdbc.queryForObject("SELECT COUNT(*) FROM leave_ledger WHERE user_id=? AND grant_key IS NOT NULL",
                         Integer.class, id))
@@ -190,7 +191,7 @@ class M3LeaveGrantTest extends AttendanceTestSupport {
         assertThat(run.path("message").asText()).contains("입사일 없음: [" + missing + "]", "옛 부여 있음: [" + id + "]");
         var next = LocalDate.of(date.getYear() + 1, 1, 1);
         at(next, LocalTime.of(0, 30));
-        grants.runToday();
+        inCompany(grants::runToday);
         assertThat(amount("Y-" + id + "-" + next.getYear())).isEqualByComparingTo("16");
         assertThat(
                 jdbc.queryForObject(

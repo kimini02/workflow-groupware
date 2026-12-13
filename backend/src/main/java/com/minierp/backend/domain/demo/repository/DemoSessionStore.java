@@ -13,6 +13,7 @@ import static com.minierp.backend.global.persistence.SqlStore.map;
 @RequiredArgsConstructor
 public class DemoSessionStore {
     private final SqlStore db;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
     public long insert(LocalDateTime now, LocalDateTime expiresAt, String ipHash) {
         return db.insert(
                 "INSERT INTO demo_sessions(created_at,expires_at,client_ip_hash,write_count) VALUES(:now,:expires,:ip,0)",
@@ -49,8 +50,12 @@ public class DemoSessionStore {
     }
 
     /** 만료됐거나 끝낸 공간 */
-    public List<Map<String, Object>> findExpired(LocalDateTime now) {
-        return db.rows("SELECT id,client_ip_hash FROM demo_sessions WHERE ended_at IS NOT NULL OR expires_at<=:now ORDER BY id",
-                map("now", now));
+    public record ExpiredSession(long id, String clientIpHash) {}
+
+    public List<ExpiredSession> findExpired(LocalDateTime now) {
+        return jdbc.query("""
+                SELECT id, client_ip_hash FROM demo_sessions
+                WHERE ended_at IS NOT NULL OR expires_at <= ? ORDER BY id
+                """, (rs, row) -> new ExpiredSession(rs.getLong(1), rs.getString(2)), now);
     }
 }

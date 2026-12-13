@@ -2,6 +2,8 @@ package com.minierp.backend.domain.demo.service;
 
 import com.minierp.backend.domain.demo.repository.DemoSessionStore;
 import com.minierp.backend.global.batch.BatchRunRecorder;
+import com.minierp.backend.global.batch.BatchExecution;
+import com.minierp.backend.global.tenant.TenantContext;
 import com.minierp.backend.global.persistence.SqlStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,30 +31,71 @@ public class DemoCleanupService {
     private final DemoSessionStore sessions;
     private final DemoLimitStore limits;
     private final BatchRunRecorder recorder;
+    private final BatchExecution execution;
     private final PlatformTransactionManager transactions;
     private final Clock clock;
     public record Result(int spaces, int failed) {
     }
 
     public Result runOnce() {
-        LocalDateTime started = LocalDateTime.now(clock);
-        var expired = sessions.findExpired(started);
+        return run(false);
+    }
+
+    public void runScheduled() {
+        run(true);
+    }
+
+    private Result run(boolean scheduled) {
+        long tenant = TenantContext.requireId();
+        var started = LocalDateTime.now(clock);
+        var tx = new TransactionTemplate(transactions);
+        // 전역 demo_sessions는 체험 회사 전환 전까지 기본 회사만 소유한다.
+        java.util.List<DemoSessionStore.ExpiredSession> expired;
+        try {
+            expired = tx.execute(status -> tenant == TenantContext.INITIAL_TENANT
+                    ? sessions.findExpired(started) : java.util.List.of());
+        } catch (RuntimeException error) {
+            execution.recordFailure(JOB, started.toLocalDate(), "시연 공간 조회 실패", started, error);
+            throw error;
+        }
         int done = 0;
         int failed = 0;
+        RuntimeException first = null;
         for (var row : expired) {
-            long id = ((Number) row.get("id")).longValue();
+            long id = row.id();
             try {
-                new TransactionTemplate(transactions).executeWithoutResult(status -> delete(id));
-                limits.release(id, (String) row.get("client_ip_hash"), false);
-                done++;
-            } catch (RuntimeException ex) {
+                tx.executeWithoutResult(status -> delete(id));
+            } catch (RuntimeException error) {
+                if (first == null) {
+                    first = error;
+                } else if (first != error) {
+                    first.addSuppressed(error);
+                }
                 failed++;
-                log.error("시연 공간 정리에 실패했습니다. sessionId={}", id, ex);
+                log.error("시연 공간 정리 실패 tenant={} sessionId={}", tenant, id);
+                continue;
+            }
+            done++;
+            try {
+                limits.release(id, row.clientIpHash(), false);
+            } catch (RuntimeException error) {
+                log.warn("시연 공간 삭제 후 한도 반납 실패 tenant={} sessionId={}", tenant, id);
             }
         }
-        if (!expired.isEmpty()) {
-            recorder.record(JOB, started.toLocalDate(), failed == 0 ? "SUCCESS" : "FAILED", done, failed,
-                    "만료된 시연 공간 " + done + "개 정리, 실패 " + failed + "개", started);
+        if (scheduled || !expired.isEmpty()) {
+            try {
+                recorder.record(JOB, started.toLocalDate(), failed == 0 ? "SUCCESS" : "FAILED", done, failed,
+                        "만료된 시연 공간 " + done + "개 정리, 실패 " + failed + "개", started);
+            } catch (RuntimeException recording) {
+                if (first == null) {
+                    throw recording;
+                }
+                first.addSuppressed(recording);
+                throw first;
+            }
+        }
+        if (scheduled && first != null) {
+            throw first;
         }
         return new Result(done, failed);
     }
@@ -80,6 +123,8 @@ public class DemoCleanupService {
         db.update("UPDATE approval_documents SET resubmitted_from_id=NULL WHERE drafter_id IN " + USERS, s);
         db.update("DELETE FROM approval_documents WHERE drafter_id IN " + USERS, s);
         db.update("UPDATE departments SET head_user_id=NULL WHERE demo_session_id=:s", s);
+        // 도구 호출은 요청 삭제에 연쇄된다. 시연 사용자 삭제 전에 같은 공간의 요청만 정리한다.
+        db.update("DELETE FROM assistant_requests WHERE user_id IN " + USERS, s);
         db.update("DELETE FROM user_roles WHERE user_id IN " + USERS, s);
         db.update("DELETE FROM users WHERE demo_session_id=:s", s);
         // 하위 부서부터 지운다. 깊이가 정해져 있지 않아 더 지울 것이 없을 때까지 반복한다.

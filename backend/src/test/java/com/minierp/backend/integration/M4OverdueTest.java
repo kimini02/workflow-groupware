@@ -13,6 +13,7 @@ import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
 
 @org.springframework.context.annotation.Import(JdbcProbe.Configuration.class)
+@org.springframework.test.context.TestPropertySource(properties = "spring.datasource.hikari.data-source-properties.options=")
 class M4OverdueTest extends BoardTestSupport {
     @Autowired
     TaskOverdueService service;
@@ -22,7 +23,7 @@ class M4OverdueTest extends BoardTestSupport {
         long p = project(leader, 1);
         long id = taskIds(p).get(0);
         jdbc.update("UPDATE tasks SET end_date=? WHERE id=?", date.minusDays(1), id);
-        jdbc.update("INSERT INTO task_assignments(task_id,user_id,created_at) VALUES(?,?,?)", id, employee.getId(),
+        jdbc.update("INSERT INTO task_assignments(tenant_id,task_id,user_id,created_at) VALUES(1,?,?,?)", id, employee.getId(),
                 LocalDateTime.now(clock));
         return id;
     }
@@ -39,8 +40,8 @@ class M4OverdueTest extends BoardTestSupport {
     @Test
     void repeatAndChangedDeadlineAndDoneFollowTheUniqueContract() {
         long task = dueTask();
-        service.runToday();
-        service.runToday();
+        inCompany(service::runToday);
+        inCompany(service::runToday);
         assertThat(alerts(task)).isEqualTo(1);
         assertThat(sent()).isEqualTo(1);
         String key = jdbc.queryForObject(
@@ -50,11 +51,11 @@ class M4OverdueTest extends BoardTestSupport {
                 jdbc.queryForObject("SELECT title FROM notifications WHERE user_id=?", String.class, employee.getId()))
                 .isEqualTo(key);
         jdbc.update("UPDATE tasks SET end_date=? WHERE id=?", date.minusDays(2), task);
-        service.runToday();
+        inCompany(service::runToday);
         assertThat(alerts(task)).isEqualTo(2);
         assertThat(sent()).isEqualTo(2);
         jdbc.update("UPDATE tasks SET task_status='DONE',end_date=? WHERE id=?", date.minusDays(3), task);
-        service.runToday();
+        inCompany(service::runToday);
         assertThat(sent()).isEqualTo(2);
         assertThat(
                 jdbc.queryForObject(
@@ -70,8 +71,8 @@ class M4OverdueTest extends BoardTestSupport {
         jdbc.update("UPDATE tasks SET task_status='DONE'");
         long task = dueTask();
         try (var trace = JdbcProbe.start()) {
-            service.runToday();
-            service.runToday();
+            inCompany(service::runToday);
+            inCompany(service::runToday);
             var rows = trace.queries.stream()
                     .filter(q -> q.sql.startsWith("insert") && q.sql.contains("into task_due_alerts"))
                     .map(q -> q.updates)
@@ -95,7 +96,7 @@ class M4OverdueTest extends BoardTestSupport {
                 FOR EACH ROW EXECUTE FUNCTION m4_reject_fixture_user()
                 """);
         try {
-            assertThatThrownBy(() -> service.runToday())
+            assertThatThrownBy(() -> inCompany(service::runToday))
                     .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
             assertThat(alerts(task)).isZero();
             assertThat(sent()).isZero();
@@ -106,7 +107,7 @@ class M4OverdueTest extends BoardTestSupport {
             jdbc.execute("DROP TRIGGER m4_invalid_claim ON task_due_alerts");
             jdbc.execute("DROP FUNCTION m4_reject_fixture_user()");
         }
-        service.runToday();
+        inCompany(service::runToday);
         assertThat(alerts(task)).isEqualTo(1);
         assertThat(sent()).isEqualTo(1);
     }
@@ -119,7 +120,7 @@ class M4OverdueTest extends BoardTestSupport {
         try {
             Callable<Object> run = () -> {
                 barrier.await(10, TimeUnit.SECONDS);
-                return service.runToday();
+                return inCompany(service::runToday);
             };
             var a = pool.submit(run);
             var b = pool.submit(run);
@@ -141,7 +142,7 @@ class M4OverdueTest extends BoardTestSupport {
                         (NotificationService) org.springframework.test.util.AopTestUtils.getUltimateTargetObject(
                                 notifications))
                 .storeTaskOverdue(eq(employee.getId()), anyString(), anyString());
-        assertThatThrownBy(() -> service.runToday()).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> inCompany(service::runToday)).isInstanceOf(IllegalStateException.class);
         assertThat(alerts(task)).isZero();
         assertThat(sent()).isZero();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM task_histories WHERE task_id=?", Long.class, task))
@@ -152,7 +153,7 @@ class M4OverdueTest extends BoardTestSupport {
                         (NotificationService) org.springframework.test.util.AopTestUtils.getUltimateTargetObject(
                                 notifications))
                 .storeTaskOverdue(eq(employee.getId()), anyString(), anyString());
-        service.runToday();
+        inCompany(service::runToday);
         assertThat(sent()).isEqualTo(1);
     }
 }

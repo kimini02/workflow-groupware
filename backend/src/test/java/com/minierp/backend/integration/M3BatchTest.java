@@ -13,6 +13,7 @@ import java.util.*;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+@org.springframework.test.context.TestPropertySource(properties = "spring.datasource.hikari.data-source-properties.options=")
 class M3BatchTest extends AttendanceTestSupport {
     @Autowired
     AbsenceBatchService batch;
@@ -48,7 +49,7 @@ class M3BatchTest extends AttendanceTestSupport {
                 .path("status").asText()).isEqualTo("IN_PROGRESS");
         data(postAs("/api/v1/approval-documents/" + sick + "/approve", chiefToken, null));
         at(date.plusDays(1), LocalTime.of(0, 10));
-        batch.runPreviousDay();
+        inCompany(batch::runPreviousDay);
         assertThat(row(employee.getId(), date).get("out_result")).isEqualTo("ON_TIME");
         assertThat(row(employee.getId(), date).get("day_type")).isEqualTo("HALF_PM");
         assertThat(row(leader.getId(), date).get("day_type")).isEqualTo("LEAVE");
@@ -56,7 +57,7 @@ class M3BatchTest extends AttendanceTestSupport {
         assertThat(row(outsider.getId(), date).get("out_result")).isEqualTo("MISSING");
         var before = jdbc.queryForList("SELECT * FROM attendances ORDER BY id");
         at(date.plusDays(1), LocalTime.of(1, 0));
-        batch.runPreviousDay();
+        inCompany(batch::runPreviousDay);
         assertThat(jdbc.queryForList("SELECT * FROM attendances ORDER BY id")).isEqualTo(before);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM batch_runs WHERE status='SUCCESS'", Integer.class))
                 .isEqualTo(2);
@@ -70,20 +71,20 @@ class M3BatchTest extends AttendanceTestSupport {
         jdbc.update("UPDATE users SET status='RETIRED',retired_date=DATE(created_at),hire_date=? WHERE id=?",
                 date.minusYears(1), retired.getId());
         at(date.plusDays(1), LocalTime.of(0, 5));
-        batch.runPreviousDay();
+        inCompany(batch::runPreviousDay);
         assertThat(
                 jdbc.queryForObject("SELECT COUNT(*) FROM attendances WHERE user_id IN (?,?)", Integer.class,
                         future.getId(), retired.getId()))
                 .isZero();
         at(date.plusWeeks(1), LocalTime.of(0, 10));
-        batch.runPreviousDay();
+        inCompany(batch::runPreviousDay);
         assertThat(
                 jdbc.queryForObject("SELECT COUNT(*) FROM attendances WHERE work_date=?", Integer.class,
                         date.plusDays(6)))
                 .isZero();
         jdbc.update("INSERT INTO holidays(holiday_date,name,substitute) VALUES(?,'휴일',false)", date.plusDays(1));
         at(date.plusDays(2), LocalTime.of(0, 10));
-        batch.runPreviousDay();
+        inCompany(batch::runPreviousDay);
         assertThat(
                 jdbc.queryForObject("SELECT COUNT(*) FROM attendances WHERE work_date=?", Integer.class,
                         date.plusDays(1)))
@@ -97,10 +98,10 @@ class M3BatchTest extends AttendanceTestSupport {
         submit(half);
         data(postAs("/api/v1/approval-documents/" + half + "/approve", leaderToken, null));
         at(date.plusDays(1), LocalTime.of(0, 10));
-        batch.runPreviousDay();
+        inCompany(batch::runPreviousDay);
         assertThat(row(employee.getId(), date).get("absent")).isEqualTo(true);
         assertThat(row(outsider.getId(), date).get("absent")).isEqualTo(true);
-        batch.run(date.minusDays(1));
+        inCompany(() -> batch.run(date.minusDays(1)));
         assertThat(
                 jdbc.queryForObject("SELECT COUNT(*) FROM attendances WHERE user_id=? AND work_date=?", Integer.class,
                         outsider.getId(), date.minusDays(1)))
@@ -118,7 +119,7 @@ class M3BatchTest extends AttendanceTestSupport {
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString(),
                 org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(),
                 org.mockito.ArgumentMatchers.eq(true), org.mockito.ArgumentMatchers.any());
-        assertThatThrownBy(() -> batch.runPreviousDay())
+        assertThatThrownBy(() -> inCompany(batch::runPreviousDay))
                 .isInstanceOf(org.springframework.dao.InvalidDataAccessApiUsageException.class)
                 .hasRootCauseInstanceOf(IllegalStateException.class);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM attendances WHERE work_date=?", Integer.class, date))

@@ -29,6 +29,14 @@ public final class TenantContext implements AutoCloseable {
         return CURRENT.get();
     }
 
+    public static long requireId() {
+        Long current = findId();
+        if (current == null) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE);
+        }
+        return current;
+    }
+
     public static void bind(JdbcTemplate jdbc, long tenantId) {
         jdbc.queryForObject("SELECT set_config('app.tenant_id', ?, true)", String.class, Long.toString(tenantId));
     }

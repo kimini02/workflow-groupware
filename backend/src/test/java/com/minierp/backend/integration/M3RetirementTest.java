@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 
+@org.springframework.test.context.TestPropertySource(properties = "spring.datasource.hikari.data-source-properties.options=")
 class M3RetirementTest extends AttendanceTestSupport {
     @org.springframework.beans.factory.annotation.Autowired
     com.minierp.backend.domain.attendance.service.AbsenceBatchService batch;
@@ -14,8 +15,8 @@ class M3RetirementTest extends AttendanceTestSupport {
         jdbc.update("UPDATE users SET status='ON_LEAVE' WHERE id=?", leader.getId());
         jdbc.update("UPDATE users SET hire_date=? WHERE id=?", date.plusDays(2), outsider.getId());
         at(date.plusDays(3), java.time.LocalTime.of(0, 10));
-        batch.run(date);
-        batch.run(date.plusDays(1));
+        inCompany(() -> batch.run(date));
+        inCompany(() -> batch.run(date.plusDays(1)));
         assertThat(
                 jdbc.queryForObject("SELECT COUNT(*) FROM attendances WHERE user_id=?", Integer.class,
                         employee.getId()))
@@ -25,7 +26,7 @@ class M3RetirementTest extends AttendanceTestSupport {
                         leader.getId(), outsider.getId()))
                 .isZero();
         jdbc.update("UPDATE users SET status='ACTIVE',retired_date=NULL WHERE id=?", employee.getId());
-        batch.run(date.plusDays(1));
+        inCompany(() -> batch.run(date.plusDays(1)));
         assertThat(
                 jdbc.queryForObject("SELECT COUNT(*) FROM attendances WHERE user_id=?", Integer.class,
                         employee.getId()))
@@ -37,8 +38,8 @@ class M3RetirementTest extends AttendanceTestSupport {
         jdbc.update("UPDATE users SET status='RETIRED',retired_date=NULL WHERE id=?", employee.getId());
         jdbc.update("UPDATE users SET user_pw=NULL WHERE id=?", outsider.getId());
         at(date.plusDays(2), java.time.LocalTime.of(0, 10));
-        batch.run(date);
-        batch.run(date.plusDays(1));
+        inCompany(() -> batch.run(date));
+        inCompany(() -> batch.run(date.plusDays(1)));
         assertThat(
                 jdbc.queryForObject("SELECT COUNT(*) FROM attendances WHERE user_id=?", Integer.class,
                         employee.getId()))
@@ -51,11 +52,11 @@ class M3RetirementTest extends AttendanceTestSupport {
 
     @Test
     void existingRowsAreRejudgedEvenWhenNewRowEligibilityIsLost() {
-        jdbc.update("INSERT INTO attendances(user_id,work_date,clock_in_at,created_at) VALUES(?,?,?,?)",
+        jdbc.update("INSERT INTO attendances(tenant_id,user_id,work_date,clock_in_at,created_at) VALUES(1,?,?,?,?)",
                 employee.getId(), date, date.atTime(9, 0), date.atTime(9, 0));
         jdbc.update("UPDATE users SET status='RETIRED',retired_date=NULL,user_pw=NULL WHERE id=?", employee.getId());
         at(date.plusDays(1), java.time.LocalTime.of(0, 10));
-        batch.run(date);
+        inCompany(() -> batch.run(date));
         assertThat(
                 jdbc.queryForObject("SELECT out_result FROM attendances WHERE user_id=?", String.class,
                         employee.getId()))
@@ -107,7 +108,7 @@ class M3RetirementTest extends AttendanceTestSupport {
                                 .contentType("application/json")
                                 .content("{\"status\":\"ACTIVE\"}")));
         at(workDate.plusDays(1), java.time.LocalTime.of(0, 10));
-        batch.run(workDate);
+        inCompany(() -> batch.run(workDate));
         assertThat(
                 jdbc.queryForObject("SELECT absent FROM attendances WHERE user_id=? AND work_date=?", Boolean.class,
                         employee.getId(), workDate))

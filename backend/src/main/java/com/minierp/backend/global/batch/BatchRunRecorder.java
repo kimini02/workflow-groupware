@@ -23,6 +23,7 @@ public class BatchRunRecorder {
             int skipped,
             String message,
             LocalDateTime started) {
+        com.minierp.backend.global.tenant.TenantContext.requireId();
         long id = db.insert(
                 "INSERT INTO batch_runs(job_name,target_date,status,processed_count,skipped_count,message,started_at,finished_at) VALUES(:job,:date,:status,:processed,:skipped,:message,:started,:finished)",
                 map("job", job, "date", date, "status", status, "processed", processed, "skipped", skipped,

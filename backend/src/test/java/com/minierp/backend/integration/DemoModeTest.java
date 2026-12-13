@@ -25,6 +25,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@org.springframework.test.context.TestPropertySource(properties = "spring.datasource.hikari.data-source-properties.options=")
 class DemoModeTest extends DemoTestSupport {
     @MockitoBean
     JavaMailSender mailSender;
@@ -234,7 +235,7 @@ class DemoModeTest extends DemoTestSupport {
         long opsProject = project(leader, 3);
         long opsDocument = draft("GENERAL", Map.of("content", "운영 품의"));
         submit(opsDocument);
-        jdbc.update("INSERT INTO notifications(user_id,type,title,link,created_at) VALUES(?,'TASK_ASSIGNED','운영 알림','/x',?)",
+        jdbc.update("INSERT INTO notifications(tenant_id,user_id,type,title,link,created_at) VALUES(1,?,'TASK_ASSIGNED','운영 알림','/x',?)",
                 employee.getId(), java.time.LocalDateTime.now(clock));
         Set<Long> spaceUsers = new HashSet<>(jdbc.queryForList("SELECT id FROM users WHERE demo_session_id=?",
                 Long.class, sessionA));
@@ -660,7 +661,7 @@ class DemoModeTest extends DemoTestSupport {
         assertThat(aBefore.values().stream().mapToLong(Long::longValue).sum()).isGreaterThan(30);
         // 공간 A만 만료시킨다. B는 아직 쓰는 중이다.
         jdbc.update("UPDATE demo_sessions SET expires_at=? WHERE id=?", java.time.LocalDateTime.now(clock).minusMinutes(1), sessionA);
-        var first = cleanup.runOnce();
+        var first = inCompany(cleanup::runOnce);
         assertThat(first).isEqualTo(new DemoCleanupService.Result(1, 0));
         Map<String, Long> aAfter = spaceCounts(sessionA);
         for (var entry : aBefore.entrySet()) {
@@ -670,7 +671,7 @@ class DemoModeTest extends DemoTestSupport {
         assertThat(spaceCounts(sessionB)).isEqualTo(bBefore);
         assertThat(opsCounts()).isEqualTo(opsBefore);
         // 두 번 실행해도 같은 결과다.
-        var second = cleanup.runOnce();
+        var second = inCompany(cleanup::runOnce);
         assertThat(second).isEqualTo(new DemoCleanupService.Result(0, 0));
         assertThat(spaceCounts(sessionA).values()).allMatch(value -> value == 0L);
         assertThat(spaceCounts(sessionB)).isEqualTo(bBefore);
@@ -680,7 +681,7 @@ class DemoModeTest extends DemoTestSupport {
         send(HttpMethod.GET, "/api/v1/me", b.path("accessToken").asText(), null).andExpect(status().isOk());
         // 끝내기를 누른 공간도 다음 정리에서 지워진다.
         send(HttpMethod.POST, "/api/v1/demo/end", b.path("accessToken").asText(), null).andExpect(status().isOk());
-        assertThat(cleanup.runOnce()).isEqualTo(new DemoCleanupService.Result(1, 0));
+        assertThat(inCompany(cleanup::runOnce)).isEqualTo(new DemoCleanupService.Result(1, 0));
         assertThat(spaceCounts(sessionB).values()).allMatch(value -> value == 0L);
         assertThat(opsCounts()).isEqualTo(opsBefore);
         assertThat(count("demo_sessions")).isZero();
