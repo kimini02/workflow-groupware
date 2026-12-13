@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
  * 실제 평가 러너의 파이프라인(질문 → 루프 → answers.jsonl → 채점기)을 가짜 모델로 검증한다. 실제 API는 부르지 않는다.
  * 질문 3개(내 연차, 남의 연차 거절, 되묻기)만 정해 둔 응답으로 돌려 채점기가 통과시키는지 본다.
  */
+@org.springframework.test.context.TestPropertySource(properties = "spring.datasource.hikari.data-source-properties.options=")
 class AssistantEvalPipelineTest extends AssistantTestSupport {
     @Autowired
     AssistantService service;

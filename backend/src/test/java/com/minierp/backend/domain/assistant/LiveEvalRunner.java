@@ -50,7 +50,7 @@ final class LiveEvalRunner {
             ObjectNode answer = EvalIo.MAPPER.createObjectNode().put("id", question.id());
             ObjectNode meta = EvalIo.MAPPER.createObjectNode().put("id", question.id()).put("expect", question.expect());
             ArrayNode toolCalls = answer.putArray("toolCalls");
-            try {
+            try (var company = com.minierp.backend.global.tenant.TenantContext.open(1L)) {
                 var outcome = service.chat(actor, new ChatRequest(question.question(), List.of()));
                 var response = outcome.response();
                 answer.put("answerText", response.answer());

@@ -6,6 +6,8 @@ import com.minierp.backend.global.exception.BusinessException;
 import com.minierp.backend.global.exception.ErrorCode;
 import java.time.Clock;
 import java.time.Duration;
+import com.minierp.backend.global.tenant.TenantContext;
+import org.springframework.beans.factory.annotation.Value;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -24,9 +26,9 @@ import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Component;
 
 /**
- * 남용·비용 폭주를 막는 한도 두 가지를 Redis로 센다.
+ * 남용·비용 폭주를 막는 한도를 Redis로 센다.
  * - 동시 처리 N개(서버 전체): 만료 시각을 점수로 둔 정렬 집합. 프로세스가 죽어 반납을 못 해도 시간이 지나면 스스로 빠진다.
- * - 1인 하루 질문 수(한국 시간 기준 날짜): 하루짜리 카운터.
+ * - 한국 날짜별 개인·회사 질문 수를 함께 확인하고 차감한다.
  * Redis를 읽거나 쓸 수 없으면 한도를 확인할 수 없으므로 질문을 받지 않는다(실패 시 닫힘, 503).
  */
 @Slf4j
@@ -42,6 +44,18 @@ public class AssistantLimitStore implements DisposableBean {
         redis.call('ZADD', KEYS[1], ARGV[3], ARGV[4])
         return 1
         """, Long.class);
+    // 한쪽이 거절된 요청은 다른 쪽 예산도 쓰지 않도록 같은 스크립트에서 검사하고 증가시킨다.
+    private static final DefaultRedisScript<Long> DAILY_RESERVE = new DefaultRedisScript<>("""
+        local user = tonumber(redis.call('GET', KEYS[1]) or '0')
+        local company = tonumber(redis.call('GET', KEYS[2]) or '0')
+        if user >= tonumber(ARGV[1]) then return 0 end
+        if company >= tonumber(ARGV[2]) then return -1 end
+        for i = 1, 2 do
+            if redis.call('INCR', KEYS[i]) == 1 then redis.call('EXPIRE', KEYS[i], 172800) end
+        end
+        return 1
+        """, Long.class);
+    private final int tenantDailyLimit;
     private final StringRedisTemplate redis;
     private final AssistantProperties properties;
     private final Clock clock;
@@ -54,7 +68,9 @@ public class AssistantLimitStore implements DisposableBean {
      * (연결 팩토리를 빈으로 올리지 않는다: 다른 기능이 쓰는 기본 Redis 연결을 대체하지 않으려는 것이다.)
      */
     @Autowired
-    public AssistantLimitStore(RedisProperties redisProperties, AssistantProperties properties, Clock clock) {
+    public AssistantLimitStore(RedisProperties redisProperties, AssistantProperties properties, Clock clock,
+            @Value("${workflow.ai.tenant-daily-limit:300}") int tenantDailyLimit) {
+        this.tenantDailyLimit = tenantDailyLimit;
         RedisStandaloneConfiguration standalone = new RedisStandaloneConfiguration(redisProperties.getHost(), redisProperties.getPort());
         standalone.setDatabase(redisProperties.getDatabase());
         if (redisProperties.getPassword() != null) {
@@ -73,7 +89,8 @@ public class AssistantLimitStore implements DisposableBean {
     }
 
     /** 테스트용: 준비된 템플릿(모의 객체 등)을 그대로 쓴다. */
-    public AssistantLimitStore(StringRedisTemplate redis, AssistantProperties properties, Clock clock) {
+    public AssistantLimitStore(StringRedisTemplate redis, AssistantProperties properties, Clock clock, int tenantDailyLimit) {
+        this.tenantDailyLimit = tenantDailyLimit;
         this.redis = redis;
         this.properties = properties;
         this.clock = clock;
@@ -89,6 +106,7 @@ public class AssistantLimitStore implements DisposableBean {
 
     /** 동시 처리 자리를 하나 잡는다. 찼으면 429. 돌려받은 토큰으로 release한다. */
     public String acquireSlot(long userId) {
+        TenantContext.requireId();
         String token = UUID.randomUUID().toString();
         long now = clock.millis();
         long expires = now + properties.getTimeout().toMillis() + Duration.ofSeconds(15).toMillis();
@@ -128,20 +146,18 @@ public class AssistantLimitStore implements DisposableBean {
         }
     }
 
-    /** 오늘 질문 수를 하나 센다. 한도를 넘으면 되돌리고 429. */
     public void countToday(long userId) {
-        String key = DAILY + userId + ":" + LocalDate.now(clock);
+        long tenant = TenantContext.requireId();
+        String prefix = DAILY + "{" + tenant + "}:";
+        String day = ":" + LocalDate.now(clock);
         try {
-            Long count = redis.opsForValue().increment(key);
-            if (count != null && count == 1L) {
-                redis.expire(key, Duration.ofHours(48));
+            Long result = redis.execute(DAILY_RESERVE, List.of(prefix + userId + day, prefix + "all" + day),
+                    Integer.toString(properties.getDailyLimit()), Integer.toString(tenantDailyLimit));
+            if (result == null || (result != 1 && result != 0 && result != -1)) {
+                throw new IllegalStateException("일일 한도 확인 결과가 올바르지 않습니다.");
             }
-            if (count == null) {
-                throw new IllegalStateException("Redis가 일일 질문 수를 돌려주지 않았습니다.");
-            }
-            if (count > properties.getDailyLimit()) {
-                redis.opsForValue().decrement(key);
-                logLimited(userId, "DAILY_LIMIT");
+            if (result != 1) {
+                logLimited(userId, result == 0 ? "DAILY_LIMIT" : "TENANT_DAILY_LIMIT");
                 throw new BusinessException(ErrorCode.ASSISTANT_DAILY_LIMIT);
             }
         } catch (BusinessException e) {

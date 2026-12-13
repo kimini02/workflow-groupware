@@ -33,7 +33,7 @@ import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.junit.jupiter.Container;
 
 /**
- * AI 비서 통합 테스트의 공통 준비: 실제 MariaDB·Redis, 평가 세트의 고정 데이터(2026-09-23 10:30 KST), 가짜 모델.
+ * AI 비서 통합 테스트의 공통 준비: 실제 PostgreSQL·Redis, 평가 세트의 고정 데이터(2026-09-23 10:30 KST), 가짜 모델.
  * 테스트에서 실제 Claude API는 부르지 않는다(실제 게이트웨이 대신 FakeModel이 @Primary로 들어간다).
  */
 @AutoConfigureMockMvc
@@ -74,6 +74,9 @@ public abstract class AssistantTestSupport extends PostgresIntegrationTest {
     @MockitoBean(name = "testClock")
     protected Clock clock;
 
+    @Autowired
+    private org.springframework.transaction.support.TransactionTemplate fixtureTx;
+
     @BeforeEach
     void fixedNowFixtureAndCleanState() {
         when(clock.getZone()).thenReturn(EvalDay.ZONE);
@@ -81,7 +84,10 @@ public abstract class AssistantTestSupport extends PostgresIntegrationTest {
         when(clock.millis()).thenReturn(EvalDay.NOW.toEpochMilli());
         Integer loaded = jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE id=101", Map.of(), Integer.class);
         if (loaded == 0) {
-            new ResourceDatabasePopulator(new ClassPathResource("assistant-eval/fixture.sql")).execute(dataSource);
+            try (var company = com.minierp.backend.global.tenant.TenantContext.open(1L)) {
+                fixtureTx.executeWithoutResult(status ->
+                        new ResourceDatabasePopulator(new ClassPathResource("assistant-eval/fixture.sql")).execute(dataSource));
+            }
         }
         jdbc.update("DELETE FROM assistant_tool_calls", Map.of());
         jdbc.update("DELETE FROM assistant_requests", Map.of());

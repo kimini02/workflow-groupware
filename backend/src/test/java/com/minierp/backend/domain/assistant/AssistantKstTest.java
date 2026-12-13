@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
  * 한국 시간 00:00~09:00(UTC로는 전날)에 "오늘"이 어제가 되지 않는지 확인한다.
  * 이 클래스는 기본 시간대와 -Duser.timezone=UTC 두 가지로 돌려 본다.
  */
+@org.springframework.test.context.TestPropertySource(properties = "spring.datasource.hikari.data-source-properties.options=")
 class AssistantKstTest extends AssistantTestSupport {
     private void at(String isoWithOffset) {
         Instant now = java.time.OffsetDateTime.parse(isoWithOffset).toInstant();
@@ -41,8 +42,8 @@ class AssistantKstTest extends AssistantTestSupport {
         assertThat(firstUserTurn()).contains("오늘: 2026-09-23(수)").contains("이번 주: 2026-09-21 ~ 2026-09-27 (월~일)")
                 .doesNotContain("2026-09-22(화)");
         // 하루 한도 키와 기록 시각도 한국 날짜다.
-        assertThat(redis.opsForValue().get("assistant:daily:" + user + ":2026-09-23")).isEqualTo("1");
-        assertThat(redis.keys("assistant:daily:" + user + ":2026-09-22")).isEmpty();
+        assertThat(redis.opsForValue().get("assistant:daily:{1}:" + user + ":2026-09-23")).isEqualTo("1");
+        assertThat(redis.keys("assistant:daily:{1}:" + user + ":2026-09-22")).isEmpty();
         assertThat(jdbc.queryForObject("SELECT DATE(created_at) FROM assistant_requests", Map.of(), String.class)).isEqualTo("2026-09-23");
     }
 
