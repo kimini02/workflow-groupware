@@ -10,10 +10,13 @@ import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import DemoBar from '@/components/demo/DemoBar';
 import DemoGuide from '@/components/demo/DemoGuide';
+import { getSideContent, hasSideItems, useNavigation } from './useNavigation';
 
 /**
- * 로그인 후 모든 화면(관리소장/팀장/사원)이 공유하는 레이아웃
- * 좌측 사이드바 + 상단바 + 본문(Outlet)
+ * 로그인 후 모든 화면(관리소장/팀장/사원)이 공유하는 레이아웃 (v2)
+ * 머리 + 왼쪽 하위 메뉴 + 본문(Outlet). 현재 경로에 따라 틀이 둘 중 하나로 바뀝니다.
+ *  - 업무 공간: 위 메뉴 + 메뉴별 왼쪽 메뉴 (홈은 왼쪽 메뉴 없이 본문 전체 폭)
+ *  - 관리자 센터: 머리의 톱니 버튼으로 들어가는 별도 틀 (권한 가드는 각 Route 의 RequirePermission)
  */
 export default function AppLayout() {
   const { user } = useAuthStore();
@@ -24,8 +27,10 @@ export default function AppLayout() {
   const [navOpen, setNavOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const { pathname } = useLocation();
+  const nav = useNavigation();
+  const sideContent = getSideContent(nav);
 
-  // 결재 대기 건수·안 읽은 알림 (사이드바 배지, 상단 알림). 1분마다, 창으로 돌아올 때 다시 읽음
+  // 결재 대기 건수·안 읽은 알림 (왼쪽 메뉴 건수, 상단 알림). 1분마다, 창으로 돌아올 때 다시 읽음
   useEffect(() => {
     if (!user || !permissions) return undefined;
     refresh();
@@ -43,26 +48,29 @@ export default function AppLayout() {
     if (user && permissions && !demo) checkAssistant();
   }, [user, permissions, demo, checkAssistant]);
 
+  // 서랍이 열린 채 다른 틀로 넘어가도 닫아 둡니다.
+  useEffect(() => setNavOpen(false), [pathname]);
+
   return (
     <div className="min-h-screen bg-gray-50">
-      <Sidebar open={navOpen} onClose={() => setNavOpen(false)} />
+      <Topbar
+        nav={nav}
+        demoBar={demo ? <DemoBar /> : null}
+        canOpenNav={hasSideItems(sideContent)}
+        onOpenNav={() => setNavOpen(true)}
+        onOpenProfile={() => setProfileOpen(true)}
+      />
 
-      <div className="lg:pl-60">
-        {demo ? (
-          // 시연 띠와 상단바를 함께 붙여, 스크롤해도 남은 시간이 보이게 합니다.
-          <div className="sticky top-0 z-20">
-            <DemoBar />
-            <Topbar onOpenNav={() => setNavOpen(true)} onOpenProfile={() => setProfileOpen(true)} />
+      <div className="flex">
+        <Sidebar nav={nav} content={sideContent} open={navOpen} onClose={() => setNavOpen(false)} />
+        <main className="min-w-0 flex-1">
+          <div className="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+            <PageErrorBoundary resetKey={pathname}>
+              <Suspense fallback={<PageLoader />}>
+                <Outlet />
+              </Suspense>
+            </PageErrorBoundary>
           </div>
-        ) : (
-          <Topbar onOpenNav={() => setNavOpen(true)} onOpenProfile={() => setProfileOpen(true)} />
-        )}
-        <main className="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <PageErrorBoundary resetKey={pathname}>
-            <Suspense fallback={<PageLoader />}>
-              <Outlet />
-            </Suspense>
-          </PageErrorBoundary>
         </main>
       </div>
 
