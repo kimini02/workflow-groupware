@@ -12,6 +12,7 @@ import { installM5 } from './m5';
 import { installCalendar } from './calendar';
 import { installProjectExtra } from './projectExtra';
 import { installAssistant } from './assistant';
+import { installEdoc } from './edoc';
 
 // 목업 시나리오: 기본(default) | design(V2-UI-02 디자인 시안과 같은 회사·사람·날짜)
 export const SCENARIO = import.meta.env.VITE_MOCK_SCENARIO || 'default';
@@ -848,6 +849,7 @@ installM5({ route, db, fail, created, page, userById, deptById, positionById });
 installCalendar({ route, db, fail, created, userById, m2 });
 installProjectExtra({ route, db, fail, created, userById, positionById, callRoute });
 installAssistant({ route, db, fail, userById, deptById, callRoute, m2 });
+installEdoc({ route, fail, created, userById, deptById });
 
 /* ───────── 어댑터 ───────── */
 

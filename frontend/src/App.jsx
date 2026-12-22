@@ -50,11 +50,12 @@ const ProjectBoardPage = lazyPage(() => import('./pages/project/ProjectBoardPage
 // V2-UI-02 디자인 화면 (시안을 옮긴 화면, 데이터는 목업 API)
 const NoticeListPage = lazyPage(() => import('./pages/notice/NoticeListPage'));
 const NoticeViewPage = lazyPage(() => import('./pages/notice/NoticeViewPage'));
-const EdocSentPage = lazyPage(() => import('./pages/design/ToneDocSent'));
-const EdocSignPage = lazyPage(() => import('./pages/design/ToneDocSign'));
-const EdocSendPage = lazyPage(() => import('./pages/design/ToneDocSend'));
-const EdocPreviewPage = lazyPage(() => import('./pages/design/ToneDocPreview'));
-const EdocArchivePage = lazyPage(() => import('./pages/design/ToneDocArchive'));
+const EdocSentPage = lazyPage(() => import('./pages/edoc/EdocSentPage'));
+const EdocSignPage = lazyPage(() => import('./pages/edoc/EdocSignPage'));
+const EdocInboxPage = lazyPage(() => import('./pages/edoc/EdocSignPage').then((m) => ({ default: m.EdocInboxRedirect })));
+const EdocSendPage = lazyPage(() => import('./pages/edoc/EdocSendPage'));
+const EdocPreviewPage = lazyPage(() => import('./pages/edoc/EdocPreviewPage'));
+const EdocArchivePage = lazyPage(() => import('./pages/edoc/EdocArchivePage'));
 const OrgChartPage = lazyPage(() => import('./pages/design/ToneOrg'));
 const OrgListPage = lazyPage(() => import('./pages/design/ToneOrgList'));
 const ChatPage = lazyPage(() => import('./pages/design/ToneChat'));
@@ -125,7 +126,7 @@ function App() {
           <Route path="/notices" element={<NoticeListPage />} />
           <Route path="/notices/:id" element={<NoticeViewPage />} />
           <Route path="/edocs" element={<EdocSentPage />} />
-          <Route path="/edocs/inbox" element={<EdocSignPage />} />
+          <Route path="/edocs/inbox" element={<EdocInboxPage />} />
           <Route path="/edocs/:id/sign" element={<EdocSignPage />} />
           <Route path="/edocs/send" element={<EdocSendPage />} />
           <Route path="/edocs/send/preview" element={<EdocPreviewPage />} />
