@@ -32,7 +32,12 @@ export function installM5({ route, db, fail, created, page, userById, deptById, 
   route('GET', '/notices', (ctx) => {
     const q = (ctx.params.q || '').trim();
     const category = ctx.params.category;
+    const board = ctx.params.board || 'notice';
+    const mine = ctx.params.mine === '1' || ctx.params.mine === 'true';
+    const mineRe = (name) => new RegExp(`${name}$`);
     const rows = notices.posts
+      .filter((p) => (mine ? mineRe(ctx.user.name).test(p.author) : (p.board || 'notice') === board))
+      .filter((p) => board !== 'team' || mine || p.author.startsWith(deptById(ctx.user.departmentId)?.name || '\u0000'))
       .filter((p) => !category || category === '전체' || p.category === category || (category === '필독' && p.pinned))
       .filter((p) => !q || p.title.includes(q) || p.author.includes(q))
       .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt.localeCompare(a.createdAt))
@@ -41,9 +46,12 @@ export function installM5({ route, db, fail, created, page, userById, deptById, 
   });
 
   route('GET', '/notices/:id', (ctx) => {
-    const sorted = [...notices.posts].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    const idx = sorted.findIndex((p) => p.id === Number(ctx.path.id));
-    if (idx < 0) fail(404, 'NOTICE_NOT_FOUND', '글을 찾을 수 없습니다.');
+    const target = notices.posts.find((p) => p.id === Number(ctx.path.id));
+    if (!target) fail(404, 'NOTICE_NOT_FOUND', '글을 찾을 수 없습니다.');
+    const sorted = notices.posts
+      .filter((p) => (p.board || 'notice') === (target.board || 'notice'))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const idx = sorted.indexOf(target);
     const post = sorted[idx];
     const wasUnread = post.unread;
     post.unread = false;
@@ -87,13 +95,14 @@ export function installM5({ route, db, fail, created, page, userById, deptById, 
   });
 
   route('POST', '/notices', (ctx) => {
-    const { category = '일반', title = '', body = '', pinned = false } = ctx.body;
+    const { category = '일반', title = '', body = '', pinned = false, board = 'notice' } = ctx.body;
     if (!String(title).trim()) fail(400, 'INVALID_INPUT_VALUE', '제목을 입력해 주세요.');
     const dept = deptById(ctx.user.departmentId);
     const post = {
       id: notices.seq.post++,
-      category,
-      pinned: Boolean(pinned),
+      board,
+      category: board === 'free' ? '자유' : board === 'team' ? '팀' : category,
+      pinned: board === 'notice' && Boolean(pinned),
       title: String(title).trim(),
       author: `${dept?.name || ''} · ${ctx.user.name}`,
       createdAt: nowIso(),

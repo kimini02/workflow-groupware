@@ -206,3 +206,7 @@
 .pg-Dt .bar2.dn i { background: #1a7f4b; }
 .pg-Dt .pp { display: inline-flex; align-items: center; gap: 8px; }
 .pg-Dt .pp i { width: 26px; height: 26px; border-radius: 50%; background: #e8eef7; color: #1d4f98; font-size: 11px; font-weight: 800; font-style: normal; display: inline-flex; align-items: center; justify-content: center; }
+
+/* 공지·게시판 목록의 글쓰기 버튼 (ToneNotice 화면에 붙음) */
+.pg-ToneNotice .tt .wr { margin-left: 12px; height: 36px; padding: 0 16px; border-radius: 4px; background: #2456a0; color: #fff; font-size: 13.5px; font-weight: 700; display: inline-flex; align-items: center; text-decoration: none; }
+.pg-ToneNotice .tt .sch { margin-left: auto; }

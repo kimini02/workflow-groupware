@@ -185,7 +185,7 @@ export const WORKSPACE_MENUS = [
   {
     key: 'notices',
     label: '공지·게시판',
-    paths: ['/notices'],
+    paths: ['/notices', '/boards'],
     entry: () => '/notices',
     side: {
       title: '공지·게시판',
@@ -195,14 +195,14 @@ export const WORKSPACE_MENUS = [
         {
           title: '게시판',
           items: (ctx) => [
-            { label: '자유 게시판', soon: true, to: soon('자유 게시판') },
-            { label: ctx.teamName || '우리 팀 게시판', soon: true, to: soon('팀 게시판') },
+            { label: '자유 게시판', to: '/boards/free' },
+            { label: ctx.teamName ? `${ctx.teamName} 게시판` : '우리 팀 게시판', to: '/boards/team' },
           ],
         },
         {
           title: '내 글',
           items: [
-            { label: '내가 쓴 글', soon: true, to: soon('내가 쓴 글') },
+            { label: '내가 쓴 글', to: '/notices/mine' },
             { label: '내 댓글', soon: true, to: soon('내 댓글') },
           ],
         },

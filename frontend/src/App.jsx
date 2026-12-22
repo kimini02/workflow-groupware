@@ -55,6 +55,7 @@ const ProjectBoardPage = lazyPage(() => import('./pages/project/ProjectBoardPage
 // V2-UI-02 디자인 화면 (시안을 옮긴 화면, 데이터는 목업 API)
 const NoticeListPage = lazyPage(() => import('./pages/notice/NoticeListPage'));
 const NoticeViewPage = lazyPage(() => import('./pages/notice/NoticeViewPage'));
+const NoticeWritePage = lazyPage(() => import('./pages/notice/NoticeWritePage'));
 const EdocSentPage = lazyPage(() => import('./pages/edoc/EdocSentPage'));
 const EdocSignPage = lazyPage(() => import('./pages/edoc/EdocSignPage'));
 const EdocInboxPage = lazyPage(() => import('./pages/edoc/EdocSignPage').then((m) => ({ default: m.EdocInboxRedirect })));
@@ -127,7 +128,11 @@ function App() {
           />
           {/* V2-UI-02: 공지·게시판 · 전자문서 · 조직도 · 채팅 */}
           <Route path="/notices" element={<NoticeListPage />} />
+          <Route path="/notices/new" element={<NoticeWritePage />} />
+          <Route path="/notices/mine" element={<NoticeListPage board="mine" />} />
           <Route path="/notices/:id" element={<NoticeViewPage />} />
+          <Route path="/boards/free" element={<NoticeListPage board="free" />} />
+          <Route path="/boards/team" element={<NoticeListPage board="team" />} />
           <Route path="/edocs" element={<EdocSentPage />} />
           <Route path="/edocs/inbox" element={<EdocInboxPage />} />
           <Route path="/edocs/:id/sign" element={<EdocSignPage />} />

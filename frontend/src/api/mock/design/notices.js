@@ -88,6 +88,41 @@ export function createNotices() {
       unread: false,
     });
   }
+  // 자유·팀 게시판 글 (board: 'free' | 'team'; 비어 있으면 공지사항)
+  const BOARD_POSTS = [
+    [
+      101,
+      'free',
+      '점심 같이 드실 분 모아요 (판교역 근처 새로 생긴 칼국수집)',
+      '영업1팀 · 정민우',
+      '1206',
+      '11:20',
+      64,
+      3,
+    ],
+    [102, 'free', '사내 풋살 동호회 12월 정기 모임 안내', '플랫폼개발팀 · 한도겸', '1204', '17:40', 92, 6],
+    [103, 'free', '3층 탕비실 커피 머신 원두 바뀌었어요', '총무팀 · 이도윤', '1202', '09:50', 118, 9],
+    [104, 'free', '이사 가면서 책상 서랍장 무료 나눔합니다', '플랫폼개발팀 · 윤서아', '1127', '18:05', 77, 2],
+    [105, 'team', '12월 팀 회식 날짜 투표 (12/18 또는 12/22)', '플랫폼개발팀 · 박준서', '1205', '10:00', 41, 5],
+    [106, 'team', '배포 후 점검 체크리스트 정리했습니다', '플랫폼개발팀 · 최희운', '1203', '16:15', 55, 1],
+    [107, 'team', '이번 주 스프린트 회고 메모 공유', '플랫폼개발팀 · 강태오', '1201', '14:00', 38, 0],
+    [108, 'team', '연말 휴가 사용 계획 미리 적어 주세요', '플랫폼개발팀 · 박준서', '1126', '09:30', 47, 4],
+  ];
+  BOARD_POSTS.forEach(([id, board, title, author, md, hm, views, commentCount]) =>
+    posts.push({
+      id,
+      board,
+      category: board === 'free' ? '자유' : '팀',
+      pinned: false,
+      title,
+      author,
+      createdAt: D(md, hm),
+      views,
+      commentCount,
+      hasAttachment: false,
+      unread: false,
+    }),
+  );
   const details = {
     1: {
       body: [
@@ -132,7 +167,7 @@ export function createNotices() {
       ],
     },
   };
-  return { posts, details, seq: { post: 49, comment: 4 } };
+  return { posts, details, seq: { post: 200, comment: 4 } };
 }
 
 export const BOARD_RECENT = [
