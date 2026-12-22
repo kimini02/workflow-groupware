@@ -1,0 +1,300 @@
+.pg-ToneApprovalWrite {
+  font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  color: #191f28;
+  word-break: keep-all;
+}
+.pg-ToneApprovalWrite a {
+  color: inherit;
+  text-decoration: none;
+}
+.pg-ToneApprovalWrite .main {
+}
+.pg-ToneApprovalWrite .hd4 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.pg-ToneApprovalWrite .hd4 h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+}
+.pg-ToneApprovalWrite .cols4 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 40px;
+  margin-top: 22px;
+  border-top: 1px solid #e5e8eb;
+  padding-top: 4px;
+}
+.pg-ToneApprovalWrite .doc4 h3,
+.pg-ToneApprovalWrite .side4 h3 {
+  margin: 0 0 10px;
+  font-size: 14.5px;
+  font-weight: 800;
+}
+.pg-ToneApprovalWrite .ctx4 {
+  margin-top: 30px;
+}
+.pg-ToneApprovalWrite .side4 {
+  padding-top: 16px;
+}
+.pg-ToneApprovalWrite .st4 {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 0;
+  position: relative;
+}
+.pg-ToneApprovalWrite .st4 i {
+  font-style: normal;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px #c9d0d8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: #8b95a1;
+  font-weight: 700;
+  background: #fff;
+  position: relative;
+  z-index: 1;
+}
+.pg-ToneApprovalWrite .st4:not(:last-of-type):after {
+  content: '';
+  position: absolute;
+  left: 11.5px;
+  top: 34px;
+  bottom: -10px;
+  width: 1px;
+  background: #e5e8eb;
+}
+.pg-ToneApprovalWrite .st4.dn i {
+  background: #e8eef7;
+  box-shadow: none;
+  color: #1d4f98;
+}
+.pg-ToneApprovalWrite .st4 b {
+  font-weight: 700;
+}
+.pg-ToneApprovalWrite .st4 div {
+  font-size: 13.5px;
+  color: #333d4b;
+}
+.pg-ToneApprovalWrite .st4 small {
+  display: block;
+  font-size: 12px;
+  color: #8b95a1;
+  margin-top: 2px;
+}
+.pg-ToneApprovalWrite .st4 em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  color: #1d4f98;
+  box-shadow: inset 0 0 0 1px #2456a0;
+  border-radius: 8px;
+  padding: 0 6px;
+  margin-left: 4px;
+}
+.pg-ToneApprovalWrite .ref4 {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #eef0f3;
+  font-size: 12.5px;
+  color: #8b95a1;
+}
+.pg-ToneApprovalWrite .fp7 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #eef0f3;
+}
+.pg-ToneApprovalWrite .fp7 a {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 17px;
+  box-shadow: inset 0 0 0 1px #d1d6db;
+  display: flex;
+  align-items: center;
+  font-size: 13.5px;
+  color: #4e5968;
+}
+.pg-ToneApprovalWrite .fp7 a.on {
+  box-shadow: inset 0 0 0 1.5px #2456a0;
+  color: #1d4f98;
+  font-weight: 700;
+  background: #f5f8fd;
+}
+.pg-ToneApprovalWrite .fpn {
+  margin-left: auto;
+  font-size: 12.5px;
+  color: #8b95a1;
+}
+.pg-ToneApprovalWrite .f7 {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: start;
+  padding: 14px 0;
+  border-bottom: 1px solid #eef0f3;
+}
+.pg-ToneApprovalWrite .f7 label {
+  font-size: 13.5px;
+  color: #6b7684;
+  padding-top: 10px;
+}
+.pg-ToneApprovalWrite .f7 label em {
+  font-style: normal;
+  font-size: 11.5px;
+  color: #b0b8c1;
+  margin-left: 4px;
+}
+.pg-ToneApprovalWrite .seg7 {
+  display: inline-flex;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #d1d6db;
+  overflow: hidden;
+  width: max-content;
+}
+.pg-ToneApprovalWrite .seg7 span {
+  height: 38px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  font-size: 13.5px;
+  color: #4e5968;
+  border-left: 1px solid #e5e8eb;
+}
+.pg-ToneApprovalWrite .seg7 span:first-child {
+  border-left: 0;
+}
+.pg-ToneApprovalWrite .seg7 span.on {
+  background: #2456a0;
+  color: #fff;
+  font-weight: 700;
+}
+.pg-ToneApprovalWrite .in7 {
+  height: 40px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #d1d6db;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  box-sizing: border-box;
+  background: #fff;
+}
+.pg-ToneApprovalWrite .row7 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pg-ToneApprovalWrite .dt7 {
+  width: 220px;
+  justify-content: space-between;
+}
+.pg-ToneApprovalWrite .dt7 svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: #8b95a1;
+  stroke-width: 1.6;
+}
+.pg-ToneApprovalWrite .dy7 {
+  font-size: 13.5px;
+  color: #4e5968;
+}
+.pg-ToneApprovalWrite .dy7 b {
+  color: #191f28;
+}
+.pg-ToneApprovalWrite .ta7 {
+  height: 72px;
+  align-items: flex-start;
+  padding-top: 10px;
+}
+.pg-ToneApprovalWrite .sel7 {
+  width: 220px;
+  justify-content: space-between;
+}
+.pg-ToneApprovalWrite .sel7 span {
+  color: #8b95a1;
+  font-size: 12px;
+}
+.pg-ToneApprovalWrite .ln7 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid #eef0f3;
+  font-size: 13.5px;
+}
+.pg-ToneApprovalWrite .ln7 span {
+  color: #4e5968;
+}
+.pg-ToneApprovalWrite .ln7 small {
+  font-size: 11.5px;
+  color: #8b95a1;
+  margin-left: 4px;
+}
+.pg-ToneApprovalWrite .ln7 b {
+  font-weight: 700;
+}
+.pg-ToneApprovalWrite .ln7.tot {
+  border-bottom: 0;
+  padding-top: 12px;
+}
+.pg-ToneApprovalWrite .ln7.tot span {
+  color: #191f28;
+  font-weight: 700;
+}
+.pg-ToneApprovalWrite .ln7.tot b {
+  font-size: 17px;
+  color: #1d4f98;
+}
+.pg-ToneApprovalWrite .nt7 {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #8b95a1;
+}
+.pg-ToneApprovalWrite .lv7 {
+  border: 1px solid #e5e8eb;
+  border-radius: 8px;
+  padding: 14px 18px 10px;
+}
+.pg-ToneApprovalWrite .lv7 h3,
+.pg-ToneApprovalWrite .lh7 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 800;
+}
+.pg-ToneApprovalWrite .side4 h3.lh7 {
+  margin: 28px 0 4px;
+}
+.pg-ToneApprovalWrite .bt7 {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 8px;
+  margin-top: 22px;
+}
+.pg-ToneApprovalWrite .bt7 a {
+  height: 44px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #c9d0d8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #333d4b;
+}
+.pg-ToneApprovalWrite .bt7 a.pr {
+  background: #2456a0;
+  color: #fff;
+  box-shadow: none;
+}

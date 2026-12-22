@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
 import { useAssistantStore } from '@/store/assistantStore';
+import { useShellStore } from '@/store/shellStore';
 import { getRoleInfo } from '@/lib/roles';
 import { hasPermission } from '@/lib/permissions';
 import { adminEntryPath, findActiveMenu, getAdminGroups, getWorkspaceMenus, resolveArea } from './navigation';
@@ -18,6 +19,8 @@ export function useNavigation() {
   const permissions = useAuthStore((s) => s.permissions);
   const demo = useAuthStore((s) => s.demo);
   const assistant = useAssistantStore((s) => s.available === true) && !demo;
+  const projects = useShellStore((s) => s.projects);
+  const recent = useAssistantStore((s) => s.recent);
   const { isChief, isTeamLeader } = getRoleInfo(user);
 
   const ctx = useMemo(
@@ -27,8 +30,10 @@ export function useNavigation() {
       isChief,
       isTeamLeader,
       assistant,
+      projects,
+      recentQuestions: recent.map((q) => ({ label: q, to: `/assistant?q=${encodeURIComponent(q)}`, type: 'question' })),
     }),
-    [permissions, isChief, isTeamLeader, assistant],
+    [permissions, isChief, isTeamLeader, assistant, projects, recent],
   );
 
   return useMemo(() => {
@@ -54,4 +59,5 @@ export function getSideContent(nav) {
 }
 
 /** 제목만 있는 하위 메뉴(캘린더·프로젝트)는 서랍을 열 이유가 없습니다. */
-export const hasSideItems = (content) => Boolean(content && (content.groups.length > 0 || content.action));
+export const hasSideItems = (content) =>
+  Boolean(content && (content.groups.length > 0 || content.action || content.kind === 'admin'));

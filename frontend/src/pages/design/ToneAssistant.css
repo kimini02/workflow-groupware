@@ -1,0 +1,272 @@
+.pg-ToneAssistant {
+  font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  color: #191f28;
+  word-break: keep-all;
+}
+.pg-ToneAssistant a {
+  color: inherit;
+  text-decoration: none;
+}
+.pg-ToneAssistant .main {
+}
+.pg-ToneAssistant .src {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  background: #f7f8fa;
+  font-size: 12.5px;
+  color: #4e5968;
+}
+.pg-ToneAssistant .src svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: #6b7684;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  flex: none;
+}
+.pg-ToneAssistant .src a {
+  font-weight: 600;
+  color: #1d4f98;
+}
+.pg-ToneAssistant .src a:first-of-type {
+  margin-left: auto;
+}
+.pg-ToneAssistant .main {
+}
+.pg-ToneAssistant .chat {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pg-ToneAssistant .th,
+.pg-ToneAssistant .box {
+  width: 860px;
+  margin-left: auto;
+  margin-right: auto;
+  box-sizing: border-box;
+}
+.pg-ToneAssistant .th {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+.pg-ToneAssistant .tipb {
+  position: absolute;
+  right: 28px;
+  top: 18px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px #d1d6db;
+  font-size: 12.5px;
+  color: #4e5968;
+}
+.pg-ToneAssistant .tipb svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: #6b7684;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.pg-ToneAssistant .th {
+  flex: 1;
+  overflow: hidden;
+  padding: 22px 64px 0 64px;
+}
+.pg-ToneAssistant .day {
+  text-align: center;
+  font-size: 12px;
+  color: #8b95a1;
+  margin-bottom: 10px;
+}
+.pg-ToneAssistant .q {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 12px;
+}
+.pg-ToneAssistant .q span {
+  max-width: 70%;
+  background: #f2f4f6;
+  border-radius: 14px 14px 4px 14px;
+  padding: 10px 14px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.pg-ToneAssistant .a {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 12px;
+  margin: 0 0 18px;
+}
+.pg-ToneAssistant .am {
+  width: 52px;
+  height: 52px;
+  margin-top: -14px;
+}
+.pg-ToneAssistant .a p {
+  margin: 3px 0 0;
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+.pg-ToneAssistant .a b {
+  font-weight: 700;
+}
+.pg-ToneAssistant .ft {
+  margin-top: 10px;
+  border-top: 1px solid #e5e8eb;
+  max-width: 520px;
+}
+.pg-ToneAssistant .ft div {
+  display: grid;
+  grid-template-columns: 90px 90px 1fr;
+  padding: 9px 2px;
+  border-bottom: 1px solid #eef0f3;
+  font-size: 13.5px;
+}
+.pg-ToneAssistant .ft .me {
+  color: #6b7684;
+}
+.pg-ToneAssistant .a .src {
+  margin-top: 8px;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  font-size: 12px;
+  color: #8b95a1;
+  display: flex;
+  gap: 10px;
+}
+.pg-ToneAssistant .a .src a:first-of-type {
+  margin-left: 0;
+}
+.pg-ToneAssistant .src a {
+  color: #1d4f98;
+  font-weight: 600;
+}
+.pg-ToneAssistant .card {
+  margin-top: 12px;
+  max-width: 460px;
+  border: 1px solid #d1d6db;
+  border-radius: 6px;
+  padding: 16px 18px;
+}
+.pg-ToneAssistant .card h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  display: flex;
+  justify-content: space-between;
+}
+.pg-ToneAssistant .card h4 a {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #6b7684;
+}
+.pg-ToneAssistant .card dl {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 7px 0;
+  margin: 12px 0 0;
+  font-size: 13.5px;
+}
+.pg-ToneAssistant .card dt {
+  color: #8b95a1;
+  font-size: 12.5px;
+}
+.pg-ToneAssistant .card dd {
+  margin: 0;
+}
+.pg-ToneAssistant .card dd em {
+  font-style: normal;
+  color: #8b95a1;
+}
+.pg-ToneAssistant .ok {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #eef0f3;
+  font-size: 13px;
+}
+.pg-ToneAssistant .cb {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background: #2456a0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pg-ToneAssistant .cb svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pg-ToneAssistant .ok a {
+  margin-left: auto;
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 4px;
+  background: #2456a0;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  font-size: 13px;
+}
+.pg-ToneAssistant .box {
+  margin-bottom: 22px;
+  border: 1px solid #c9d0d8;
+  border-radius: 10px;
+  padding: 14px 14px 12px 16px;
+}
+.pg-ToneAssistant .box .ph {
+  font-size: 14px;
+  color: #8b95a1;
+  height: 40px;
+}
+.pg-ToneAssistant .box .bt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pg-ToneAssistant .box small {
+  font-size: 11.5px;
+  color: #8b95a1;
+}
+.pg-ToneAssistant .send {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #2456a0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pg-ToneAssistant .send svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

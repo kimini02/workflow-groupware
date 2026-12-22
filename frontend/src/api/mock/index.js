@@ -5,6 +5,10 @@ import { installM3 } from './m3';
 import { installM4 } from './m4';
 import { installRecovery } from './recovery';
 import { installPositions } from './positions';
+import { installShell } from './shell';
+
+// 목업 시나리오: 기본(default) | design(V2-UI-02 디자인 시안과 같은 회사·사람·날짜)
+export const SCENARIO = import.meta.env.VITE_MOCK_SCENARIO || 'default';
 
 /**
  * 개발용 가짜 서버 (VITE_USE_MOCK=true).
@@ -433,6 +437,7 @@ route('PUT', '/work-schedules/default', (ctx) => {
 
 // 직급
 installPositions({ route, db, need, fail, created });
+installShell({ route, scenario: SCENARIO });
 
 // 사원
 route('GET', '/users', (ctx) => {

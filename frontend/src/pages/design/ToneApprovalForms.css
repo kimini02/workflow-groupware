@@ -1,0 +1,229 @@
+.pg-ToneApprovalForms {
+  font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  color: #191f28;
+  word-break: keep-all;
+  padding: 40px 48px;
+  box-sizing: border-box;
+}
+.pg-ToneApprovalForms h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+}
+.pg-ToneApprovalForms .lead {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: #4e5968;
+}
+.pg-ToneApprovalForms .sh {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+  font-size: 12.5px;
+}
+.pg-ToneApprovalForms .sh span {
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #e5e8eb;
+  color: #4e5968;
+}
+.pg-ToneApprovalForms .sh span b {
+  color: #191f28;
+}
+.pg-ToneApprovalForms .sh span.v {
+  box-shadow: 0 0 0 1.5px #2456a0;
+  color: #1d4f98;
+}
+.pg-ToneApprovalForms .g {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-top: 22px;
+}
+.pg-ToneApprovalForms .cd {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px #e5e8eb;
+  padding: 18px 18px 20px;
+  display: flex;
+  flex-direction: column;
+}
+.pg-ToneApprovalForms .fm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pg-ToneApprovalForms .fm b {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #4e5968;
+  box-shadow: inset 0 0 0 1px #c9d0d8;
+  border-radius: 3px;
+  padding: 3px 7px;
+}
+.pg-ToneApprovalForms .fm code {
+  font-size: 10.5px;
+  color: #b0b8c1;
+}
+.pg-ToneApprovalForms .cd h3 {
+  margin: 12px 0 0;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.pg-ToneApprovalForms .by {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #8b95a1;
+}
+.pg-ToneApprovalForms .kv {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  margin: 14px 0 0;
+  border-top: 1px solid #eef0f3;
+}
+.pg-ToneApprovalForms .kv dt,
+.pg-ToneApprovalForms .kv dd {
+  margin: 0;
+  padding: 10px 0;
+  border-bottom: 1px solid #eef0f3;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.pg-ToneApprovalForms .kv dt {
+  color: #6b7684;
+  font-size: 12.5px;
+}
+.pg-ToneApprovalForms .kv b {
+  font-weight: 800;
+}
+.pg-ToneApprovalForms .hp {
+  margin-top: auto;
+  padding-top: 18px;
+}
+.pg-ToneApprovalForms .hl {
+  font-size: 12px;
+  font-weight: 700;
+  color: #1d4f98;
+  margin-bottom: 8px;
+}
+.pg-ToneApprovalForms .g2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pg-ToneApprovalForms .g2 div {
+  border: 1px solid #e5e8eb;
+  border-radius: 6px;
+  padding: 9px 10px;
+}
+.pg-ToneApprovalForms .g2 small {
+  display: block;
+  font-size: 11px;
+  color: #6b7684;
+}
+.pg-ToneApprovalForms .g2 b {
+  display: block;
+  font-size: 13px;
+  margin-top: 2px;
+}
+.pg-ToneApprovalForms .g2 span {
+  display: block;
+  font-size: 11.5px;
+  color: #4e5968;
+}
+.pg-ToneApprovalForms .cmp {
+  border: 1px solid #e5e8eb;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.pg-ToneApprovalForms .cmp div {
+  display: grid;
+  grid-template-columns: 70px 1fr 1fr;
+  padding: 8px 10px;
+  font-size: 13px;
+  border-top: 1px solid #eef0f3;
+}
+.pg-ToneApprovalForms .cmp div:first-child {
+  border-top: 0;
+}
+.pg-ToneApprovalForms .cmp .h {
+  font-size: 11.5px;
+  color: #8b95a1;
+  background: #f7f8fa;
+}
+.pg-ToneApprovalForms .cmp .ch {
+  background: #f5f8fd;
+}
+.pg-ToneApprovalForms .cmp .r {
+  color: #e03a3e;
+}
+.pg-ToneApprovalForms .cmp span:first-child {
+  color: #6b7684;
+  font-size: 12.5px;
+}
+.pg-ToneApprovalForms .wk .bar {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: #eef0f3;
+  overflow: hidden;
+}
+.pg-ToneApprovalForms .wk .bar i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: #2456a0;
+}
+.pg-ToneApprovalForms .wk .bar em {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #9db6dd;
+}
+.pg-ToneApprovalForms .wk .lg {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: #4e5968;
+}
+.pg-ToneApprovalForms .wk .lg b {
+  color: #191f28;
+}
+.pg-ToneApprovalForms .wk p {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: #333d4b;
+}
+.pg-ToneApprovalForms .att {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px dashed #c9d0d8;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: #8b95a1;
+}
+.pg-ToneApprovalForms .att em {
+  font-style: normal;
+  font-size: 11.5px;
+}
+.pg-ToneApprovalForms .nt {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #8b95a1;
+  line-height: 1.5;
+}
+.pg-ToneApprovalForms .ft {
+  position: absolute;
+  left: 48px;
+  right: 48px;
+  bottom: 34px;
+  font-size: 12.5px;
+  color: #6b7684;
+}

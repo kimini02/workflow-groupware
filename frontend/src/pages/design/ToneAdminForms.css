@@ -1,0 +1,350 @@
+.pg-ToneAdminForms {
+  font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  color: #191f28;
+  word-break: keep-all;
+}
+.pg-ToneAdminForms a {
+  color: inherit;
+  text-decoration: none;
+}
+.pg-ToneAdminForms .main {
+}
+.pg-ToneAdminForms .bc {
+  margin-top: 24px;
+  font-size: 13.5px;
+  color: #4e5968;
+}
+.pg-ToneAdminForms .bc a {
+  color: #4e5968;
+}
+.pg-ToneAdminForms .hh {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+.pg-ToneAdminForms .hh h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+}
+.pg-ToneAdminForms .tg {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1d4f98;
+  box-shadow: inset 0 0 0 1px #2456a0;
+  border-radius: 3px;
+  padding: 2px 7px;
+}
+.pg-ToneAdminForms .hh .sp {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+.pg-ToneAdminForms .hh .sp a {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+.pg-ToneAdminForms .sp .o {
+  box-shadow: inset 0 0 0 1px #c9d0d8;
+  color: #333d4b;
+}
+.pg-ToneAdminForms .sp .p {
+  background: #2456a0;
+  color: #fff;
+}
+.pg-ToneAdminForms .meta {
+  display: flex;
+  gap: 24px;
+  margin-top: 10px;
+  font-size: 14px;
+  color: #4e5968;
+}
+.pg-ToneAdminForms .meta b {
+  color: #191f28;
+  font-weight: 600;
+}
+.pg-ToneAdminForms .cols {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr) 360px;
+  gap: 24px;
+  margin-top: 18px;
+  border-top: 1px solid #e5e8eb;
+  padding-top: 18px;
+}
+.pg-ToneAdminForms .pl h4,
+.pg-ToneAdminForms .rp h4 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 800;
+}
+.pg-ToneAdminForms .ai {
+  display: block;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #f5f8fd;
+  font-size: 13.5px;
+  color: #1d4f98;
+  line-height: 1.5;
+}
+.pg-ToneAdminForms .ai b {
+  display: block;
+  font-weight: 800;
+}
+.pg-ToneAdminForms .pi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  padding: 0 12px;
+  margin-bottom: 6px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px #d1d6db;
+  font-size: 14px;
+  color: #191f28;
+  background: #fff;
+}
+.pg-ToneAdminForms .pi span {
+  font-size: 12.5px;
+  color: #4e5968;
+}
+.pg-ToneAdminForms .pv {
+  background: #f7f8fa;
+  border-radius: 8px;
+  padding: 22px 24px;
+}
+.pg-ToneAdminForms .pv .cap {
+  font-size: 13px;
+  color: #4e5968;
+  margin-bottom: 12px;
+}
+.pg-ToneAdminForms .doc {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  padding: 24px 26px;
+}
+.pg-ToneAdminForms .doc h3 {
+  margin: 0 0 18px;
+  font-size: 19px;
+  font-weight: 800;
+}
+.pg-ToneAdminForms .f {
+  position: relative;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1.5px solid transparent;
+}
+.pg-ToneAdminForms .f label {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.pg-ToneAdminForms .f label em {
+  font-style: normal;
+  color: #1d4f98;
+  margin-left: 3px;
+}
+.pg-ToneAdminForms .f .in {
+  height: 38px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #d1d6db;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  font-size: 14px;
+  color: #8b95a1;
+  box-sizing: border-box;
+}
+.pg-ToneAdminForms .f .in.tall {
+  height: 66px;
+  align-items: flex-start;
+  padding-top: 10px;
+}
+.pg-ToneAdminForms .f .hint {
+  margin-top: 5px;
+  font-size: 13px;
+  color: #4e5968;
+}
+.pg-ToneAdminForms .f.on {
+  border-color: #2456a0;
+  background: #f5f8fd;
+}
+.pg-ToneAdminForms .f .gr {
+  position: absolute;
+  left: -18px;
+  top: 14px;
+  color: #b0b8c1;
+  font-size: 14px;
+  letter-spacing: -2px;
+}
+.pg-ToneAdminForms .f.on .gr {
+  color: #2456a0;
+}
+.pg-ToneAdminForms .f .ty {
+  position: absolute;
+  right: 12px;
+  top: 10px;
+  font-size: 12.5px;
+  color: #4e5968;
+}
+.pg-ToneAdminForms .two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.pg-ToneAdminForms .rp section {
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid #e5e8eb;
+}
+.pg-ToneAdminForms .kv {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  gap: 10px 12px;
+  align-items: center;
+  font-size: 14px;
+}
+.pg-ToneAdminForms .kv .k {
+  color: #4e5968;
+}
+.pg-ToneAdminForms .ip {
+  height: 36px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #d1d6db;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  box-sizing: border-box;
+}
+.pg-ToneAdminForms .ip.sel:after {
+  content: '▾';
+  margin-left: auto;
+  font-size: 10px;
+  color: #4e5968;
+}
+.pg-ToneAdminForms .tgl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pg-ToneAdminForms .tgl i {
+  width: 34px;
+  height: 20px;
+  border-radius: 10px;
+  background: #2456a0;
+  position: relative;
+}
+.pg-ToneAdminForms .tgl i:after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+}
+.pg-ToneAdminForms .st {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid #f2f4f6;
+  font-size: 14px;
+}
+.pg-ToneAdminForms .st .n {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #191f28;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pg-ToneAdminForms .st .n.rf {
+  background: #fff;
+  color: #4e5968;
+  box-shadow: inset 0 0 0 1.5px #b0b8c1;
+  font-size: 11px;
+}
+.pg-ToneAdminForms .st b {
+  font-weight: 700;
+}
+.pg-ToneAdminForms .st small {
+  display: block;
+  font-size: 13px;
+  color: #4e5968;
+  margin-top: 1px;
+}
+.pg-ToneAdminForms .st .x {
+  font-size: 13px;
+  color: #4e5968;
+}
+.pg-ToneAdminForms .add {
+  display: flex;
+  gap: 16px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+.pg-ToneAdminForms .add a {
+  color: #1d4f98;
+  font-weight: 700;
+}
+.pg-ToneAdminForms .cd {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1.5px dashed #b0b8c1;
+  border-radius: 6px;
+  font-size: 14px;
+  color: #333d4b;
+  line-height: 1.5;
+}
+.pg-ToneAdminForms .cd small {
+  display: block;
+  font-size: 12.5px;
+  color: #4e5968;
+  margin-top: 2px;
+}
+.pg-ToneAdminForms .op {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 14px;
+  color: #333d4b;
+}
+.pg-ToneAdminForms .op label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.pg-ToneAdminForms .bx {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background: #2456a0;
+  color: #fff;
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+}
+.pg-ToneAdminForms .bx.off {
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px #b0b8c1;
+}

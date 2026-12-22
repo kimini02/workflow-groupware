@@ -9,6 +9,8 @@ export const useAssistantStore = create((set, get) => ({
   available: null,
   checking: false,
   error: null,
+  // 이번 접속 동안 물어본 질문(왼쪽 '최근 질문'). 서버에는 대화를 저장하지 않습니다.
+  recent: [],
 
   check: async () => {
     if (get().checking || get().available !== null) return;
@@ -23,4 +25,6 @@ export const useAssistantStore = create((set, get) => ({
   },
 
   turnOff: () => set({ available: false }),
+
+  remember: (question) => set((s) => ({ recent: [question, ...s.recent.filter((q) => q !== question)].slice(0, 5) })),
 }));

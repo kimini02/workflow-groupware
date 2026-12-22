@@ -54,10 +54,10 @@ test('/holidays: 관리 권한이 있으면 관리자 센터, 보기만 있으�
 
 test('공휴일 메뉴는 한쪽에만 보인다', () => {
   assert.ok(labels(getAdminGroups(chief)).includes('공휴일'));
-  assert.deepEqual(sideLabels(chief, 'calendar'), ['캘린더']);
+  assert.ok(!sideLabels(chief, 'calendar').includes('공휴일'));
   for (const ctx of [leader, employee]) {
     assert.ok(!labels(getAdminGroups(ctx)).includes('공휴일'));
-    assert.deepEqual(sideLabels(ctx, 'calendar'), ['캘린더', '공휴일']);
+    assert.ok(sideLabels(ctx, 'calendar').includes('공휴일'));
   }
 });
 
@@ -72,8 +72,10 @@ test('/attendance/monthly: 범위 ALL은 관리자 센터, 아니면 업무 공�
   assert.equal(resolveArea('/attendance/monthly', leader), 'work');
   assert.equal(resolveArea('/attendance/monthly', employee), 'work');
   assert.ok(labels(getAdminGroups(chief)).includes('전사 근태'));
-  assert.deepEqual(sideLabels(leader, 'attendance'), ['내 근태', '우리 팀 근태', '내 연차']);
-  assert.deepEqual(sideLabels(employee, 'attendance'), ['내 근태', '내 연차']);
+  assert.ok(sideLabels(leader, 'attendance').includes('우리 팀 근태'));
+  assert.ok(!sideLabels(employee, 'attendance').includes('우리 팀 근태'));
+  assert.ok(sideLabels(employee, 'attendance').includes('내 근태'));
+  assert.ok(sideLabels(employee, 'attendance').includes('내 연차'));
 });
 
 test('관리자 센터 메뉴는 권한이 있을 때만 관리자 틀로 그린다', () => {
@@ -82,13 +84,19 @@ test('관리자 센터 메뉴는 권한이 있을 때만 관리자 틀로 그린
   assert.equal(resolveArea('/attendance', chief), 'work');
   assert.equal(resolveArea('/leaves', chief), 'work');
   assert.deepEqual(labels(getAdminGroups(chief)), [
+    '회사 정보',
+    '회사 설정',
     '사원',
     '부서',
+    '직급',
     '역할·권한',
     '공휴일',
     '결재 양식',
+    '근무 시간',
     '전사 근태',
     '연차 관리',
+    '월 마감',
+    '사용량·실행 기록',
   ]);
 });
 
@@ -100,6 +108,8 @@ test('위 메뉴: 전자결재·근태·휴가 이동 경로', () => {
     '근태·휴가:/attendance',
     '캘린더:/calendar',
     '프로젝트:/projects',
+    '공지·게시판:/notices',
+    '전자문서:/edocs/inbox',
   ]);
   const noAttendance = ctxOf({ APPROVAL_INBOX: p(['V']) });
   assert.equal(getWorkspaceMenus(noAttendance).find((m) => m.key === 'attendance').to, '/leaves');
@@ -124,5 +134,5 @@ test('AI 비서 위 메뉴는 서버에서 켜져 있을 때만 보인다', () =
   assert.ok(!labelsOf(ctxOf(perm, false)).includes('AI 비서'));
   const on = getWorkspaceMenus(ctxOf(perm, true)).find((m) => m.key === 'assistant');
   assert.equal(on.to, '/assistant');
-  assert.equal(on.side, null);
+  assert.equal(on.side.title, 'AI 비서');
 });

@@ -1,0 +1,225 @@
+.pg-ToneOrgList {
+  font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  color: #191f28;
+  word-break: keep-all;
+}
+.pg-ToneOrgList a {
+  color: inherit;
+  text-decoration: none;
+}
+.pg-ToneOrgList .main {
+}
+.pg-ToneOrgList .main {
+}
+.pg-ToneOrgList .vt {
+  margin-left: auto;
+  display: flex;
+  background: #f2f4f6;
+  border-radius: 6px;
+  padding: 3px;
+  align-self: center;
+}
+.pg-ToneOrgList .vt a {
+  height: 30px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  font-size: 13.5px;
+  color: #4e5968;
+  border-radius: 4px;
+}
+.pg-ToneOrgList .vt a.on {
+  background: #fff;
+  color: #191f28;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.pg-ToneOrgList .cr {
+  margin-top: 26px;
+  font-size: 13.5px;
+  color: #4e5968;
+}
+.pg-ToneOrgList .hh {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 6px;
+}
+.pg-ToneOrgList .hh h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+}
+.pg-ToneOrgList .hh span {
+  font-size: 14px;
+  color: #4e5968;
+}
+.pg-ToneOrgList .cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  margin-top: 20px;
+  border-top: 1px solid #e5e8eb;
+}
+.pg-ToneOrgList .lst {
+  padding-right: 28px;
+}
+.pg-ToneOrgList .r {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 240px 100px;
+  column-gap: 14px;
+  align-items: center;
+  min-height: 62px;
+  padding: 0 12px;
+  border-bottom: 1px solid #eef0f3;
+  font-size: 14px;
+}
+.pg-ToneOrgList .r.th {
+  min-height: 42px;
+  font-size: 13px;
+  color: #4e5968;
+  background: #f7f8fa;
+}
+.pg-ToneOrgList .r b {
+  font-weight: 700;
+  font-size: 14.5px;
+}
+.pg-ToneOrgList .r small {
+  font-size: 13px;
+  color: #4e5968;
+  margin-left: 8px;
+}
+.pg-ToneOrgList .r .m {
+  color: #333d4b;
+  font-size: 13.5px;
+}
+.pg-ToneOrgList .r .s {
+  font-size: 13.5px;
+  color: #333d4b;
+}
+.pg-ToneOrgList .r .s.off {
+  color: #6b7684;
+}
+.pg-ToneOrgList .r.on {
+  background: #f5f8fd;
+  box-shadow: inset 3px 0 0 #2456a0;
+}
+.pg-ToneOrgList .pi {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #eef1f5;
+  color: #4e5968;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.pg-ToneOrgList .pi img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pg-ToneOrgList .hd2 {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #1d4f98;
+  box-shadow: inset 0 0 0 1px #2456a0;
+  border-radius: 3px;
+  padding: 1px 5px;
+  margin-left: 8px;
+  vertical-align: 1px;
+}
+.pg-ToneOrgList .dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2456a0;
+  margin-right: 7px;
+  vertical-align: 1px;
+}
+.pg-ToneOrgList .off .dot {
+  background: #c9d0d8;
+}
+.pg-ToneOrgList .pf {
+  border-left: 1px solid #e5e8eb;
+  padding: 26px 34px 0 30px;
+}
+.pg-ToneOrgList .pf .big {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #eef1f5;
+  color: #4e5968;
+  font-size: 26px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pg-ToneOrgList .pf h3 {
+  margin: 14px 0 0;
+  font-size: 21px;
+  font-weight: 800;
+}
+.pg-ToneOrgList .pf h3 span {
+  font-size: 15px;
+  font-weight: 600;
+  color: #4e5968;
+  margin-left: 6px;
+}
+.pg-ToneOrgList .pf .tm {
+  margin-top: 4px;
+  font-size: 14px;
+  color: #4e5968;
+}
+.pg-ToneOrgList .bt {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 18px;
+}
+.pg-ToneOrgList .bt a {
+  height: 42px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+.pg-ToneOrgList .bt .p {
+  background: #2456a0;
+  color: #fff;
+}
+.pg-ToneOrgList .bt .o {
+  box-shadow: inset 0 0 0 1px #c9d0d8;
+  color: #333d4b;
+}
+.pg-ToneOrgList .kv {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #e5e8eb;
+  font-size: 14px;
+}
+.pg-ToneOrgList .kv .k {
+  color: #4e5968;
+}
+.pg-ToneOrgList .kv a {
+  color: #1d4f98;
+  font-weight: 700;
+}
+.pg-ToneOrgList .nt {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid #eef0f3;
+  font-size: 13px;
+  color: #4e5968;
+  line-height: 1.6;
+}

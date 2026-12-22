@@ -1,0 +1,372 @@
+.pg-ToneDocSign {
+  font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  color: #191f28;
+  word-break: keep-all;
+}
+.pg-ToneDocSign a {
+  color: inherit;
+  text-decoration: none;
+}
+.pg-ToneDocSign .main {
+}
+.pg-ToneDocSign .bk9 {
+  display: inline-block;
+  margin-top: 24px;
+  font-size: 12.5px;
+  color: #6b7684;
+}
+.pg-ToneDocSign .hd9 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.pg-ToneDocSign .hd9 h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+}
+.pg-ToneDocSign .st9 {
+  font-size: 13px;
+  color: #1d4f98;
+  font-weight: 700;
+}
+.pg-ToneDocSign .mt9 {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: #6b7684;
+}
+.pg-ToneDocSign .cols9 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 30px;
+  margin-top: 20px;
+}
+.pg-ToneDocSign .vw9 {
+  background: #f2f4f6;
+  border-radius: 6px;
+  padding: 24px 0 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.pg-ToneDocSign mark {
+  background: #e6eefa;
+  color: #1d4f98;
+  padding: 1px 4px;
+  border-radius: 2px;
+  font-weight: 700;
+}
+.pg-ToneDocSign .seal9 {
+  position: absolute;
+  right: 20px;
+  top: 4px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px #e03a3e;
+  color: #e03a3e;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pg-ToneDocSign .pgn9 {
+  margin-top: 12px;
+  font-size: 12px;
+  color: #6b7684;
+}
+.pg-ToneDocSign .sd9 h3 {
+  margin: 22px 0 10px;
+  font-size: 15px;
+  font-weight: 800;
+}
+.pg-ToneDocSign .ck9 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid #e5e8eb;
+  border-radius: 6px;
+}
+.pg-ToneDocSign .ck9 .ok {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #2456a0;
+  color: #fff;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pg-ToneDocSign .ck9 b {
+  font-size: 13.5px;
+}
+.pg-ToneDocSign .ck9 small {
+  display: block;
+  font-size: 12px;
+  color: #8b95a1;
+}
+.pg-ToneDocSign .tb9 {
+  display: flex;
+  background: #f2f4f6;
+  border-radius: 6px;
+  padding: 3px;
+}
+.pg-ToneDocSign .tb9 span {
+  flex: 1;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: #6b7684;
+  border-radius: 4px;
+}
+.pg-ToneDocSign .tb9 span.on {
+  background: #fff;
+  color: #191f28;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.pg-ToneDocSign .pad9 {
+  position: relative;
+  margin-top: 10px;
+  height: 150px;
+  border: 1px solid #c9d0d8;
+  border-radius: 6px;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pg-ToneDocSign .pad9 svg {
+  width: 270px;
+}
+.pg-ToneDocSign .pad9 a {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  font-size: 12px;
+  color: #6b7684;
+}
+.pg-ToneDocSign .pad9:after {
+  content: '';
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 34px;
+  border-bottom: 1px dashed #d1d6db;
+}
+.pg-ToneDocSign .cb9 {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 16px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.pg-ToneDocSign .box9 {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  background: #2456a0;
+  color: #fff;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+}
+.pg-ToneDocSign .sb9 {
+  margin-top: 14px;
+  height: 46px;
+  border-radius: 4px;
+  background: #2456a0;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pg-ToneDocSign .nt9 {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #8b95a1;
+  line-height: 1.6;
+}
+.pg-ToneDocSign .qa9 {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid #eef0f3;
+  font-size: 12.5px;
+  color: #6b7684;
+}
+.pg-ToneDocSign .qa9 a {
+  color: #1d4f98;
+  font-weight: 700;
+}
+.pg-ToneDocSign .vw9 {
+  background: #e9ecef;
+  border-radius: 6px;
+  padding: 0 0 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  overflow: hidden;
+}
+.pg-ToneDocSign .tl9 {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 40px;
+  padding: 0 14px;
+  background: #fff;
+  border-bottom: 1px solid #d1d6db;
+  font-size: 12.5px;
+  color: #4e5968;
+}
+.pg-ToneDocSign .fn9 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: #191f28;
+  margin-right: auto;
+}
+.pg-ToneDocSign .fn9 em {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  color: #fff;
+  background: #2b7bd1;
+  border-radius: 2px;
+  padding: 2px 4px;
+}
+.pg-ToneDocSign .pz9 b {
+  color: #191f28;
+}
+.pg-ToneDocSign .tl9 a {
+  color: #1d4f98;
+  font-weight: 700;
+}
+.pg-ToneDocSign .cv9 {
+  display: flex;
+  justify-content: center;
+  padding: 18px 0 0;
+}
+.pg-ToneDocSign .hw9 {
+  width: 595px;
+  background: #fff;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.18);
+  padding: 40px 46px 34px;
+  box-sizing: border-box;
+  font-family: 'Batang', '바탕', 'AppleMyungjo', 'Noto Serif KR', serif;
+  font-size: 12px;
+  line-height: 1.75;
+  color: #000;
+}
+.pg-ToneDocSign .hw9 h2 {
+  margin: 0 0 18px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 10px;
+}
+.pg-ToneDocSign .in9 {
+  margin: 0 0 12px;
+  text-indent: 1em;
+}
+.pg-ToneDocSign .tb9x {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 12px;
+  font-size: 11.5px;
+}
+.pg-ToneDocSign .tb9x th,
+.pg-ToneDocSign .tb9x td {
+  border: 1px solid #000;
+  padding: 4px 6px;
+  text-align: left;
+  font-weight: 400;
+}
+.pg-ToneDocSign .tb9x th {
+  background: #efefef;
+  text-align: center;
+  white-space: nowrap;
+}
+.pg-ToneDocSign .tb9x.sm td.r,
+.pg-ToneDocSign .tb9x.sm th.r {
+  text-align: right;
+}
+.pg-ToneDocSign .tb9x.sg {
+  width: 70%;
+  margin: 8px 0 0 auto;
+}
+.pg-ToneDocSign .tb9x.sg th {
+  width: 40px;
+}
+.pg-ToneDocSign .tb9x.sg td {
+  position: relative;
+  height: 30px;
+}
+.pg-ToneDocSign .ar9 {
+  margin: 0 0 8px;
+}
+.pg-ToneDocSign .ar9 b {
+  font-weight: 700;
+}
+.pg-ToneDocSign .dt9x {
+  text-align: center;
+  margin: 14px 0 8px;
+  letter-spacing: 2px;
+}
+.pg-ToneDocSign .hw9 mark {
+  background: #e6eefa;
+  color: #123d7a;
+  font-weight: 700;
+  font-family: inherit;
+  padding: 0 3px;
+}
+.pg-ToneDocSign .seal9 {
+  position: absolute;
+  right: 12px;
+  top: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px #e03a3e;
+  color: #e03a3e;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pg-ToneDocSign .sp9 {
+  position: absolute;
+  right: 6px;
+  top: 3px;
+  width: 96px;
+  height: 26px;
+  border: 1.5px dashed #2456a0;
+  border-radius: 3px;
+  background: #f5f8fd;
+  color: #1d4f98;
+  font-family: 'Pretendard Variable', Pretendard, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pg-ToneDocSign .pgn9 {
+  margin: 10px 14px 0;
+  font-size: 12px;
+  color: #4e5968;
+}

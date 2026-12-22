@@ -37,6 +37,8 @@ const MyAttendancePage = lazyPage(() => import('./pages/attendance/MyAttendanceP
 const AttendanceMonthlyPage = lazyPage(() => import('./pages/attendance/AttendanceMonthlyPage'));
 const LeaveAdminPage = lazyPage(() => import('./pages/leave/LeaveAdminPage'));
 
+const ComingSoonPage = lazyPage(() => import('./pages/ComingSoonPage'));
+
 // AI 비서 (v2)
 const AssistantPage = lazyPage(() => import('./pages/AssistantPage'));
 
@@ -62,6 +64,18 @@ function App() {
           <Route path="/home" element={<HomePage />} />
           <Route path="/dashboard" element={<Navigate to="/home" replace />} />
           <Route path="/assistant" element={<AssistantPage />} />
+          {/* 메뉴만 있고 화면은 아직 없는 곳 */}
+          {[
+            '/soon',
+            '/company/info',
+            '/company/settings',
+            '/work-rules/hours',
+            '/attendance/close',
+            '/ai-usage',
+            '/org/positions',
+          ].map((path) => (
+            <Route key={path} path={path} element={<ComingSoonPage />} />
+          ))}
 
           <Route
             path="/approvals"

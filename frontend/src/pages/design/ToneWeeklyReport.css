@@ -1,0 +1,324 @@
+.pg-ToneWeeklyReport {
+  font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  color: #191f28;
+  word-break: keep-all;
+}
+.pg-ToneWeeklyReport a {
+  color: inherit;
+  text-decoration: none;
+}
+.pg-ToneWeeklyReport .main {
+}
+.pg-ToneWeeklyReport .crumb {
+  margin-top: 24px;
+  font-size: 12.5px;
+  color: #6b7684;
+}
+.pg-ToneWeeklyReport .tt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.pg-ToneWeeklyReport .tt h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+}
+.pg-ToneWeeklyReport .tt .key {
+  font-size: 14px;
+  color: #6b7684;
+  font-weight: 600;
+}
+.pg-ToneWeeklyReport .tt .stt {
+  font-size: 12.5px;
+  color: #1d4f98;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.pg-ToneWeeklyReport .tt .stt i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2456a0;
+}
+.pg-ToneWeeklyReport .info {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  margin-top: 14px;
+  padding-bottom: 14px;
+  font-size: 13px;
+  color: #6b7684;
+}
+.pg-ToneWeeklyReport .info b {
+  font-weight: 600;
+  color: #191f28;
+  margin-left: 6px;
+}
+.pg-ToneWeeklyReport .pr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pg-ToneWeeklyReport .pr .bar {
+  width: 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: #eef0f3;
+  overflow: hidden;
+}
+.pg-ToneWeeklyReport .pr .bar i {
+  display: block;
+  height: 100%;
+  width: 55%;
+  background: #2456a0;
+}
+.pg-ToneWeeklyReport .ppl {
+  display: flex;
+}
+.pg-ToneWeeklyReport .ppl span {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #e5e8eb;
+  box-shadow: 0 0 0 2px #fff;
+  margin-left: -5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #4e5968;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pg-ToneWeeklyReport .ppl span:first-child {
+  margin-left: 0;
+}
+.pg-ToneWeeklyReport .ppl span.me {
+  background: #dbe6f6;
+  color: #1d4f98;
+}
+.pg-ToneWeeklyReport .ptab {
+  display: flex;
+  gap: 26px;
+  margin-top: 4px;
+  border-bottom: 1px solid #e5e8eb;
+}
+.pg-ToneWeeklyReport .ptab a {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 14.5px;
+  color: #6b7684;
+  margin-bottom: -1px;
+}
+.pg-ToneWeeklyReport .ptab a.on {
+  color: #191f28;
+  font-weight: 800;
+  box-shadow: inset 0 -2px 0 #191f28;
+}
+.pg-ToneWeeklyReport .ptab a small {
+  font-size: 12px;
+  color: #8b95a1;
+  margin-left: 5px;
+  font-weight: 500;
+}
+.pg-ToneWeeklyReport .rh {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-top: 18px;
+}
+.pg-ToneWeeklyReport .bk7 {
+  font-size: 12.5px;
+  color: #6b7684;
+}
+.pg-ToneWeeklyReport .rh h1 {
+  margin: 6px 0 0;
+  font-size: 21px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pg-ToneWeeklyReport .dr7 {
+  font-size: 12px;
+  font-weight: 600;
+  color: #4e5968;
+  box-shadow: inset 0 0 0 1px #c9d0d8;
+  border-radius: 3px;
+  padding: 3px 7px;
+}
+.pg-ToneWeeklyReport .rm {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #6b7684;
+}
+.pg-ToneWeeklyReport .acts7 {
+  display: flex;
+  gap: 8px;
+}
+.pg-ToneWeeklyReport .cn7 {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #c9d0d8;
+  display: flex;
+  align-items: center;
+  font-size: 13.5px;
+}
+.pg-ToneWeeklyReport .go7 {
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 4px;
+  background: #2456a0;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.pg-ToneWeeklyReport .rb {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 40px;
+  margin-top: 18px;
+}
+.pg-ToneWeeklyReport .sum7 {
+  display: flex;
+  gap: 0;
+  border: 1px solid #e5e8eb;
+  border-radius: 6px;
+}
+.pg-ToneWeeklyReport .sum7 div {
+  flex: 1;
+  padding: 12px 18px;
+  border-left: 1px solid #eef0f3;
+}
+.pg-ToneWeeklyReport .sum7 div:first-child {
+  border-left: 0;
+}
+.pg-ToneWeeklyReport .sum7 small {
+  display: block;
+  font-size: 12px;
+  color: #6b7684;
+}
+.pg-ToneWeeklyReport .sum7 b {
+  display: block;
+  font-size: 20px;
+  font-weight: 800;
+  margin-top: 2px;
+}
+.pg-ToneWeeklyReport .sum7 b.r {
+  color: #e03a3e;
+}
+.pg-ToneWeeklyReport .doc section {
+  margin-top: 22px;
+}
+.pg-ToneWeeklyReport .doc h3 {
+  margin: 0 0 8px;
+  font-size: 14.5px;
+  font-weight: 800;
+}
+.pg-ToneWeeklyReport .ta {
+  padding: 10px 12px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #e5e8eb;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.pg-ToneWeeklyReport .ph7 {
+  color: #8b95a1;
+}
+.pg-ToneWeeklyReport .ls7 {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #eef0f3;
+}
+.pg-ToneWeeklyReport .ls7 li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px;
+  border-bottom: 1px solid #eef0f3;
+  font-size: 14px;
+}
+.pg-ToneWeeklyReport .ls7 li span {
+  flex: 1;
+  min-width: 0;
+}
+.pg-ToneWeeklyReport .ls7 li.on {
+  box-shadow: inset 0 0 0 1.5px #2456a0;
+  border-radius: 4px;
+  border-bottom-color: transparent;
+}
+.pg-ToneWeeklyReport .cur7 {
+  display: inline-block;
+  width: 1.5px;
+  height: 16px;
+  background: #191f28;
+  vertical-align: -3px;
+  margin-left: 1px;
+}
+.pg-ToneWeeklyReport .tk7 {
+  font-size: 12px;
+  font-weight: 700;
+  color: #1d4f98;
+  flex: none;
+}
+.pg-ToneWeeklyReport .opt7 h3 {
+  margin: 0 0 12px;
+  font-size: 14.5px;
+  font-weight: 800;
+}
+.pg-ToneWeeklyReport .opt7 dl {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 10px 0;
+  margin: 0;
+  align-items: center;
+}
+.pg-ToneWeeklyReport .opt7 dt {
+  font-size: 12.5px;
+  color: #6b7684;
+}
+.pg-ToneWeeklyReport .opt7 dd {
+  margin: 0;
+}
+.pg-ToneWeeklyReport .sel7 {
+  height: 34px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #c9d0d8;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  font-size: 13px;
+}
+.pg-ToneWeeklyReport .re7 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid #e5e8eb;
+  font-size: 13px;
+}
+.pg-ToneWeeklyReport .re7 svg {
+  width: 14px;
+  height: 14px;
+  fill: #2456a0;
+}
+.pg-ToneWeeklyReport .re7 a {
+  color: #1d4f98;
+  font-weight: 600;
+}
+.pg-ToneWeeklyReport .nt7 {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #6b7684;
+}
