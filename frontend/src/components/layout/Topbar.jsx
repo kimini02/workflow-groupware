@@ -9,7 +9,6 @@ import { MENU } from '@/lib/permissions';
 import { NOTIFICATION_TYPE_META, formatDateTime } from '@/lib/approval';
 import { confirm } from '@/lib/confirm';
 import { cn } from '@/lib/cn';
-import { Avatar } from '@/components/ui';
 
 /** 바깥 클릭 시 닫히는 드롭다운 상태 */
 function useDropdown() {
@@ -89,7 +88,7 @@ function NotificationMenu() {
       >
         <Bell size={19} strokeWidth={1.6} />
         {unread > 0 && (
-          <span className="absolute right-0 top-0 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-badge px-[3px] text-[9.5px] font-bold tabular-nums text-white">
+          <span className="absolute right-[1.5px] top-[2.5px] flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-badge px-[3px] text-[9.5px] font-bold tabular-nums text-white">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -183,12 +182,14 @@ function UserMenu({ onOpenProfile }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          'flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-gray-100',
+          'ml-2 flex h-[30px] w-[30px] items-center justify-center rounded-full transition-colors',
           open && 'bg-gray-100',
         )}
         aria-label={`${name} 메뉴`}
       >
-        <Avatar name={name} size="sm" />
+        <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#e8eef7] text-[13px] font-extrabold text-brand-strong shadow-[0_0_0_1px_#e5e8eb]">
+          {name?.trim()?.charAt(0) || '?'}
+        </span>
       </button>
 
       {open && (
@@ -264,7 +265,7 @@ export default function Topbar({ nav, demoBar, canOpenNav, onOpenNav, onOpenProf
   const admin = area === 'admin';
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-white">
+    <header className="sticky top-0 z-30 border-b border-line bg-white leading-[normal]">
       {demoBar}
       <div className="flex h-[65px] items-center gap-3 px-4 lg:gap-10 lg:px-[30px]">
         {canOpenNav && (
@@ -299,7 +300,7 @@ export default function Topbar({ nav, demoBar, canOpenNav, onOpenNav, onOpenProf
           </nav>
         )}
 
-        <div className="ml-auto flex items-center gap-1 sm:gap-3">
+        <div className="ml-auto flex items-center gap-[5px]">
           {admin && (
             <Link
               to="/home"

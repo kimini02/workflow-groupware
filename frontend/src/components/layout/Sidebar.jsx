@@ -5,10 +5,16 @@ import { cn } from '@/lib/cn';
 import { isItemActive } from './navigation';
 import { hasSideItems } from './useNavigation';
 
-function Count({ value, demo }) {
+function Count({ value, demo, active }) {
   if (!value) return null;
   return (
-    <span data-demo={demo} className="ml-auto text-[12.5px] font-medium tabular-nums text-ink-4">
+    <span
+      data-demo={demo}
+      className={cn(
+        'ml-auto tabular-nums',
+        active ? 'text-xs font-bold text-brand-strong' : 'text-[12.5px] font-medium text-ink-4',
+      )}
+    >
       {value}
     </span>
   );
@@ -21,7 +27,7 @@ function SideList({ content, nav, onNavigate }) {
   const { pathname, search } = nav;
 
   return (
-    <nav aria-label={admin ? '관리자 센터 메뉴' : `${content.title} 메뉴`}>
+    <nav className="leading-[normal]" aria-label={admin ? '관리자 센터 메뉴' : `${content.title} 메뉴`}>
       {!admin && <h2 className="mb-[22px] ml-2.5 text-[21px] font-extrabold text-ink">{content.title}</h2>}
 
       {!admin && content.action && (
@@ -66,6 +72,7 @@ function SideList({ content, nav, onNavigate }) {
                     >
                       {item.label}
                       <Count
+                        active={active}
                         value={item.badge === 'approvals' ? pendingCount : 0}
                         demo={item.badge === 'approvals' ? 'approvals-badge' : undefined}
                       />

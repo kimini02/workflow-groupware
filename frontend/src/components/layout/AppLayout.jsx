@@ -52,7 +52,7 @@ export default function AppLayout() {
   useEffect(() => setNavOpen(false), [pathname]);
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-white">
       <Topbar
         nav={nav}
         demoBar={demo ? <DemoBar /> : null}
@@ -64,7 +64,7 @@ export default function AppLayout() {
       <div className="flex">
         <Sidebar nav={nav} content={sideContent} open={navOpen} onClose={() => setNavOpen(false)} />
         <main className="min-w-0 flex-1">
-          <div className="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <div className="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-6 lg:pl-[35px] lg:pr-[34px]">
             <PageErrorBoundary resetKey={pathname}>
               <Suspense fallback={<PageLoader />}>
                 <Outlet />
