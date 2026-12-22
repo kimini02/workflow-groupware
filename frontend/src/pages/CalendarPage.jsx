@@ -1,441 +1,422 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
-import { attendanceApi } from '@/api/attendance';
-import { calendarApi } from '@/api/calendar';
+import { useSearchParams } from 'react-router-dom';
+import { calendarApi, scheduleApi } from '@/api/calendar';
 import { useAuthStore } from '@/store/authStore';
-import { MENU } from '@/lib/permissions';
-import {
-  CELL_META,
-  DAY_TYPE_LABELS,
-  FIXABLE_CODES,
-  IN_RESULT_LABELS,
-  OUT_RESULT_LABELS,
-  dayCode,
-  monthLabel,
-  shiftDate,
-  shiftMonth,
-  thisMonth,
-  timeOf,
-  todayLocal,
-} from '@/lib/attendance';
+import { useCalendarFilterStore } from '@/store/calendarFilterStore';
+import { monthLabel, shiftDate, shiftMonth, thisMonth, todayLocal } from '@/lib/attendance';
 import { getErrorMessage } from '@/lib/errors';
-import { cn } from '@/lib/cn';
-import { Button, Card, CardBody, CardHeader, EmptyState, PageHeader, PageLoader } from '@/components/ui';
+import { toast } from '@/lib/toast';
+import { Button, Field, Input, Modal, PageLoader, Segmented } from '@/components/ui';
+import '@/pages/design/ToneCalendar.css';
 
 /*
- * 내 일정 캘린더: 한 달 동안의 내 휴가·특근·근태를 한 달력에 모읍니다.
- * - 근태(휴가·공휴일·출퇴근 판정): GET /attendance/me — 내 근태 화면과 같은 칸 규칙(dayCode)
- * - 승인된 휴가·특근 일정: GET /calendar/events — BR-C001(승인된 일정만)
- * 출퇴근 버튼은 홈·내 근태에 있으므로 여기서는 보여 주기와 신청 바로가기만 합니다.
+ * 캘린더 (시안 ⑦-4): 내 일정·팀 일정·회사 일정·공휴일을 한 달력에 모아 보여 줍니다.
+ * - GET /calendar/schedule 이 있으면 그것을 쓰고, 없는 서버(404)는 기존 GET /calendar/events(내 승인 휴가·특근)로 대신합니다.
+ * - 왼쪽 메뉴의 켜고 끄기는 calendarFilterStore (내 일정 / 팀 일정 / 회사 일정·공휴일)
  */
 
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-// 달력 칸에 이름표로 보여 줄 근태 코드 (정상 출근은 점으로만, 미래·기록 없음·휴일은 표시 안 함)
-const CHIP_CODES = new Set(['LATE', 'EARLY', 'MISSING', 'ABSENT', 'LEAVE', 'HALF_AM', 'HALF_PM', 'HOLIDAY_WORK']);
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+const KIND_FILTER = { me: 'mine', wait: 'mine', team: 'team', company: 'company', holiday: 'company' };
+const KIND_CLASS = { me: 'me', wait: 'wait', team: 'team', company: '', holiday: 'hol' };
 
-const monthDates = (month) => {
-  const [year, mon] = month.split('-').map(Number);
-  const last = new Date(year, mon, 0).getDate();
-  return Array.from({ length: last }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
+const weekdayOf = (date) => new Date(`${date}T00:00:00Z`).getUTCDay();
+const dayNo = (date) => Number(date.slice(8, 10));
+const sundayOf = (date) => shiftDate(date, -weekdayOf(date));
+const eachDay = (from, to) => {
+  const out = [];
+  for (let d = from; d <= to; d = shiftDate(d, 1)) out.push(d);
+  return out;
 };
-const weekdayOf = (date) => new Date(`${date}T00:00:00`).getDay();
-const dayLabel = (date) =>
-  `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일 (${WEEKDAYS[weekdayOf(date)]})`;
-// 서버 일정 제목은 "연차 - {종류}", "특근 - {사유}"라서 뒷부분만 보여 줍니다.
-const titleDetail = (title) => title.split(' - ').slice(1).join(' - ') || title;
+const dotMd = (date) => `${Number(date.slice(5, 7))}.${dayNo(date)}`;
 
-/** 날짜 → 그날의 휴가·특근 일정 (여러 날 휴가는 날마다 넣음) */
-function eventsByDate(events, month) {
-  const byDate = new Map();
-  for (const event of events) {
-    const end = event.end.slice(0, 10);
-    for (let date = event.start.slice(0, 10); date <= end; date = shiftDate(date, 1)) {
-      if (!date.startsWith(month)) continue;
-      if (!byDate.has(date)) byDate.set(date, []);
-      byDate.get(date).push(event);
-    }
-  }
-  return byDate;
-}
-
-function DayCell({ date, day, events, isToday, selected, onSelect }) {
-  const code = day ? dayCode(day) : 'FUTURE';
-  const weekday = weekdayOf(date);
-  const red = weekday === 0 || Boolean(day?.holidayName);
-  const overtimes = events.filter((e) => e.type === 'OVERTIME');
-  return (
-    <button
-      type="button"
-      data-demo={isToday ? 'calendar-today' : undefined}
-      onClick={() => onSelect(date)}
-      aria-pressed={selected}
-      aria-label={dayLabel(date)}
-      className={cn(
-        'flex min-h-[92px] flex-col gap-1 border-b border-r border-gray-100 p-1.5 text-left transition-colors hover:bg-gray-50',
-        selected && 'bg-blue-50/60 hover:bg-blue-50',
-      )}
-    >
-      <span className="flex items-center justify-between">
-        <span
-          className={cn(
-            'flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium',
-            isToday
-              ? 'bg-blue-600 text-white'
-              : red
-                ? 'text-red-500'
-                : weekday === 6
-                  ? 'text-blue-500'
-                  : 'text-gray-700',
-          )}
-        >
-          {Number(date.slice(8, 10))}
-        </span>
-        {code === 'ON_TIME' && <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" title="정상 출근" />}
-      </span>
-      {day?.holidayName && <span className="truncate text-[11px] text-red-500">{day.holidayName}</span>}
-      {CHIP_CODES.has(code) && (
-        <span className={cn('truncate rounded px-1.5 py-0.5 text-[11px] font-medium', CELL_META[code].className)}>
-          {CELL_META[code].label}
-          {day?.fixDocument && ' · 정정'}
-        </span>
-      )}
-      {overtimes.map((e) => (
-        <span
-          key={e.eventId}
-          className="truncate rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-700"
-        >
-          특근 {timeOf(e.start)}~{timeOf(e.end)}
-        </span>
-      ))}
-    </button>
+/** 서버에 /calendar/schedule 이 없을 때: 기존 승인 휴가·특근만으로 같은 모양을 만듭니다. */
+async function fallbackItems(from, to) {
+  const months = new Set([from.slice(0, 7), to.slice(0, 7)]);
+  const lists = await Promise.all(
+    [...months].map((m) => calendarApi.events(Number(m.slice(0, 4)), Number(m.slice(5, 7))).catch(() => [])),
   );
+  return lists.flat().map((e) => ({
+    id: `e${e.eventId}-${e.type}`,
+    kind: 'me',
+    title: e.type === 'OVERTIME' ? e.title.replace(' - ', ' · ') : `내 ${e.title.split(' - ')[1] || '연차'}`,
+    start: e.start.slice(0, 10),
+    end: e.end.slice(0, 10),
+    time: e.type === 'OVERTIME' ? e.start.slice(11, 16) : null,
+  }));
 }
 
-function AttendanceRows({ day }) {
-  if (day.absent) {
-    return (
-      <div className="flex justify-between">
-        <dt className="text-gray-500">근태</dt>
-        <dd className="font-medium text-red-600">결근</dd>
-      </div>
-    );
-  }
-  return (
-    <>
-      <div className="flex justify-between">
-        <dt className="text-gray-500">출근</dt>
-        <dd className="text-gray-800">
-          {timeOf(day.clockInAt) || '—'}
-          {day.inResult && <span className="ml-1.5 text-gray-500">{IN_RESULT_LABELS[day.inResult]}</span>}
-        </dd>
-      </div>
-      <div className="flex justify-between">
-        <dt className="text-gray-500">퇴근</dt>
-        <dd className="text-gray-800">
-          {timeOf(day.clockOutAt) || '—'}
-          {day.outResult && <span className="ml-1.5 text-gray-500">{OUT_RESULT_LABELS[day.outResult]}</span>}
-        </dd>
-      </div>
-    </>
-  );
+/** 그날 칸에 넣을 일정 (여러 날 일정이 앞에 오게 정렬 → 칸마다 줄이 어긋나지 않음) */
+function cellItems(items, date) {
+  const rank = (i) => (i.end > i.start ? 0 : i.time ? 1 : 2);
+  return items
+    .filter((i) => i.start <= date && i.end >= date)
+    .sort((a, b) => rank(a) - rank(b) || (a.time || '').localeCompare(b.time || '') || a.start.localeCompare(b.start));
 }
 
-/** 날짜를 고르면 오른쪽에 그날의 근태·일정과 신청 바로가기 */
-function DayPanel({ date, day, events, today, canDraft }) {
-  const code = day ? dayCode(day, today) : 'FUTURE';
-  const leaves = events.filter((e) => e.type === 'LEAVE');
-  const overtimes = events.filter((e) => e.type === 'OVERTIME');
-  const hasAttendance = Boolean(day && (day.clockInAt || day.absent || FIXABLE_CODES.has(code)));
-  const actions = [];
-  if (canDraft && date >= today && day?.dayType === 'WORKDAY') {
-    actions.push({ to: `/approvals/new?form=LEAVE&date=${date}`, label: '이 날 휴가 신청' });
-  }
-  if (canDraft && date >= today) {
-    actions.push({ to: `/approvals/new?form=OVERTIME&date=${date}`, label: '특근 신청' });
-  }
-  if (canDraft && date < today && FIXABLE_CODES.has(code) && !day?.fixDocument) {
-    actions.push({ to: `/approvals/new?form=ATTENDANCE_FIX&date=${date}`, label: '근태 정정 신청' });
-  }
-
+function Cell({ date, month, today, items, holiday, showAll }) {
+  const dow = weekdayOf(date);
+  const out = !date.startsWith(month);
+  const cls = [
+    dow === 0 ? 'sun' : dow === 6 ? 'sat' : '',
+    out ? 'gh' : '',
+    date === today ? 'today' : '',
+    holiday ? 'hol' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const list = cellItems(items, date);
+  const shown = showAll ? list : list.slice(0, 2);
   return (
-    <Card>
-      <CardHeader
-        title={dayLabel(date)}
-        description={[day && DAY_TYPE_LABELS[day.dayType], day?.holidayName].filter(Boolean).join(' · ') || undefined}
-      />
-      <CardBody className="space-y-4 text-sm">
-        {hasAttendance && (
-          <dl className="space-y-1.5">
-            <AttendanceRows day={day} />
-            {day.fixDocument && (
-              <div className="flex justify-between">
-                <dt className="text-gray-500">정정</dt>
-                <dd>
-                  <Link to={`/approvals/${day.fixDocument.id}`} className="text-blue-600 hover:underline">
-                    {day.fixDocument.docNo}
-                  </Link>
-                </dd>
-              </div>
-            )}
-          </dl>
-        )}
-
-        {leaves.length + overtimes.length > 0 && (
-          <ul className="space-y-1.5">
-            {leaves.map((e) => (
-              <li key={`l${e.eventId}`} className="flex items-center gap-2 text-gray-800">
-                <span className="h-2 w-2 rounded-full bg-blue-500" />
-                휴가 · {titleDetail(e.title)}
-              </li>
-            ))}
-            {overtimes.map((e) => (
-              <li key={`o${e.eventId}`} className="flex items-center gap-2 text-gray-800">
-                <span className="h-2 w-2 rounded-full bg-indigo-500" />
-                특근 {timeOf(e.start)}~{timeOf(e.end)} · {titleDetail(e.title)}
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {!hasAttendance && leaves.length + overtimes.length === 0 && (
-          <p className="text-gray-500">기록된 일정이 없습니다.</p>
-        )}
-
-        {actions.length > 0 && (
-          <div className="flex flex-wrap gap-2 border-t border-gray-100 pt-4">
-            {actions.map((a) => (
-              <Link key={a.to} to={a.to}>
-                <Button size="sm" variant="secondary">
-                  {a.label}
-                </Button>
-              </Link>
-            ))}
-          </div>
-        )}
-      </CardBody>
-    </Card>
-  );
-}
-
-function MonthSummary({ summary, overtimeCount }) {
-  const items = [
-    ['근무일', summary.workDays, '일'],
-    ['출근', summary.present, '일'],
-    ['지각', summary.late, '회'],
-    ['조퇴', summary.early, '회'],
-    ['결근', summary.absent, '일'],
-    ['휴가', summary.leaveDays, '일'],
-    ['특근', overtimeCount, '건'],
-  ];
-  return (
-    <dl className="grid grid-cols-4 gap-x-4 gap-y-2 sm:grid-cols-7">
-      {items.map(([label, value, unit]) => (
-        <div key={label}>
-          <dt className="text-xs text-gray-500">{label}</dt>
-          <dd className="text-sm font-semibold text-gray-900">
-            {value ?? 0}
-            <span className="ml-0.5 text-xs font-normal text-gray-500">{unit}</span>
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-const LEGEND = [
-  ['LEAVE', '휴가'],
-  ['HALF_AM', '반차'],
-  ['LATE', '지각'],
-  ['EARLY', '조퇴'],
-  ['MISSING', '퇴근 누락'],
-  ['ABSENT', '결근'],
-];
-
-function Legend() {
-  return (
-    <div className="flex flex-wrap gap-x-4 gap-y-2 px-5 py-3 text-xs text-gray-500">
-      <span className="flex items-center gap-1.5">
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-        정상 출근
-      </span>
-      {LEGEND.map(([code, label]) => (
-        <span key={code} className="flex items-center gap-1.5">
-          <span className={cn('h-3 w-3 rounded', CELL_META[code].className)} />
-          {label}
-        </span>
-      ))}
-      <span className="flex items-center gap-1.5">
-        <span className="h-3 w-3 rounded bg-indigo-50" />
-        특근
-      </span>
+    <div className={`cell ${cls}`} style={showAll ? { height: 'auto', minHeight: 300 } : undefined}>
+      <span className="n">{dayNo(date)}</span>
+      {shown.map((i) => {
+        const multi = i.end > i.start;
+        const pos = !multi ? '' : date === i.start ? 'l' : date === i.end ? 'r' : 'm';
+        // 여러 날 일정은 첫날에만 글자를 보여 줌 (시안: 이어지는 칸은 글자 없는 막대)
+        const text = pos === 'r' || pos === 'm' ? '' : i.title;
+        return (
+          <span
+            key={`${i.id}-${date}`}
+            className={`ev ${KIND_CLASS[i.kind]} ${pos}`.trim()}
+            title={i.fullTitle || i.title}
+          >
+            {i.time && pos !== 'r' && <small>{i.time}</small>}
+            {text}
+          </span>
+        );
+      })}
+      {!showAll && list.length > 2 && <span className="more">+{list.length - 2}개 더</span>}
     </div>
   );
 }
 
-const loadMonth = async (month, canAttendance) => {
-  const [year, mon] = month.split('-').map(Number);
-  const [attendance, events] = await Promise.allSettled([
-    canAttendance ? attendanceApi.me(month) : Promise.resolve(null),
-    calendarApi.events(year, mon),
-  ]);
-  return {
-    attendance: attendance.status === 'fulfilled' ? attendance.value : null,
-    attendanceError: attendance.status === 'rejected' ? getErrorMessage(attendance.reason) : '',
-    events: events.status === 'fulfilled' ? events.value || [] : [],
-    eventsError: events.status === 'rejected' ? getErrorMessage(events.reason) : '',
+function NewEventModal({ open, onClose, defaultDate, onCreated, canTeam }) {
+  const [form, setForm] = useState({ title: '', date: defaultDate, time: '', place: '', scope: 'ME' });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (open) setForm({ title: '', date: defaultDate, time: '', place: '', scope: 'ME' });
+  }, [open, defaultDate]);
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const submit = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await scheduleApi.create({ ...form, time: form.time || null, place: form.place || null });
+      toast.success('일정을 등록했어요.');
+      onCreated();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
   };
-};
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="일정 등록"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            닫기
+          </Button>
+          <Button loading={busy} disabled={!form.title.trim() || !form.date} onClick={submit}>
+            등록
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4 px-6 py-4">
+        <Field label="일정 이름" htmlFor="cal-title" required>
+          <Input id="cal-title" value={form.title} onChange={(e) => set('title', e.target.value)} maxLength={100} />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="날짜" htmlFor="cal-date" required>
+            <Input id="cal-date" type="date" value={form.date} onChange={(e) => set('date', e.target.value)} />
+          </Field>
+          <Field label="시간" htmlFor="cal-time">
+            <Input id="cal-time" type="time" value={form.time} onChange={(e) => set('time', e.target.value)} />
+          </Field>
+        </div>
+        <Field label="장소" htmlFor="cal-place">
+          <Input id="cal-place" value={form.place} onChange={(e) => set('place', e.target.value)} />
+        </Field>
+        {canTeam && (
+          <Field label="보이는 사람">
+            <Segmented
+              value={form.scope}
+              onChange={(v) => set('scope', v)}
+              options={[
+                { value: 'ME', label: '나만' },
+                { value: 'TEAM', label: '우리 팀' },
+              ]}
+            />
+          </Field>
+        )}
+        {error && (
+          <p role="alert" className="text-[13px] text-red-600">
+            {error}
+          </p>
+        )}
+      </div>
+    </Modal>
+  );
+}
 
 export default function CalendarPage() {
-  const canAttendance = useAuthStore((s) => s.can(MENU.MY_ATTENDANCE));
-  const canDraft = useAuthStore((s) => s.can(MENU.APPROVAL_DRAFT, 'C'));
+  const [params, setParams] = useSearchParams();
+  const filters = useCalendarFilterStore();
+  const setTeamName = useCalendarFilterStore((s) => s.setTeamName);
+  const me = useAuthStore((s) => s.user);
   const today = todayLocal();
+  const [view, setView] = useState('월');
   const [month, setMonth] = useState(thisMonth());
-  const [selected, setSelected] = useState(today);
+  const [anchor, setAnchor] = useState(today); // 주·목록 보기의 기준 날짜
   const [data, setData] = useState(null);
+  const [reload, setReload] = useState(0);
+  const newOpen = params.get('new') === '1';
+
+  // 불러올 구간: 달력 칸 전체 + 오늘부터 60일(오른쪽 '회사 일정')
+  const gridFrom = sundayOf(`${month}-01`);
+  const last = `${month}-${String(new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate()).padStart(2, '0')}`;
+  const gridTo = shiftDate(sundayOf(last), 6);
+  const from = gridFrom < today ? gridFrom : today;
+  const upTo = shiftDate(today, 60);
+  const to = gridTo > upTo ? gridTo : upTo;
 
   useEffect(() => {
     let alive = true;
     setData(null);
-    loadMonth(month, canAttendance).then((result) => alive && setData(result));
+    scheduleApi
+      .list(from, to)
+      .catch(async (err) => {
+        if (err?.response?.status && err.response.status !== 404) throw err;
+        return { teamName: null, items: await fallbackItems(from, to) };
+      })
+      .then((r) => alive && setData({ ...r, error: '' }))
+      .catch((err) => alive && setData({ teamName: null, items: [], error: getErrorMessage(err) }));
     return () => {
       alive = false;
     };
-  }, [month, canAttendance]);
+  }, [from, to, reload]);
 
-  const dates = useMemo(() => monthDates(month), [month]);
-  const dayMap = useMemo(() => new Map((data?.attendance?.days || []).map((d) => [d.date, d])), [data]);
-  const byDate = useMemo(() => eventsByDate(data?.events || [], month), [data, month]);
-  const overtimeCount = (data?.events || []).filter((e) => e.type === 'OVERTIME').length;
-  const selectedDate = selected.startsWith(month) ? selected : dates[0];
+  useEffect(() => {
+    setTeamName(data?.teamName || me?.department?.name || '');
+  }, [data, me, setTeamName]);
 
-  const goMonth = (next) => {
-    setMonth(next);
-    setSelected(next === thisMonth() ? today : `${next}-01`);
-  };
-
-  const header = (
-    <PageHeader
-      title="캘린더"
-      description="내 휴가·특근과 근태를 한 달 단위로 봅니다. 날짜를 누르면 그날의 기록과 신청 바로가기가 나옵니다."
-    />
+  const items = useMemo(() => (data?.items || []).filter((i) => filters[KIND_FILTER[i.kind]]), [data, filters]);
+  const holidays = useMemo(
+    () => new Set((data?.items || []).filter((i) => i.kind === 'holiday').map((i) => i.start)),
+    [data],
   );
 
-  if (!data) {
-    return (
-      <>
-        {header}
-        <PageLoader />
-      </>
-    );
-  }
-  if (data.attendanceError && data.eventsError) {
-    return (
-      <>
-        {header}
-        <EmptyState icon={CalendarDays} title="캘린더를 불러오지 못했습니다" description={data.attendanceError} />
-      </>
-    );
-  }
+  const goMonth = (n) => {
+    const next = shiftMonth(month, n);
+    setMonth(next);
+    setAnchor(`${next}-01`);
+  };
+  const goWeek = (n) => {
+    const next = shiftDate(anchor, 7 * n);
+    setAnchor(next);
+    setMonth(next.slice(0, 7));
+  };
+  const goToday = () => {
+    setMonth(thisMonth());
+    setAnchor(today);
+  };
+  const step = (n) => (view === '월' ? goMonth(n) : goWeek(n));
 
-  const notice = !canAttendance
-    ? '근태 메뉴 권한이 없어 휴가·특근 일정만 보입니다.'
-    : data.attendanceError
-      ? `근태 기록을 불러오지 못했습니다: ${data.attendanceError}`
-      : data.eventsError
-        ? `휴가·특근 일정을 불러오지 못했습니다: ${data.eventsError}`
-        : '';
+  const gridDays = eachDay(gridFrom, gridTo);
+  const weekDays = eachDay(sundayOf(anchor), shiftDate(sundayOf(anchor), 6));
+
+  // 오른쪽 '이번 주' (월요일 시작 7일)
+  const monday = shiftDate(today, -((weekdayOf(today) + 6) % 7));
+  const thisWeek = eachDay(monday, shiftDate(monday, 6));
+  const weekRows = thisWeek
+    .map((date) => {
+      const rows = items.filter(
+        (i) =>
+          i.kind !== 'company' &&
+          (i.start === date || (i.start < monday && date === monday && i.end >= monday)) &&
+          i.end >= date,
+      );
+      return { date, rows };
+    })
+    .filter((d) => d.rows.length || d.date === today);
+  const upcoming = items
+    .filter(
+      (i) =>
+        (i.kind === 'company' || (i.kind === 'holiday' && i.start.slice(0, 7) === today.slice(0, 7))) &&
+        !i.unlisted &&
+        i.start >= today,
+    )
+    .sort((a, b) => a.start.localeCompare(b.start) || (a.time || '').localeCompare(b.time || ''))
+    .slice(0, 4);
+
+  const periodText = (i) => {
+    if (i.end > i.start) return ` · ${dayNo(i.start)}일~${dayNo(i.end)}일`;
+    return '';
+  };
+  const detailOf = (i) =>
+    [i.place, i.repeat].filter(Boolean).join(' · ') ||
+    (i.status ? `${i.status}${i.approver ? ` · ${i.approver}` : ''}` : '');
+
+  const listDays = view === '목록' ? eachDay(`${month}-01`, last) : [];
 
   return (
-    <>
-      {header}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <Card>
-          <div className="flex flex-col gap-4 border-b border-gray-100 px-5 py-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={ChevronLeft}
-                  aria-label="이전 달"
-                  onClick={() => goMonth(shiftMonth(month, -1))}
-                />
-                <h2 className="min-w-[110px] text-center text-base font-semibold text-gray-900">{monthLabel(month)}</h2>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={ChevronRight}
-                  aria-label="다음 달"
-                  onClick={() => goMonth(shiftMonth(month, 1))}
-                />
-              </div>
-              {month !== thisMonth() && (
-                <Button variant="secondary" size="sm" onClick={() => goMonth(thisMonth())}>
-                  이번 달
-                </Button>
-              )}
-            </div>
-            {data.attendance?.summary && (
-              <MonthSummary summary={data.attendance.summary} overtimeCount={overtimeCount} />
-            )}
-            {notice && <p className="text-xs text-amber-700">{notice}</p>}
+    <div className="pg-ToneCalendar pg-root">
+      <main className="main">
+        <div className="tt">
+          <h1>{monthLabel(month)}</h1>
+          <div className="arw">
+            <span onClick={() => step(-1)} role="button" tabIndex={0} style={{ cursor: 'pointer' }}>
+              <svg className="i" viewBox="0 0 24 24" aria-label="이전" style={{ width: '16px', height: '16px' }}>
+                <path d="M15 6l-6 6 6 6" />
+              </svg>
+            </span>
+            <span onClick={() => step(1)} role="button" tabIndex={0} style={{ cursor: 'pointer' }}>
+              <svg className="i" viewBox="0 0 24 24" aria-label="다음" style={{ width: '16px', height: '16px' }}>
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            </span>
           </div>
-          <div className="grid grid-cols-7 border-l border-gray-100 text-center text-xs font-medium text-gray-500">
-            {WEEKDAYS.map((w, i) => (
-              <div
-                key={w}
-                className={cn(
-                  'border-b border-r border-gray-100 py-2',
-                  i === 0 && 'text-red-500',
-                  i === 6 && 'text-blue-500',
-                )}
+          <span className="btn-s" role="button" tabIndex={0} onClick={goToday} style={{ cursor: 'pointer' }}>
+            오늘
+          </span>
+          <div className="tg">
+            {['월', '주', '목록'].map((v) => (
+              <span
+                key={v}
+                className={v === view ? 'on' : undefined}
+                onClick={() => setView(v)}
+                role="button"
+                tabIndex={0}
+                style={{ cursor: 'pointer' }}
               >
-                {w}
-              </div>
+                {v}
+              </span>
             ))}
           </div>
-          <div className="grid grid-cols-7 border-l border-gray-100">
-            {Array.from({ length: weekdayOf(dates[0]) }, (_, i) => (
-              <div key={`pad${i}`} className="min-h-[92px] border-b border-r border-gray-100 bg-gray-50/50" />
-            ))}
-            {dates.map((date) => (
-              <DayCell
-                key={date}
-                date={date}
-                day={dayMap.get(date)}
-                events={byDate.get(date) || []}
-                isToday={date === today}
-                selected={date === selectedDate}
-                onSelect={setSelected}
-              />
-            ))}
-          </div>
-          <Legend />
-        </Card>
-
-        <div className="space-y-4">
-          <DayPanel
-            date={selectedDate}
-            day={dayMap.get(selectedDate)}
-            events={byDate.get(selectedDate) || []}
-            today={today}
-            canDraft={canDraft}
-          />
-          <p className="px-1 text-xs text-gray-500">
-            출퇴근은{' '}
-            <Link to="/attendance" className="text-blue-600 hover:underline">
-              내 근태
-            </Link>
-            , 휴가 잔여·내역은{' '}
-            <Link to="/leaves" className="text-blue-600 hover:underline">
-              내 연차
-            </Link>
-            에서 볼 수 있습니다.
-          </p>
         </div>
-      </div>
-    </>
+        <div className="body">
+          <section>
+            {!data && <PageLoader />}
+            {data?.error && <p className="none">{data.error}</p>}
+            {data && view !== '목록' && (
+              <div className="cal">
+                {WD.map((w, i) => (
+                  <span
+                    key={w}
+                    className="w"
+                    style={i === 0 ? { color: '#e03a3e' } : i === 6 ? { color: '#2f6fd0' } : undefined}
+                  >
+                    {w}
+                  </span>
+                ))}
+                {(view === '월' ? gridDays : weekDays).map((date) => (
+                  <Cell
+                    key={date}
+                    date={date}
+                    month={view === '월' ? month : anchor.slice(0, 7)}
+                    today={today}
+                    items={items}
+                    holiday={holidays.has(date)}
+                    showAll={view === '주'}
+                  />
+                ))}
+              </div>
+            )}
+            {data && view === '목록' && (
+              <div>
+                {listDays.map((date) => {
+                  const rows = cellItems(items, date);
+                  if (!rows.length) return null;
+                  return (
+                    <div key={date} className={`day${date === today ? ' now' : ''}`}>
+                      <div className="d">
+                        {WD[weekdayOf(date)]}
+                        <b>{dayNo(date)}</b>
+                      </div>
+                      <div>
+                        {rows.map((i) => (
+                          <div key={`${i.id}-${date}`} className="it">
+                            {i.time ? `${i.time} ` : ''}
+                            {i.fullTitle || i.title}
+                            {periodText(i)}
+                            {detailOf(i) && <small>{detailOf(i)}</small>}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+                {!listDays.some((d) => cellItems(items, d).length) && <p className="none">이 달에는 일정이 없어요.</p>}
+              </div>
+            )}
+          </section>
+          <div className="vl" />
+          <aside className="rc">
+            <h4>
+              이번 주
+              <span>
+                {dotMd(monday)} – {dotMd(thisWeek[6])}
+              </span>
+            </h4>
+            <div style={{ marginTop: '6px' }}>
+              {weekRows.map(({ date, rows }) => (
+                <div key={date} className={`day${date === today ? ' now' : ''}`}>
+                  <div className="d">
+                    {WD[weekdayOf(date)]}
+                    <b>{dayNo(date)}</b>
+                  </div>
+                  {rows.length ? (
+                    <div>
+                      {rows.map((i) => (
+                        <div key={i.id} className="it">
+                          {i.time ? `${i.time} ` : ''}
+                          {i.fullTitle || i.title}
+                          {periodText(i)}
+                          {detailOf(i) && <small>{detailOf(i)}</small>}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="none">오늘 일정 없음</div>
+                  )}
+                </div>
+              ))}
+            </div>
+            <div className="hr" />
+            <h4>회사 일정</h4>
+            <div style={{ marginTop: '6px' }}>
+              {upcoming.map((i) => (
+                <div key={i.id} className="co">
+                  {i.fullTitle || i.title}
+                  {i.time ? ` ${i.time}` : ''}
+                  {i.place ? ` · ${i.place}` : ''}
+                  <span>
+                    {dotMd(i.start)} ({WD[weekdayOf(i.start)]})
+                  </span>
+                </div>
+              ))}
+              {data && !upcoming.length && <p className="none">예정된 회사 일정이 없어요.</p>}
+            </div>
+          </aside>
+        </div>
+      </main>
+      <NewEventModal
+        open={newOpen}
+        onClose={() => {
+          setParams({}, { replace: true });
+        }}
+        defaultDate={today}
+        canTeam
+        onCreated={() => {
+          setParams({}, { replace: true });
+          setReload((n) => n + 1);
+        }}
+      />
+    </div>
   );
 }

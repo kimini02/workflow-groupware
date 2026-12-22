@@ -112,7 +112,7 @@ function SideList({ content, nav, onNavigate }) {
                             </svg>
                           )}
                         </i>
-                        {item.label}
+                        {item.filter === 'team' && filters.teamName ? filters.teamName : item.label}
                         <Count active={false} value={item.badge ? counts[item.badge] : 0} />
                       </button>
                     </li>

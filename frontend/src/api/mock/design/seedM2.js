@@ -55,12 +55,12 @@ export function seedDesignApprovals({ db, state, run, fail, person }) {
       ['approve', haeun, at('1121', '10:00')],
     ],
   );
-  // 윤서아: 12/9 오전 반차 (승인) — 홈 '이번 주 우리 팀'에 나오는 반차. 시안 홈은 이 사람을 '최서윤'으로 적었지만 조직도에 맞춰 윤서아로 둡니다.
+  // 윤서아: 11/27 오전 반차 (승인, 지난 일정)
   run(
     id['윤서아'],
     'LEAVE',
-    '반차 · 12/09 오전',
-    { leaveType: 'HALF_AM', startDate: '2026-12-09', endDate: '2026-12-09', reason: '병원 진료' },
+    '반차 · 11/27 오전',
+    { leaveType: 'HALF_AM', startDate: '2026-11-27', endDate: '2026-11-27', reason: '병원 진료' },
     at('1125', '09:10'),
     [
       ['approve', junseo, at('1126', '10:40')],
