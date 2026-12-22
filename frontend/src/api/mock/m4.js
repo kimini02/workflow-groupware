@@ -101,7 +101,6 @@ export function installM4({
     [...new Set([p.leaderId, ...p.memberIds])]
       .map(userById)
       .filter(Boolean)
-      .sort((a, b) => a.name.localeCompare(b.name, 'ko'))
       .map(brief);
   function cardView(t, p, user) {
     const assignees = t.assigneeIds

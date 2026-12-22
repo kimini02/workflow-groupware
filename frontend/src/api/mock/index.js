@@ -10,6 +10,7 @@ import { installPositions } from './positions';
 import { installShell } from './shell';
 import { installM5 } from './m5';
 import { installCalendar } from './calendar';
+import { installProjectExtra } from './projectExtra';
 
 // 목업 시나리오: 기본(default) | design(V2-UI-02 디자인 시안과 같은 회사·사람·날짜)
 export const SCENARIO = import.meta.env.VITE_MOCK_SCENARIO || 'default';
@@ -803,7 +804,7 @@ installM3({
 });
 
 /** 다른 라우트를 같은 사용자로 불러 결과만 받음 (홈처럼 여러 위젯을 모으는 응답용). 권한이 없으면 null */
-function callRoute(method, path, ctx, params = {}) {
+function callRoute(method, path, ctx, params = {}, body = {}) {
   for (const r of routes) {
     if (r.method !== method) continue;
     const m = r.regex.exec(path);
@@ -811,7 +812,7 @@ function callRoute(method, path, ctx, params = {}) {
     try {
       const result = r.handler({
         ...ctx,
-        body: {},
+        body,
         params,
         path: Object.fromEntries(r.keys.map((k, i) => [k, m[i + 1]])),
       });
@@ -844,6 +845,7 @@ installM4({
 // V2-UI-02: 백엔드에 아직 없는 기능(공지·게시판 …)
 installM5({ route, db, fail, created, page, userById, deptById, positionById });
 installCalendar({ route, db, fail, created, userById, m2 });
+installProjectExtra({ route, db, fail, created, userById, callRoute });
 
 /* ───────── 어댑터 ───────── */
 

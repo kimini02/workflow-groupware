@@ -58,12 +58,11 @@ const EdocArchivePage = lazyPage(() => import('./pages/design/ToneDocArchive'));
 const OrgChartPage = lazyPage(() => import('./pages/design/ToneOrg'));
 const OrgListPage = lazyPage(() => import('./pages/design/ToneOrgList'));
 const ChatPage = lazyPage(() => import('./pages/design/ToneChat'));
-const ProjectListViewPage = lazyPage(() => import('./pages/design/ToneProjectList'));
-const ProjectRoadmapPage = lazyPage(() => import('./pages/design/ToneProjectRoadmap'));
-const ProjectMeetingsPage = lazyPage(() => import('./pages/design/ToneProjectMeeting'));
-const ProjectFilesPage = lazyPage(() => import('./pages/design/ToneProjectFiles'));
-const MeetingDraftPage = lazyPage(() => import('./pages/design/ToneMeetingDraft'));
-const MeetingUploadPage = lazyPage(() => import('./pages/design/ToneMeetingUpload'));
+const ProjectListViewPage = lazyPage(() => import('./pages/project/ProjectListPage'));
+const ProjectRoadmapPage = lazyPage(() => import('./pages/project/ProjectRoadmapPage'));
+const ProjectMeetingsPage = lazyPage(() => import('./pages/project/ProjectMeetingsPage'));
+const ProjectFilesPage = lazyPage(() => import('./pages/project/ProjectFilesPage'));
+const MeetingDraftPage = lazyPage(() => import('./pages/project/MeetingDraftPage'));
 const WeeklyReportPage = lazyPage(() => import('./pages/design/ToneWeeklyReport'));
 const ApprovalFormEditPage = lazyPage(() => import('./pages/design/ToneAdminForms'));
 
@@ -162,7 +161,7 @@ function App() {
             path="/projects/:id/meetings/upload"
             element={
               <RequirePermission menu={MENU.PROJECT}>
-                <MeetingUploadPage />
+                <ProjectMeetingsPage upload />
               </RequirePermission>
             }
           />

@@ -230,3 +230,34 @@
 .pg-ToneCalendar .tg [role='button']:focus-visible {
   outline: 2px solid #2456a0;
 }
+
+/* 프로젝트 화면 공통: 검색 칸(실제 input), 선택 칸 */
+.pg-ToneProject .sch input,
+.pg-ToneProjectList .sch input,
+.pg-ToneProjectRoadmap .sch input,
+.pg-ToneProjectMeeting .sch input,
+.pg-ToneProjectFiles .sr8 input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 12.5px;
+  color: #191f28;
+}
+.pg-ToneProject .seg span,
+.pg-ToneProjectList .seg span,
+.pg-ToneProjectRoadmap .seg span {
+  cursor: pointer;
+}
+.pg-ToneProject .cd:focus-visible {
+  outline: 2px solid #2456a0;
+}
+
+/* 회의록 '정한 것' 번호 (Tailwind 기본 스타일이 ol 번호를 지우므로 다시 켭니다) */
+ol.dc { list-style: decimal; }
+
+/* 회의록 올리기 팝업: 어두운 막이 머리글·왼쪽 메뉴까지 덮습니다 */
+.pg-ToneMeetingUpload.pg-root .dim { position: fixed; z-index: 60; }
+.pg-ToneMeetingUpload.pg-root .modal { position: fixed; z-index: 61; }

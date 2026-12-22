@@ -4,11 +4,11 @@ export const TASK_STATUSES = ['TODO', 'DOING', 'DONE'];
 
 export const TASK_STATUS_META = {
   TODO: {
-    label: '대기',
+    label: '할 일',
     dot: 'bg-gray-400',
     column: 'bg-gray-50',
     chip: 'bg-gray-100 text-gray-700',
-    empty: '대기 중인 업무가 없습니다.',
+    empty: '할 일이 없습니다.',
   },
   DOING: {
     label: '진행 중',
