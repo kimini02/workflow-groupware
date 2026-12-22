@@ -270,3 +270,16 @@ ol.dc { list-style: decimal; }
 .pg-ToneWeeklyReport textarea.ta7::placeholder { color: #8b95a1; }
 .pg-ToneWeeklyReport button.go7 { border: 0; cursor: pointer; font-family: inherit; }
 .pg-ToneWeeklyReport button.go7:disabled { opacity: 0.6; cursor: default; }
+
+/* 공지사항 검색칸(⑦-5): 시안의 안내 글자 자리에 실제 입력칸 */
+.pg-ToneNotice .sch input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 13px; color: #191f28; padding: 0; }
+.pg-ToneNotice .sch input::placeholder { color: #8b95a1; }
+.pg-ToneNotice .sch:focus-within { box-shadow: inset 0 0 0 1.5px #2456a0; }
+
+/* 글 보기(⑦-5b): 댓글 입력칸 */
+.pg-ToneNoticeView .inp input { flex: 1; width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 13px; color: #191f28; padding: 0; }
+.pg-ToneNoticeView .inp input::placeholder { color: #8b95a1; }
+.pg-ToneNoticeView .inp div:focus-within { box-shadow: inset 0 0 0 1.5px #2456a0; }
+.pg-ToneNoticeView .inp a { cursor: pointer; }
+.pg-ToneNoticeView .nav2 a:not([href]) { color: #8b95a1; }
+.pg-ToneNoticeView .art ol { list-style: decimal; }

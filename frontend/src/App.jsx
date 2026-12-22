@@ -48,8 +48,8 @@ const ProjectsPage = lazyPage(() => import('./pages/project/ProjectsPage'));
 const ProjectBoardPage = lazyPage(() => import('./pages/project/ProjectBoardPage'));
 
 // V2-UI-02 디자인 화면 (시안을 옮긴 화면, 데이터는 목업 API)
-const NoticeListPage = lazyPage(() => import('./pages/design/ToneNotice'));
-const NoticeViewPage = lazyPage(() => import('./pages/design/ToneNoticeView'));
+const NoticeListPage = lazyPage(() => import('./pages/notice/NoticeListPage'));
+const NoticeViewPage = lazyPage(() => import('./pages/notice/NoticeViewPage'));
 const EdocSentPage = lazyPage(() => import('./pages/design/ToneDocSent'));
 const EdocSignPage = lazyPage(() => import('./pages/design/ToneDocSign'));
 const EdocSendPage = lazyPage(() => import('./pages/design/ToneDocSend'));

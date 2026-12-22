@@ -31,9 +31,10 @@ export function useNavigation() {
       isTeamLeader,
       assistant,
       projects,
+      teamName: user?.department?.name || user?.departmentName || null,
       recentQuestions: recent.map((q) => ({ label: q, to: `/assistant?q=${encodeURIComponent(q)}`, type: 'question' })),
     }),
-    [permissions, isChief, isTeamLeader, assistant, projects, recent],
+    [permissions, isChief, isTeamLeader, assistant, projects, recent, user?.department?.name, user?.departmentName],
   );
 
   return useMemo(() => {

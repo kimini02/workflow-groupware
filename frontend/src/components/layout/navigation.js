@@ -189,9 +189,9 @@ export const WORKSPACE_MENUS = [
         { title: '공지', items: [{ label: '공지사항', to: '/notices', badge: 'notices' }] },
         {
           title: '게시판',
-          items: [
+          items: (ctx) => [
             { label: '자유 게시판', soon: true, to: soon('자유 게시판') },
-            { label: '우리 팀 게시판', soon: true, to: soon('팀 게시판') },
+            { label: ctx.teamName || '우리 팀 게시판', soon: true, to: soon('팀 게시판') },
           ],
         },
         {

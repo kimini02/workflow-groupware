@@ -45,14 +45,20 @@ export function installM5({ route, db, fail, created, page, userById, deptById, 
     const idx = sorted.findIndex((p) => p.id === Number(ctx.path.id));
     if (idx < 0) fail(404, 'NOTICE_NOT_FOUND', '글을 찾을 수 없습니다.');
     const post = sorted[idx];
+    const wasUnread = post.unread;
+    post.unread = false;
     const detail = notices.details[post.id] || { body: ['본문이 없는 글입니다.'], attachments: [], comments: [] };
     const brief = (p) => (p ? { id: p.id, title: p.title, createdAt: p.createdAt } : null);
     return {
       ...rowOf(post),
+      unread: wasUnread,
       ...detail,
+      attachments: [...detail.attachments],
+      comments: detail.comments.map((c) => ({ ...c })),
       commentCount: detail.comments.length,
-      prev: brief(sorted[idx - 1]),
-      next: brief(sorted[idx + 1]),
+      // 이전 글 = 한 칸 오래된 글, 다음 글 = 한 칸 새 글
+      prev: brief(sorted[idx + 1]),
+      next: brief(sorted[idx - 1]),
     };
   });
 
@@ -63,13 +69,17 @@ export function installM5({ route, db, fail, created, page, userById, deptById, 
     if (!content) fail(400, 'INVALID_INPUT_VALUE', '댓글 내용을 입력해 주세요.');
     const detail = (notices.details[id] ||= { body: ['본문이 없는 글입니다.'], attachments: [], comments: [] });
     const dept = deptById(ctx.user.departmentId);
+    const parentId = ctx.body.parentId ? Number(ctx.body.parentId) : null;
+    if (parentId && !detail.comments.some((c) => c.id === parentId && !c.parentId))
+      fail(400, 'INVALID_INPUT_VALUE', '답글을 달 댓글을 찾을 수 없습니다.');
     const comment = {
       id: notices.seq.comment++,
       author: ctx.user.name,
       dept: dept?.name || '',
       createdAt: nowIso(),
       content,
-      byAuthor: false,
+      byAuthor: post.author.endsWith(ctx.user.name),
+      parentId,
     };
     detail.comments.push(comment);
     post.commentCount = detail.comments.length;
@@ -90,6 +100,7 @@ export function installM5({ route, db, fail, created, page, userById, deptById, 
       views: 0,
       commentCount: 0,
       hasAttachment: false,
+      unread: false,
     };
     notices.posts.push(post);
     notices.details[post.id] = { body: String(body).split('\n'), attachments: [], comments: [] };

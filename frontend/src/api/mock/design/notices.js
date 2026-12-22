@@ -2,8 +2,8 @@
 const D = (md, hm = '09:00') => `2026-${md.slice(0, 2)}-${md.slice(2)}T${hm}:00`;
 
 const BASE = [
-  [1, '필독', true, '2026년 연말정산 서류 제출 안내 (12/18까지)', '인사팀 · 김하은', '1205', '14:20', 241, 3, true],
-  [2, '필독', true, '사내 보안 점검에 따른 PC 보안 업데이트 설치 요청', 'IT지원팀', '1203', '10:00', 198, 0, true],
+  [1, '인사', true, '2026년 연말정산 서류 제출 안내 (12/18까지)', '인사팀 · 김하은', '1205', '14:20', 241, 0, true],
+  [2, 'IT', true, '사내 보안 점검에 따른 PC 보안 업데이트 설치 요청', 'IT지원팀', '1203', '10:00', 198, 0, true],
   [3, '인사', false, '12월 24일 오후 반일 근무 안내', '인사팀 · 김하은', '1201', '09:30', 312, 0, false],
   [
     4,
@@ -69,6 +69,8 @@ export function createNotices() {
     views,
     commentCount,
     hasAttachment,
+    // 시안에서 굵게 보이는 안 읽은 글
+    unread: [1, 4, 6].includes(id),
   }));
   // 시안에는 '48건 중 1–10'이라 나머지 38건은 지난 글로 채웁니다.
   for (let i = 11; i <= 48; i += 1) {
@@ -83,6 +85,7 @@ export function createNotices() {
       views: 60 + ((i * 37) % 200),
       commentCount: i % 4 === 0 ? 1 : 0,
       hasAttachment: false,
+      unread: false,
     });
   }
   const details = {
@@ -116,6 +119,7 @@ export function createNotices() {
           createdAt: D('1205', '15:40'),
           content: '네, 이전 근무지 원천징수영수증도 함께 보내 주세요.',
           byAuthor: true,
+          parentId: 1,
         },
         {
           id: 3,
