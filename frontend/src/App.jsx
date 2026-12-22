@@ -56,9 +56,9 @@ const EdocInboxPage = lazyPage(() => import('./pages/edoc/EdocSignPage').then((m
 const EdocSendPage = lazyPage(() => import('./pages/edoc/EdocSendPage'));
 const EdocPreviewPage = lazyPage(() => import('./pages/edoc/EdocPreviewPage'));
 const EdocArchivePage = lazyPage(() => import('./pages/edoc/EdocArchivePage'));
-const OrgChartPage = lazyPage(() => import('./pages/design/ToneOrg'));
-const OrgListPage = lazyPage(() => import('./pages/design/ToneOrgList'));
-const ChatPage = lazyPage(() => import('./pages/design/ToneChat'));
+const OrgChartPage = lazyPage(() => import('./pages/org/OrgChartPage'));
+const OrgListPage = lazyPage(() => import('./pages/org/OrgListPage'));
+const ChatPage = lazyPage(() => import('./pages/chat/ChatPage'));
 const ProjectListViewPage = lazyPage(() => import('./pages/project/ProjectListPage'));
 const ProjectRoadmapPage = lazyPage(() => import('./pages/project/ProjectRoadmapPage'));
 const ProjectMeetingsPage = lazyPage(() => import('./pages/project/ProjectMeetingsPage'));

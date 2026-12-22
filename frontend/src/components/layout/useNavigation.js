@@ -4,6 +4,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useAssistantStore } from '@/store/assistantStore';
 import { useShellStore } from '@/store/shellStore';
 import { getRoleInfo } from '@/lib/roles';
+import OrgTreeSide from './OrgTreeSide';
 import { hasPermission } from '@/lib/permissions';
 import { adminEntryPath, findActiveMenu, getAdminGroups, getWorkspaceMenus, resolveArea } from './navigation';
 
@@ -55,10 +56,12 @@ export function useNavigation() {
 /** 왼쪽 메뉴에 보여 줄 내용 (없으면 null). 업무 공간은 위 메뉴별 하위 메뉴, 관리자 센터는 메뉴 묶음 */
 export function getSideContent(nav) {
   if (nav.area === 'admin') return { kind: 'admin', groups: nav.adminGroups };
+  // 조직도 목록(⑦-12b)은 왼쪽에 부서 트리를 둡니다. 조직도 그림(⑦-12)은 왼쪽 칸이 없습니다.
+  if (nav.pathname === '/org-chart/list') return { kind: 'work', title: '조직도', groups: [], component: OrgTreeSide };
   const side = nav.activeMenu?.side;
   return side ? { kind: 'work', ...side } : null;
 }
 
 /** 제목만 있는 하위 메뉴(캘린더·프로젝트)는 서랍을 열 이유가 없습니다. */
 export const hasSideItems = (content) =>
-  Boolean(content && (content.groups.length > 0 || content.action || content.kind === 'admin'));
+  Boolean(content && (content.component || content.groups.length > 0 || content.action || content.kind === 'admin'));

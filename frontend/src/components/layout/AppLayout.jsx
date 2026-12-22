@@ -63,7 +63,7 @@ export default function AppLayout() {
 
   // 홈은 자기 머리(파란 띠)를 직접 그리고, 채팅·AI 비서는 본문이 가장자리까지 차는 화면입니다.
   const isHome = pathname === '/home';
-  const fullBleed = pathname === '/chat' || pathname.startsWith('/chat/') || pathname === '/assistant';
+  const fullBleed = pathname === '/chat' || pathname.startsWith('/chat/') || pathname === '/assistant' || pathname === '/org-chart';
 
   const page = (
     <PageErrorBoundary resetKey={pathname}>

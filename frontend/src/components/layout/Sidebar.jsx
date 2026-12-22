@@ -49,6 +49,11 @@ function SideList({ content, nav, onNavigate }) {
   const admin = content.kind === 'admin';
   const { pathname, search } = nav;
 
+  if (content.component) {
+    const Custom = content.component;
+    return <Custom onNavigate={onNavigate} />;
+  }
+
   return (
     <nav
       className="flex min-h-full flex-col leading-[normal]"

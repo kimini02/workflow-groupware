@@ -293,3 +293,22 @@ ol.dc { list-style: decimal; }
 .pg-ToneDocArchive input.sr { border: 0; outline: 0; font: inherit; color: #191f28; background: #fff; box-sizing: border-box; }
 .pg-ToneDocArchive input.sr:focus { box-shadow: inset 0 0 0 1.5px #2456a0; }
 .pg-ToneDocSign .sb9[style*="pointer-events"] { cursor: default; }
+
+/* 조직도(⑦-12): 검색칸을 입력칸으로, 확대 버튼 */
+.pg-ToneOrg input.sq { border: 0; outline: 0; font: inherit; font-size: 13px; padding: 0 12px; background: #fff; color: #191f28; box-sizing: border-box; }
+.pg-ToneOrg input.sq:focus { box-shadow: inset 0 0 0 1.5px #2456a0; }
+.pg-ToneOrg .zm { user-select: none; }
+.pg-ToneOrg.pg-root { margin-top: 0; min-height: calc(100vh - 66px); }
+.pg-ToneOrg.pg-root .top { top: 26px; }
+.pg-ToneOrg.pg-root .cvs { top: 80px; }
+.pg-ToneOrgList .pi img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+
+/* 채팅(⑦-13): 본문이 가장자리까지 차는 화면. 시안의 66px(머리) 위치는 이미 셸 머리가 차지합니다. */
+.pg-ToneChatNew.pg-root { margin-top: 0; height: calc(100vh - 66px); overflow: hidden; }
+.pg-ToneChatNew.pg-root .rm, .pg-ToneChatNew.pg-root .cv { top: 0; }
+.pg-ToneChatNew.pg-root .dim { position: fixed; z-index: 60; }
+.pg-ToneChatNew.pg-root .md { position: fixed; z-index: 61; top: 110px; }
+.pg-ToneChatNew input.rs, .pg-ToneChatNew input.ms2 { border: 0; outline: 0; font: inherit; background: #fff; color: #191f28; width: calc(100% - 40px); }
+.pg-ToneChatNew input.ms2 { width: calc(100% - 48px); }
+.pg-ToneChatNew input.rs:focus, .pg-ToneChatNew input.ms2:focus { box-shadow: inset 0 0 0 1.5px #2456a0; }
+.pg-ToneChatNew .rn input:disabled { background: #f7f8fa; }
