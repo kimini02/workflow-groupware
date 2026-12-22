@@ -53,7 +53,7 @@ const panelClass =
   'absolute right-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-overlay';
 
 /** 앱 안 알림 (명세 13번 6장) */
-export function NotificationMenu({ light = false }) {
+export function NotificationMenu({ light = false, home = false }) {
   const navigate = useNavigate();
   const canInbox = useAuthStore((s) => s.can(MENU.APPROVAL_INBOX));
   const unread = useApprovalStore((s) => s.unread);
@@ -96,23 +96,32 @@ export function NotificationMenu({ light = false }) {
 
   return (
     <div className="relative" ref={ref}>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className={cn(
-          'relative flex h-9 w-9 items-center justify-center rounded transition-colors',
-          light ? 'text-white hover:bg-white/10' : 'text-ink-3 hover:bg-gray-100 hover:text-ink',
-          open && (light ? 'bg-white/10' : 'bg-gray-100 text-ink'),
-        )}
-        aria-label="알림"
-      >
-        <Bell size={19} strokeWidth={1.6} />
-        {unread > 0 && (
-          <span className="absolute right-[1.5px] top-[2.5px] flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-badge px-[3px] text-[9.5px] font-bold tabular-nums text-white">
-            {unread > 9 ? '9+' : unread}
-          </span>
-        )}
-      </button>
+      {home ? (
+        <button type="button" onClick={() => setOpen((v) => !v)} className="ib" aria-label="알림">
+          <svg viewBox="0 0 24 24">
+            <path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20.5a2 2 0 004 0" />
+          </svg>
+          {unread > 0 && <em>{unread > 99 ? '99+' : unread}</em>}
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className={cn(
+            'relative flex h-9 w-9 items-center justify-center rounded transition-colors',
+            light ? 'text-white hover:bg-white/10' : 'text-ink-3 hover:bg-gray-100 hover:text-ink',
+            open && (light ? 'bg-white/10' : 'bg-gray-100 text-ink'),
+          )}
+          aria-label="알림"
+        >
+          <Bell size={19} strokeWidth={1.6} />
+          {unread > 0 && (
+            <span className="absolute right-[1.5px] top-[2.5px] flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-badge px-[3px] text-[9.5px] font-bold tabular-nums text-white">
+              {unread > 9 ? '9+' : unread}
+            </span>
+          )}
+        </button>
+      )}
 
       {open && (
         <div className={cn(panelClass, 'w-80')}>
@@ -183,7 +192,7 @@ export function NotificationMenu({ light = false }) {
   );
 }
 
-export function UserMenu({ onOpenProfile, light = false }) {
+export function UserMenu({ onOpenProfile, light = false, home = false }) {
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
   const { roleLabel } = getRoleInfo(user);
@@ -198,17 +207,23 @@ export function UserMenu({ onOpenProfile, light = false }) {
 
   return (
     <div className="relative" ref={ref}>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className={cn(
-          'ml-2 flex h-[30px] w-[30px] items-center justify-center rounded-full transition-colors',
-          open && 'bg-gray-100',
-        )}
-        aria-label={`${name} 메뉴`}
-      >
-        <Avatar user={user} name={name} light={light} />
-      </button>
+      {home ? (
+        <button type="button" onClick={() => setOpen((v) => !v)} className="av" aria-label={`${name} 메뉴`}>
+          {user?.avatarUrl ? <img src={user.avatarUrl} alt="" /> : name?.trim()?.charAt(0) || '?'}
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className={cn(
+            'ml-2 flex h-[30px] w-[30px] items-center justify-center rounded-full transition-colors',
+            open && 'bg-gray-100',
+          )}
+          aria-label={`${name} 메뉴`}
+        >
+          <Avatar user={user} name={name} light={light} />
+        </button>
+      )}
 
       {open && (
         <div className={cn(panelClass, 'w-60')}>

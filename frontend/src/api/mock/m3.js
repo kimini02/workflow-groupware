@@ -44,6 +44,8 @@ const CODE_LABELS = {
   FUTURE: '',
 };
 
+import { seedDesignAttendance } from './design/seedM3';
+
 export function installM3({
   route,
   db,
@@ -289,7 +291,7 @@ export function installM3({
         const outBase = toMin(dayType === 'HALF_PM' ? halfBoundary(sched) : sched.end);
         const inMin = h >= 80 && h < 88 ? inBase + sched.grace + 2 + (h % 7) * 4 : inBase - 20 + (h % 25);
         const isToday = date === today;
-        if (isToday && ([1, 8, 12].includes(user.id) || nowMin < inMin)) continue; // 데모 계정은 오늘 출근 전
+        if (isToday && ((db.notClockedIn || [1, 8, 12]).includes(user.id) || nowMin < inMin)) continue; // 데모 계정은 오늘 출근 전
         const at = (m) => `${date}T${pad(Math.floor(m / 60))}:${pad(m % 60)}:${pad(h % 60)}`;
         const rec = newRecord(user, date, { clockInAt: at(inMin) });
         if (!isToday && !(h >= 92 && h < 96)) {
@@ -382,6 +384,9 @@ export function installM3({
       onClosed() {},
     },
   );
+
+  // 디자인 시나리오: 정정 양식이 들어온 뒤에 시안의 근태 기록·정정 문서를 만듭니다.
+  if (db.design) seedDesignAttendance({ db, m2state, newRecord, getRec, judge });
 
   /* ───────── 권한·범위 도우미 ───────── */
 

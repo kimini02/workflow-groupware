@@ -1,0 +1,41 @@
+/* V2-UI-02 디자인 화면 공통: 화면 루트는 본문 위 여백(AppLayout 의 py-6)만큼 올려 시안의 66px 위치에 맞춥니다. */
+.pg-root {
+  position: relative;
+  margin-top: -24px;
+}
+/* 홈은 자기 머리를 그리는 전체 화면 */
+.pg-home {
+  position: relative;
+  min-height: 1000px;
+  overflow: hidden;
+  background: #f2f4f7;
+}
+.pg-home .pg-ToneHomeFinal,
+.pg-ToneHomeFinal.pg-home {
+  margin-top: 0;
+}
+
+/* 시안 HTML 에서 쓰이지 않아 변환 때 빠진 홈 달력 규칙 */
+.pg-ToneHomeFinal .cg .sun {
+  color: #e03a3e;
+}
+.pg-ToneHomeFinal .cg .sat {
+  color: #1b64da;
+}
+.pg-ToneHomeFinal .cg .gh {
+  color: #c3c9d0;
+}
+.pg-ToneHomeFinal .cg .today b {
+  background: #3182f6;
+  color: #fff;
+  font-weight: 800;
+}
+/* 시안은 푸터 위치가 고정(940px)이지만 실제 화면은 내용 뒤에 이어 붙입니다 */
+.pg-ToneHomeFinal.pg-home .ft {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  margin: 10px 44px 0;
+  padding-bottom: 28px;
+}

@@ -15,6 +15,8 @@ const GAP = 1024;
 const STATUSES = ['TODO', 'DOING', 'DONE'];
 const PRIORITIES = ['HIGH', 'MEDIUM', 'LOW'];
 
+import { seedDesignProjects } from './design/seedM4';
+
 export function installM4({
   route,
   db,
@@ -641,6 +643,11 @@ export function installM4({
       });
       return t;
     };
+
+    if (db.design) {
+      seedDesignProjects({ db, project, task, st });
+      return;
+    }
 
     const gw = project(
       'GW',

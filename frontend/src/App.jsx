@@ -47,6 +47,26 @@ const HomePage = lazyPage(() => import('./pages/HomePage'));
 const ProjectsPage = lazyPage(() => import('./pages/project/ProjectsPage'));
 const ProjectBoardPage = lazyPage(() => import('./pages/project/ProjectBoardPage'));
 
+// V2-UI-02 디자인 화면 (시안을 옮긴 화면, 데이터는 목업 API)
+const NoticeListPage = lazyPage(() => import('./pages/design/ToneNotice'));
+const NoticeViewPage = lazyPage(() => import('./pages/design/ToneNoticeView'));
+const EdocSentPage = lazyPage(() => import('./pages/design/ToneDocSent'));
+const EdocSignPage = lazyPage(() => import('./pages/design/ToneDocSign'));
+const EdocSendPage = lazyPage(() => import('./pages/design/ToneDocSend'));
+const EdocPreviewPage = lazyPage(() => import('./pages/design/ToneDocPreview'));
+const EdocArchivePage = lazyPage(() => import('./pages/design/ToneDocArchive'));
+const OrgChartPage = lazyPage(() => import('./pages/design/ToneOrg'));
+const OrgListPage = lazyPage(() => import('./pages/design/ToneOrgList'));
+const ChatPage = lazyPage(() => import('./pages/design/ToneChat'));
+const ProjectListViewPage = lazyPage(() => import('./pages/design/ToneProjectList'));
+const ProjectRoadmapPage = lazyPage(() => import('./pages/design/ToneProjectRoadmap'));
+const ProjectMeetingsPage = lazyPage(() => import('./pages/design/ToneProjectMeeting'));
+const ProjectFilesPage = lazyPage(() => import('./pages/design/ToneProjectFiles'));
+const MeetingDraftPage = lazyPage(() => import('./pages/design/ToneMeetingDraft'));
+const MeetingUploadPage = lazyPage(() => import('./pages/design/ToneMeetingUpload'));
+const WeeklyReportPage = lazyPage(() => import('./pages/design/ToneWeeklyReport'));
+const ApprovalFormEditPage = lazyPage(() => import('./pages/design/ToneAdminForms'));
+
 function App() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
@@ -99,6 +119,82 @@ function App() {
             element={
               <RequirePermission menu={MENU.APPROVAL_FORM}>
                 <ApprovalFormsPage />
+              </RequirePermission>
+            }
+          />
+          {/* V2-UI-02: 공지·게시판 · 전자문서 · 조직도 · 채팅 */}
+          <Route path="/notices" element={<NoticeListPage />} />
+          <Route path="/notices/:id" element={<NoticeViewPage />} />
+          <Route path="/edocs" element={<EdocSentPage />} />
+          <Route path="/edocs/inbox" element={<EdocSignPage />} />
+          <Route path="/edocs/:id/sign" element={<EdocSignPage />} />
+          <Route path="/edocs/send" element={<EdocSendPage />} />
+          <Route path="/edocs/send/preview" element={<EdocPreviewPage />} />
+          <Route path="/edocs/archive" element={<EdocArchivePage />} />
+          <Route path="/org-chart" element={<OrgChartPage />} />
+          <Route path="/org-chart/list" element={<OrgListPage />} />
+          <Route path="/chat" element={<ChatPage />} />
+          <Route
+            path="/projects/:id/list"
+            element={
+              <RequirePermission menu={MENU.PROJECT}>
+                <ProjectListViewPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/projects/:id/roadmap"
+            element={
+              <RequirePermission menu={MENU.PROJECT}>
+                <ProjectRoadmapPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/projects/:id/meetings"
+            element={
+              <RequirePermission menu={MENU.PROJECT}>
+                <ProjectMeetingsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/projects/:id/meetings/upload"
+            element={
+              <RequirePermission menu={MENU.PROJECT}>
+                <MeetingUploadPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/projects/:id/meetings/:mid/draft"
+            element={
+              <RequirePermission menu={MENU.PROJECT}>
+                <MeetingDraftPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/projects/:id/files"
+            element={
+              <RequirePermission menu={MENU.PROJECT}>
+                <ProjectFilesPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/projects/:id/reports/new"
+            element={
+              <RequirePermission menu={MENU.PROJECT}>
+                <WeeklyReportPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/approval-forms/new"
+            element={
+              <RequirePermission menu={MENU.APPROVAL_FORM}>
+                <ApprovalFormEditPage />
               </RequirePermission>
             }
           />

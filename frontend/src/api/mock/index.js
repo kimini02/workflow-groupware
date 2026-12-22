@@ -1,11 +1,14 @@
 import { AxiosError } from 'axios';
 import { createDb, menus } from './db';
+import { createDesignDb } from './design/db';
+
 import { installM2 } from './m2';
 import { installM3 } from './m3';
 import { installM4 } from './m4';
 import { installRecovery } from './recovery';
 import { installPositions } from './positions';
 import { installShell } from './shell';
+import { installM5 } from './m5';
 
 // 목업 시나리오: 기본(default) | design(V2-UI-02 디자인 시안과 같은 회사·사람·날짜)
 export const SCENARIO = import.meta.env.VITE_MOCK_SCENARIO || 'default';
@@ -15,7 +18,7 @@ export const SCENARIO = import.meta.env.VITE_MOCK_SCENARIO || 'default';
  * backend/md/12-rest-api-v2-m1.md 의 요청·응답·에러 코드를 그대로 흉내 냅니다.
  * 데이터는 메모리에만 있어서 새로고침하면 처음 상태로 돌아갑니다.
  */
-const db = createDb();
+const db = SCENARIO === 'design' ? createDesignDb() : createDb();
 
 const SCOPE_RANK = { SELF: 0, DEPT: 1, DEPT_TREE: 2, ALL: 3 };
 const ACTION_KEYS = { V: 'view', C: 'create', U: 'update', D: 'delete' };
@@ -90,6 +93,7 @@ function userView(u) {
     // 기존 화면 호환 필드 (M1 프론트 작업 후 제거 예정)
     role: legacyRole(u.roles),
     departmentName: dept?.name,
+    ...(u.avatarUrl ? { avatarUrl: u.avatarUrl } : {}),
   };
 }
 
@@ -229,8 +233,9 @@ route(
   'POST',
   '/auth/login',
   ({ body }) => {
-    const user = body.tenantCode?.trim().toLowerCase() === 'default'
-      && db.users.find((u) => u.loginId.toLowerCase() === body.id?.trim().toLowerCase());
+    const user =
+      body.tenantCode?.trim().toLowerCase() === 'default' &&
+      db.users.find((u) => u.loginId.toLowerCase() === body.id?.trim().toLowerCase());
     if (!user || user.invitationPending || user.password !== body.password) {
       fail(401, 'INVALID_CREDENTIALS', '아이디 또는 비밀번호가 올바르지 않습니다.');
     }
@@ -834,6 +839,9 @@ installM4({
   m2,
   callRoute,
 });
+
+// V2-UI-02: 백엔드에 아직 없는 기능(공지·게시판 …)
+installM5({ route, db, fail, created, page, userById, deptById, positionById });
 
 /* ───────── 어댑터 ───────── */
 

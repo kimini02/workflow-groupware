@@ -13,6 +13,7 @@ import FloButton from './FloButton';
 import FloPanel from '@/components/assistant/FloPanel';
 import DemoBar from '@/components/demo/DemoBar';
 import DemoGuide from '@/components/demo/DemoGuide';
+import '@/pages/design/design.css';
 import { getSideContent, hasSideItems, useNavigation } from './useNavigation';
 
 /**

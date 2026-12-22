@@ -1,0 +1,19 @@
+import api, { unwrap } from './axios';
+
+/**
+ * 공지·게시판 (백엔드에 아직 없음 — 목업 서버가 같은 주소·모양으로 답합니다)
+ * GET  /notices?category&q&page&size → { content: [{ id, category, pinned, title, author, createdAt, views, commentCount, hasAttachment, newBadge }], page }
+ * GET  /notices/:id                  → { ...row, body: [문단], attachments: [{ name, size }], comments: [...], prev, next }
+ * POST /notices/:id/comments { content } → 댓글 한 건
+ * POST /notices { category, title, body, pinned } → 새 글
+ * GET  /boards/news            → 홈 '회사 소식' [{ id, kind, title, date }]  (date: '12.05' 또는 'D-3')
+ * GET  /boards/recent?kind           → 홈 '사내 게시판' 목록 [{ id, kind, title, date }]
+ */
+export const noticeApi = {
+  list: (params) => unwrap(api.get('/notices', { params })),
+  get: (id) => unwrap(api.get(`/notices/${id}`)),
+  comment: (id, content) => unwrap(api.post(`/notices/${id}/comments`, { content })),
+  create: (body) => unwrap(api.post('/notices', body)),
+  companyNews: () => unwrap(api.get('/boards/news')),
+  recentBoard: (kind) => unwrap(api.get('/boards/recent', { params: { kind } })),
+};

@@ -5,6 +5,7 @@
  */
 
 import { grantsDue } from './grant';
+import { seedDesignApprovals, registerFieldWork } from './design/seedM2';
 
 const FORMS = [
   {
@@ -635,7 +636,24 @@ export function installM2({ route, db, fail, created, need, userById, deptById, 
     ];
   }
 
-  function rowView(doc) {
+  /** 결재선 한 줄 표시용 이름: 내가 낀 칸은 '나', 마지막 칸(3단계 이상)은 부서 이름, 나머지는 이름 */
+  function lineNames(doc, viewer) {
+    if (doc.status === 'DRAFT') return [];
+    const steps = stepsOf(doc);
+    const people = [doc.drafter, ...doc.lines.map((l) => l.approver)];
+    return people.map((p, i) => {
+      const user = userById(p?.id);
+      const mine = viewer && p?.id === viewer.id;
+      const last = i === people.length - 1 && people.length > 2;
+      return {
+        label: mine ? '나' : last ? p?.department || p?.name : p?.name,
+        status: steps[i],
+        userId: user?.id,
+      };
+    });
+  }
+
+  function rowView(doc, viewer) {
     const form = formOf(doc.formCode);
     const current = doc.status === 'IN_PROGRESS' ? pendingLine(doc) : null;
     return {
@@ -649,6 +667,7 @@ export function installM2({ route, db, fail, created, need, userById, deptById, 
       updatedAt: doc.updatedAt,
       status: doc.status,
       steps: stepsOf(doc),
+      lineNames: lineNames(doc, viewer),
       currentApprover: current ? { name: current.approver.name, title: current.approver.title } : null,
     };
   }
@@ -686,6 +705,12 @@ export function installM2({ route, db, fail, created, need, userById, deptById, 
       });
       return doc;
     };
+
+    if (db.design) {
+      registerFieldWork(registerForm, fail);
+      seedDesignApprovals({ db, state, run, fail });
+      return;
+    }
 
     // 김서연(개발1팀 사원): 지난 휴가 2건 승인, 이번 연차는 박지훈 팀장 차례
     run(
@@ -967,7 +992,7 @@ export function installM2({ route, db, fail, created, need, userById, deptById, 
       .filter((d) => !ctx.params.formCode || d.formCode === ctx.params.formCode)
       .filter((d) => !q || d.title.includes(q) || d.docNo?.includes(q))
       .sort((a, b) => (b[sortKey] || '').localeCompare(a[sortKey] || ''))
-      .map(rowView);
+      .map((d) => rowView(d, ctx.user));
     return page(rows, ctx.params);
   });
 
