@@ -1,5 +1,5 @@
-import { MENU } from '../../lib/permissions';
-import { INBOX_BOXES } from '../../lib/approval';
+import { MENU } from '../../lib/permissions.js';
+import { INBOX_BOXES } from '../../lib/approval.js';
 
 /**
  * 메뉴 설정 (경로는 역할과 상관없이 하나, 권한은 visible(ctx)로 판단)
@@ -21,6 +21,9 @@ import { INBOX_BOXES } from '../../lib/approval';
 
 // 같은 /attendance/monthly 가 범위에 따라 한쪽 틀에만 들어갑니다 (ALL 이면 관리자 센터 '전사 근태').
 const isAllScope = (ctx) => ctx.scopeOf(MENU.ATTENDANCE_MONTHLY) === 'ALL';
+
+// 공휴일도 권한에 따라 한쪽에만 둡니다: 등록·수정·삭제 중 하나라도 있으면 관리자 센터, 보기(V)만 있으면 캘린더 왼쪽 메뉴.
+const canManageHolidays = (ctx) => ['C', 'U', 'D'].some((action) => ctx.can(MENU.HOLIDAY, action));
 
 export const WORKSPACE_MENUS = [
   { key: 'home', label: '홈', paths: ['/home', '/dashboard'], side: null },
@@ -79,7 +82,26 @@ export const WORKSPACE_MENUS = [
       ],
     },
   },
-  { key: 'calendar', label: '캘린더', paths: ['/calendar'], side: { title: '캘린더', groups: [] } },
+  {
+    key: 'calendar',
+    label: '캘린더',
+    paths: ['/calendar', '/holidays'],
+    side: {
+      title: '캘린더',
+      groups: [
+        {
+          items: [
+            { label: '캘린더', to: '/calendar' },
+            {
+              label: '공휴일',
+              to: '/holidays',
+              visible: (ctx) => ctx.can(MENU.HOLIDAY) && !canManageHolidays(ctx),
+            },
+          ],
+        },
+      ],
+    },
+  },
   {
     key: 'projects',
     label: '프로젝트',
@@ -104,7 +126,7 @@ export const ADMIN_GROUPS = [
       { label: '사원', to: '/org/employees', visible: (ctx) => ctx.can(MENU.EMPLOYEE) },
       { label: '부서', to: '/org/departments', visible: (ctx) => ctx.can(MENU.DEPARTMENT) },
       { label: '역할·권한', to: '/org/roles', visible: (ctx) => ctx.can(MENU.ROLE) },
-      { label: '공휴일', to: '/holidays', visible: (ctx) => ctx.can(MENU.HOLIDAY) },
+      { label: '공휴일', to: '/holidays', visible: canManageHolidays },
     ],
   },
   {

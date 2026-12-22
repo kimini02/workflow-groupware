@@ -37,16 +37,18 @@ function SideList({ content, nav, onNavigate }) {
       {content.groups.map((group, index) => {
         const first = index === 0 && (admin || !content.action);
         return (
-          <section key={group.title}>
-            <p
-              className={cn(
-                'mx-2.5',
-                admin ? 'mb-1.5 text-[12.5px] font-bold text-ink-3' : 'mb-2 text-xs text-ink-4',
-                first ? 'mt-0' : admin ? 'mt-5' : 'mt-[26px]',
-              )}
-            >
-              {group.title}
-            </p>
+          <section key={group.title ?? index}>
+            {group.title && (
+              <p
+                className={cn(
+                  'mx-2.5',
+                  admin ? 'mb-1.5 text-[12.5px] font-bold text-ink-3' : 'mb-2 text-xs text-ink-4',
+                  first ? 'mt-0' : admin ? 'mt-5' : 'mt-[26px]',
+                )}
+              >
+                {group.title}
+              </p>
+            )}
             <ul>
               {group.items.map((item) => {
                 const active = isItemActive(item, pathname, search);
