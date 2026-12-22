@@ -5,7 +5,7 @@ import '@/pages/design/detail.css';
 /** 비어 있음: 플로(calm 64px) + 한 줄 + 필요하면 주 버튼 */
 export function DtEmpty({ text = '아직 내용이 없어요', action }) {
   return (
-    <div className="em">
+    <div className="dt-em">
       <Flo mood="calm" size={64} />
       <p>{text}</p>
       {action}
@@ -16,7 +16,7 @@ export function DtEmpty({ text = '아직 내용이 없어요', action }) {
 /** 불러오는 중: 회색 막대 3~5줄 */
 export function DtSkeleton({ rows = 4 }) {
   return (
-    <div className="sk" aria-busy="true" aria-label="불러오는 중">
+    <div className="dt-sk" aria-busy="true" aria-label="불러오는 중">
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} />
       ))}
@@ -27,11 +27,11 @@ export function DtSkeleton({ rows = 4 }) {
 /** 오류: "불러오지 못했어요" + 다시 불러오기 */
 export function DtError({ onRetry, text = '불러오지 못했어요' }) {
   return (
-    <div className="em">
+    <div className="dt-em">
       <Flo mood="sorry" size={64} />
       <p>{text}</p>
       {onRetry && (
-        <button type="button" className="b" onClick={onRetry}>
+        <button type="button" className="dt-btn" onClick={onRetry}>
           다시 불러오기
         </button>
       )}
@@ -42,7 +42,7 @@ export function DtError({ onRetry, text = '불러오지 못했어요' }) {
 /** 준비 중(실제 서버에 API 없음) 한 줄 */
 export function DtSoon() {
   return (
-    <div className="em">
+    <div className="dt-em">
       <Flo mood="sorry" size={64} />
       <p>준비 중인 기능이에요</p>
     </div>

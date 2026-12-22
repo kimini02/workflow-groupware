@@ -57,7 +57,7 @@ function CellDetail({ target, onClose }) {
       {error ? (
         <p style={{ color: '#e03a3e' }}>불러오지 못했어요</p>
       ) : !detail ? (
-        <div className="sk">
+        <div className="dt-sk">
           <div />
           <div />
           <div />

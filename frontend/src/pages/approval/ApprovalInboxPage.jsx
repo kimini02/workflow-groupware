@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { approvalInboxApi } from '@/api/approval';
 import { INBOX_BOXES } from '@/lib/approval';
 import { getErrorMessage } from '@/lib/errors';
-import { EmptyState, PageLoader } from '@/components/ui';
+import { DtEmpty, DtError, DtSkeleton } from '@/components/detail/Dt';
 import LineTrail from './LineTrail';
 import '@/pages/design/ToneApprovalInbox.css';
 
@@ -44,15 +44,17 @@ function InboxScreen({ box }) {
   const [error, setError] = useState('');
   const [tab, setTab] = useState('all');
   const [q, setQ] = useState('');
+  const [reload, setReload] = useState(0);
   const today = useMemo(() => new Date().toLocaleDateString('sv-SE'), []);
 
   useEffect(() => {
     setRows(null);
+    setError('');
     setTab('all');
     approvalInboxApi
       .list({ box, page: 0, size: 50 })
       .then((r) => setRows(r.content || []))
-      .catch((err) => setError(getErrorMessage(err)));
+      .catch((err) => setError(getErrorMessage(err) || '오류'));
     if (box === 'todo')
       approvalInboxApi
         .list({ box: 'done', page: 0, size: 30 })
@@ -65,13 +67,10 @@ function InboxScreen({ box }) {
           ),
         )
         .catch(() => {});
-  }, [box]);
-
-  if (error) return <EmptyState title="결재함을 불러오지 못했습니다" description={error} />;
-  if (!rows) return <PageLoader />;
+  }, [box, reload]);
 
   const waiting = box === 'todo';
-  const sorted = rows
+  const sorted = (rows || [])
     .slice()
     .sort((a, b) =>
       waiting
@@ -90,7 +89,7 @@ function InboxScreen({ box }) {
         <div className="tt">
           <h1>
             {TITLES[box]}
-            <span>{rows.length}건</span>
+            <span>{rows ? `${rows.length}건` : ''}</span>
           </h1>
           <label className="sch">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -119,7 +118,7 @@ function InboxScreen({ box }) {
             onClick={() => setTab('all')}
             style={{ cursor: 'pointer' }}
           >
-            전체 {rows.length}
+            전체 {(rows || []).length}
           </span>
           {cats.map((c) => (
             <span
@@ -141,8 +140,23 @@ function InboxScreen({ box }) {
             <span>올린 날</span>
             <span className="r3">{waiting ? '기다림' : '상태'}</span>
           </div>
-          {shown.length === 0 && (
-            <p className="hint3">{q || tab !== 'all' ? '조건에 맞는 문서가 없어요.' : EMPTY[box]}</p>
+          {error && <DtError onRetry={() => setReload((n) => n + 1)} />}
+          {!error && !rows && <DtSkeleton rows={5} />}
+          {!error && rows && shown.length === 0 && (
+            <DtEmpty
+              text={q || tab !== 'all' ? '조건에 맞는 문서가 없어요' : EMPTY[box]}
+              action={
+                box === 'mine' || box === 'drafts' ? (
+                  <Link
+                    className="dt-btn p"
+                    to="/approvals/new"
+                    style={{ display: 'inline-flex', alignItems: 'center' }}
+                  >
+                    결재 올리기
+                  </Link>
+                ) : null
+              }
+            />
           )}
           {shown.map((r) => {
             const w = waiting ? waitText(r, today) : {};
