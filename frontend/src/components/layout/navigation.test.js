@@ -5,7 +5,8 @@ import { adminEntryPath, getAdminGroups, getWorkspaceMenus, isItemActive, resolv
 
 // 목업 역할 권한(src/api/mock/db.js)과 같은 값. p('V', 'ALL') → { actions: ['V'], scope: 'ALL' }
 const p = (actions, scope = null) => ({ actions, scope });
-const ctxOf = (perm) => ({
+const ctxOf = (perm, assistant = false) => ({
+  assistant,
   can: (menu, action = 'V') => perm[menu]?.actions.includes(action) ?? false,
   scopeOf: (menu) => perm[menu]?.scope ?? null,
 });
@@ -115,4 +116,13 @@ test('결재함 선택 표시는 경로 + box 값으로 판단한다', () => {
   assert.deepEqual(active('/approvals', '?box=drafts'), ['임시 저장']);
   assert.deepEqual(active('/approvals/123', ''), []);
   assert.deepEqual(active('/approvals/new', ''), []);
+});
+
+test('AI 비서 위 메뉴는 서버에서 켜져 있을 때만 보인다', () => {
+  const perm = { APPROVAL_INBOX: p(['V']) };
+  const labelsOf = (ctx) => getWorkspaceMenus(ctx).map((m) => m.label);
+  assert.ok(!labelsOf(ctxOf(perm, false)).includes('AI 비서'));
+  const on = getWorkspaceMenus(ctxOf(perm, true)).find((m) => m.key === 'assistant');
+  assert.equal(on.to, '/assistant');
+  assert.equal(on.side, null);
 });
