@@ -55,7 +55,9 @@ export function installM4({
     if (!visibleTo(ctx.user, p)) fail(403, 'ACCESS_DENIED', '접근 권한이 없습니다.');
     return p;
   }
-  const canManage = (user, p) => p.leaderId === user.id || Boolean(grantOf(user)?.update);
+  // 디자인 시나리오: 시안은 프로젝트 팀원도 업무를 만들 수 있게 그려져 있어 팀원에게도 열어 둡니다.
+  const canManage = (user, p) =>
+    p.leaderId === user.id || Boolean(grantOf(user)?.update) || (db.design && isMember(p, user.id));
   const requireManage = (ctx, p) => {
     if (!canManage(ctx.user, p)) fail(403, 'ACCESS_DENIED', '프로젝트 담당 팀장만 할 수 있습니다.');
   };
@@ -396,6 +398,17 @@ export function installM4({
     recalc(p);
     p.updatedAt = now;
     return created(taskDetail(t, p, ctx.user));
+  });
+
+  /** AI 패널 '되돌리기'(V2-UI-02, 목업 전용): 방금 만든 업무를 지웁니다. 맨 끝 번호면 번호도 되돌립니다. */
+  route('DELETE', '/tasks/:id', (ctx) => {
+    const t = taskOf(ctx.path.id);
+    const p = visibleProject(ctx, t.projectId);
+    requireManage(ctx, p);
+    st.tasks.splice(st.tasks.indexOf(t), 1);
+    if (p.lastTaskSeq === t.no) p.lastTaskSeq -= 1;
+    recalc(p);
+    return { deleted: true };
   });
 
   route('GET', '/tasks/:id', (ctx) => {

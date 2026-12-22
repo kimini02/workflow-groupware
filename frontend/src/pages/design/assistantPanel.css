@@ -1,0 +1,98 @@
+/* 화면 속 AI 패널(⑦-8·9·9b) — ToneProjectAI / AIDraft / AIDone CSS 에서 필요한 규칙만 .flo-panel 범위로 모음 */
+.flo-panel .dim2 { position: absolute; left: 0; top: 66px; right: 420px; bottom: 0; background: rgba(25, 31, 40, 0.06); }
+.flo-panel .ap { position: absolute; right: 0; top: 66px; bottom: 0; width: 420px; background: #fff; border-left: 1px solid #e5e8eb; box-shadow: -8px 0 24px rgba(25, 31, 40, 0.08); display: flex; flex-direction: column; z-index: 30; }
+.flo-panel .aph { display: flex; align-items: center; gap: 8px; height: 60px; padding: 0 18px 0 14px; border-bottom: 1px solid #eef0f3; }
+.flo-panel .aph b { font-size: 15px; font-weight: 800; }
+.flo-panel .aph a { margin-left: auto; font-size: 12.5px; color: #4e5968; }
+.flo-panel .aph .x { font-size: 13px; color: #8b95a1; margin-left: 12px; }
+.flo-panel .apm { width: 40px; height: 40px; flex: none; }
+.flo-panel .ctx { margin: 14px 20px 0; font-size: 12px; color: #6b7684; }
+.flo-panel .ctx b { font-weight: 600; color: #333d4b; }
+.flo-panel .apb { flex: 1; overflow: hidden; padding: 12px 20px 0; }
+.flo-panel .sg { display: flex; flex-direction: column; gap: 6px; padding-bottom: 18px; border-bottom: 1px solid #eef0f3; }
+.flo-panel .sg a { align-self: flex-start; height: 32px; padding: 0 12px; border-radius: 16px; box-shadow: inset 0 0 0 1px #d1d6db; display: flex; align-items: center; font-size: 13px; color: #333d4b; }
+.flo-panel .q2 { display: flex; justify-content: flex-end; margin: 18px 0 12px; }
+.flo-panel .q2 span { background: #f2f4f6; border-radius: 14px 14px 4px 14px; padding: 9px 13px; font-size: 13.5px; }
+.flo-panel .a2 { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; }
+.flo-panel .a2 p { margin: 2px 0 0; font-size: 14px; line-height: 1.6; }
+.flo-panel .a2 b { font-weight: 700; }
+.flo-panel .a2 b.r { color: #e03a3e; }
+.flo-panel .tl { margin-top: 10px; border-top: 1px solid #e5e8eb; }
+.flo-panel .tl a { display: grid; grid-template-columns: 48px minmax(0, 1fr) 62px; grid-template-rows: auto auto; column-gap: 6px; padding: 9px 0; border-bottom: 1px solid #eef0f3; }
+.flo-panel .tl .k2 { font-style: normal; font-size: 11.5px; color: #8b95a1; grid-row: span 2; padding-top: 2px; }
+.flo-panel .tl span { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flo-panel .tl em { font-style: normal; font-size: 12px; color: #4e5968; text-align: right; }
+.flo-panel .tl em.late2 { color: #e03a3e; font-weight: 700; }
+.flo-panel .tl small { font-size: 11.5px; color: #8b95a1; grid-column: 2; }
+.flo-panel .a2 .sm2 { margin-top: 10px; font-size: 13px; color: #4e5968; }
+.flo-panel .apin { margin: 0 16px 16px; height: 48px; border: 1px solid #c9d0d8; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 14px; font-size: 13.5px; color: #8b95a1; }
+.flo-panel .apin i { width: 32px; height: 32px; border-radius: 50%; background: #2456a0; display: flex; align-items: center; justify-content: center; }
+.flo-panel .apin svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.flo-panel .apb .q2 { margin-top: 4px; }
+.flo-panel .cb { width: 16px; height: 16px; border-radius: 3px; background: #2456a0; display: flex; align-items: center; justify-content: center; flex: none; }
+.flo-panel .cb svg { width: 11px; height: 11px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.flo-panel .cb0 { width: 16px; height: 16px; border-radius: 3px; box-shadow: inset 0 0 0 1.5px #c9d0d8; flex: none; }
+.flo-panel .dt { margin-top: 10px; border-top: 1px solid #e5e8eb; }
+.flo-panel .dr { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: 10px; padding: 10px 0; border-bottom: 1px solid #eef0f3; }
+.flo-panel .dr .f { height: 34px; border-radius: 4px; box-shadow: inset 0 0 0 1px #e5e8eb; display: flex; align-items: center; padding: 0 10px; font-size: 13.5px; white-space: nowrap; overflow: hidden; }
+.flo-panel .dr.ed .f { box-shadow: inset 0 0 0 1.5px #2456a0; }
+.flo-panel .dr.off .f { color: #8b95a1; }
+.flo-panel .dr .m { grid-column: 2; display: flex; gap: 6px; margin-top: 6px; }
+.flo-panel .dr .m span { height: 26px; padding: 0 8px; border-radius: 4px; box-shadow: inset 0 0 0 1px #d1d6db; display: flex; align-items: center; font-size: 12px; color: #333d4b; }
+.flo-panel .dr .m .e { color: #e03a3e; box-shadow: inset 0 0 0 1px #e03a3e; }
+.flo-panel .add6 { display: inline-block; margin-top: 8px; font-size: 12.5px; font-weight: 600; color: #4e5968; }
+.flo-panel .go6 { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.flo-panel .go6 small { font-size: 12px; color: #6b7684; margin-right: auto; }
+.flo-panel .go6 a { height: 36px; padding: 0 16px; border-radius: 4px; background: #2456a0; color: #fff; display: flex; align-items: center; font-size: 13px; font-weight: 700; }
+.flo-panel .made { margin-top: 10px; border-top: 1px solid #e5e8eb; }
+.flo-panel .made a { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid #eef0f3; font-size: 13.5px; }
+.flo-panel .made i { font-style: normal; font-size: 11.5px; color: #1d4f98; font-weight: 700; width: 42px; padding-top: 2px; }
+.flo-panel .undo { display: flex; gap: 14px; margin-top: 10px; font-size: 12.5px; }
+.flo-panel .undo a { color: #1d4f98; font-weight: 600; }
+.flo-panel .undo a + a { color: #6b7684; font-weight: 500; }
+
+.flo-panel .dim2 { position: fixed; left: 0; top: 66px; right: 420px; bottom: 0; z-index: 29; background: transparent; }
+.flo-panel .ap { position: fixed; right: 0; top: 66px; bottom: 0; width: 420px; z-index: 30; font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; font-size: 14px; color: #191f28; word-break: keep-all; }
+.flo-panel .ap a { color: inherit; text-decoration: none; }
+.flo-panel .ap button { font: inherit; }
+.flo-panel .aph button.x { background: none; border: 0; cursor: pointer; padding: 0; }
+.flo-panel .apb { overflow-y: auto; }
+.flo-panel .sg button { align-self: flex-start; height: 32px; padding: 0 12px; border-radius: 16px; box-shadow: inset 0 0 0 1px #d1d6db; display: flex; align-items: center; font-size: 13px; color: #333d4b; background: #fff; border: 0; cursor: pointer; text-align: left; }
+.flo-panel .sg button:hover { box-shadow: inset 0 0 0 1px #9db8df; }
+.flo-panel .apin { background: #fff; }
+.flo-panel .apin input { flex: 1; border: 0; outline: 0; font: inherit; font-size: 13.5px; color: #191f28; background: transparent; min-width: 0; }
+.flo-panel .apin input::placeholder { color: #8b95a1; }
+.flo-panel .apin button { width: 32px; height: 32px; border-radius: 50%; background: #2456a0; display: flex; align-items: center; justify-content: center; border: 0; cursor: pointer; padding: 0; }
+.flo-panel .apin button:disabled { background: #b9cbe6; cursor: not-allowed; }
+.flo-panel .apin button svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.flo-panel .a2 .nt { margin: 2px 0 0; padding: 9px 12px; border-radius: 6px; background: #f7f8fa; font-size: 13px; color: #4e5968; }
+.flo-panel .a2 .nt.er { background: #fdeeee; color: #c4343a; }
+.flo-panel .a2 .wait { margin: 4px 0 0; font-size: 13.5px; color: #6b7684; }
+.flo-panel .q2 span { max-width: 85%; white-space: pre-wrap; word-break: break-word; }
+.flo-panel .a2 > div { min-width: 0; }
+.flo-panel .a2 .acts { display: none; }
+
+
+.flo-panel .go6 button { height: 36px; padding: 0 16px; border-radius: 4px; background: #2456a0; color: #fff; display: flex; align-items: center; font-size: 13px; font-weight: 700; border: 0; cursor: pointer; }
+.flo-panel .go6 button:disabled { background: #b9cbe6; cursor: not-allowed; }
+.flo-panel .undo button { background: none; border: 0; padding: 0; font: inherit; color: #1d4f98; font-weight: 600; cursor: pointer; }
+.flo-panel .undo button + button { color: #6b7684; font-weight: 500; }
+.flo-panel .tl a { color: inherit; }
+.flo-panel .dr .m span { position: relative; cursor: pointer; }
+.flo-panel .cb, .flo-panel .cb0 { cursor: pointer; }
+/* 시안의 파란 '고치는 중' 테두리는 입력칸에 커서가 있을 때만 */
+.flo-panel .dr .f:focus-within { box-shadow: inset 0 0 0 1.5px #2456a0; }
+.flo-panel .dr .f input { width: 100%; border: 0; outline: 0; font: inherit; background: transparent; padding: 0; min-width: 0; }
+.flo-panel .made button { all: unset; display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid #eef0f3; font-size: 13.5px; cursor: pointer; width: 100%; }
+.flo-panel .made a i { font-style: normal; }
+.flo-panel .apin { display: flex; }
+.flo-panel .apm { display: block; }
+.flo-panel .a2 .src { margin-top: 8px; font-size: 12px; color: #8b95a1; display: flex; gap: 10px; flex-wrap: wrap; }
+.flo-panel .a2 .src a { color: #1d4f98; font-weight: 600; }
+.flo-panel .a2 .sm2 a { color: #1d4f98; font-weight: 600; }
+.flo-panel .a2 .card { margin-top: 10px; max-width: none; }
+.flo-panel .a2 .ft { margin-top: 10px; max-width: none; }
+.flo-panel .a2 .ft div { grid-template-columns: 76px 70px 1fr; }
+.flo-panel .ctx { margin: 14px 20px 0; padding-bottom: 12px; }
+.flo-panel .apb { padding-top: 0; scrollbar-width: thin; scrollbar-color: #d1d6db transparent; }
+.flo-panel .apin button:disabled { cursor: default; }

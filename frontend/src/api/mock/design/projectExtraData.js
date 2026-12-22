@@ -257,6 +257,7 @@ export function designMeetings(userId) {
       audioMinutes: 40,
       confirmedBy: '강태오',
       date: '2026-12-01',
+      reportLine: '로그인 잠금 5회 기준, 필독 읽음 현황은 1월로',
       startTime: '10:00',
       endTime: '10:40',
       place: '3층 소회의실',

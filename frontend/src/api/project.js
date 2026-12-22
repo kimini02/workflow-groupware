@@ -14,6 +14,8 @@ export const boardApi = {
   createTask: (projectId, body) => unwrap(api.post(`/projects/${projectId}/tasks`, body)),
   task: (id) => unwrap(api.get(`/tasks/${id}`)),
   updateTask: (id, body) => unwrap(api.patch(`/tasks/${id}`, body)),
+  /** DELETE /tasks/:id — AI 패널 '되돌리기'용(목업에만 있음, 서버에 없으면 404) */
+  deleteTask: (id) => unwrap(api.delete(`/tasks/${id}`)),
   /** 성공: { task, project } · 409 TASK_VERSION_CONFLICT 면 error.details.currentTask 에 최신 카드 */
   move: (id, { status, afterTaskId = null, version }) =>
     unwrap(api.post(`/tasks/${id}/move`, { status, afterTaskId, version })),

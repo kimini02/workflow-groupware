@@ -89,6 +89,12 @@ export default function ProjectBoardPage() {
   useEffect(() => {
     load();
   }, [load]);
+  // AI 패널이 업무를 만들거나 되돌렸을 때 보드를 다시 읽습니다.
+  useEffect(() => {
+    const onChanged = () => load();
+    window.addEventListener('workflow:tasks-changed', onChanged);
+    return () => window.removeEventListener('workflow:tasks-changed', onChanged);
+  }, [load]);
 
   const filtered = Boolean(who || mine || q.trim());
   const matches = useCallback(

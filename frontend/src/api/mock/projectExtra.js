@@ -7,7 +7,7 @@ import { designRoadmap, designMeetings, designFiles } from './design/projectExtr
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const weekdayOf = (date) => WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()];
 
-export function installProjectExtra({ route, db, fail, created, userById, callRoute }) {
+export function installProjectExtra({ route, db, fail, created, userById, positionById, callRoute }) {
   const state = { meetings: {}, files: {}, seq: { meeting: 100 } };
   const nameId = {};
   db.users.forEach((u) => {
@@ -201,6 +201,105 @@ export function installProjectExtra({ route, db, fail, created, userById, callRo
     const made = makeTask(p, ctx, { title: t.text, assigneeId: t.assignee?.id, dueDate: t.due });
     t.taskKey = made.key;
     return { taskKey: made.key };
+  });
+
+
+  /* ───────── 주간 보고서 (업무 기록·회의록에서 만든 초안) ───────── */
+  const today = () => new Date().toLocaleDateString('sv-SE');
+  const addDays = (date, n) => new Date(new Date(`${date}T00:00:00Z`).getTime() + n * 86400000).toISOString().slice(0, 10);
+  const dowOf = (date) => new Date(`${date}T00:00:00Z`).getUTCDay();
+  const mdOf = (date) => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
+  const slash = (date) => `${date.slice(5, 7)}/${date.slice(8, 10)}`;
+  // 시안의 문장에 맞추는 짧은 이름(디자인 시나리오만)
+  const SHORT = { 'WF-11': { short: '로그인 잠금', long: '로그인 잠금 정책 적용', why: '관리자 해제 범위 논의로 늦어짐' } };
+
+  route('GET', '/projects/:id/reports/draft', (ctx) => {
+    const p = projectOf(ctx);
+    const board = callRoute('GET', `/projects/${p.id}/board`, ctx);
+    const tasks = board.columns.flatMap((c) => c.tasks);
+    const t0 = today();
+    const thisMonday = addDays(t0, -((dowOf(t0) + 6) % 7));
+    const from = addDays(thisMonday, -7);
+    const to = addDays(thisMonday, -1);
+    const sunday = addDays(thisMonday, 6);
+    const wd = ['일', '월', '화', '수', '목', '금', '토'];
+    const label = (d) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일(${wd[dowOf(d)]})`;
+    const byDue = (a, b) => a.endDate.localeCompare(b.endDate) || a.key.localeCompare(b.key, 'en', { numeric: true });
+    const who = (t) => (t.assignees.length > 1 ? `${t.assignees[0].name} 외 ${t.assignees.length - 1}` : t.assignees[0]?.name || '담당 없음');
+    const doneLast = tasks.filter((t) => t.status === 'DONE' && t.endDate >= from && t.endDate <= to).sort(byDue);
+    const late = tasks.filter((t) => t.status !== 'DONE' && t.overdueDays > 0).sort(byDue);
+    const next = tasks.filter((t) => t.status !== 'DONE' && !(t.overdueDays > 0) && t.endDate <= sunday).sort(byDue);
+    const doing = tasks.filter((t) => t.status === 'DOING').length;
+    const splitCount = (t) => {
+      const text = db.m4.tasks.find((x) => x.id === t.id)?.content || '';
+      return (text.match(/^AI가 나눈 업무[\s\S]*$/m)?.[0].split('\n').length || 1) - 1;
+    };
+    const meetingRows = meetingsOf(p)
+      .filter((m) => m.state === 'DONE' && m.date >= from && m.date <= to)
+      .map((m) => ({
+        text: `${mdOf(m.date)} ${m.title} — ${m.reportLine || (m.decisions[0]?.text ?? m.decisions[0] ?? '')}`,
+        key: '회의록',
+        to: `/projects/${p.id}/meetings?m=${m.id}`,
+      }));
+    const lateLines = late.map((t) => {
+      const sp = db.design && SHORT[t.key];
+      const n = splitCount(t);
+      return {
+        text: `${sp ? sp.long : t.title} — ${slash(t.endDate)} 마감${sp ? `, ${sp.why}` : ''}.${n ? ` 작은 업무 ${n}개로 나눔` : ''}`,
+        key: t.key,
+        to: `/projects/${p.id}/board?taskId=${t.id}`,
+      };
+    });
+    const tidy = (t) => t.replace(/ 수정$/, '');
+    const names = doneLast.map((t) => tidy(t.title)).join('와 ');
+    const last = names.charCodeAt(names.length - 1);
+    const object = last >= 0xac00 && last <= 0xd7a3 && (last - 0xac00) % 28 === 0 ? '를' : '을';
+    const doneText = doneLast.length ? `${names}${object} 끝냈어요.` : '';
+    const lateText = late.map((t) => {
+      const sp = db.design && SHORT[t.key];
+      const n = splitCount(t);
+      return `${sp ? sp.short : t.title}(${t.key})은 ${t.overdueDays}일 ${n ? `늦어져 ${n}개로 나눠 진행해요.` : '늦어지고 있어요.'}`;
+    });
+    const head = [doneText, ...lateText].filter(Boolean).join(' ');
+    const leader = board.project.leader;
+    const lu = userById(leader?.id);
+    return {
+      range: `${label(from)} – ${label(to)}`,
+      rangeShort: `${mdOf(from)} – ${mdOf(to)}`,
+      counts: {
+        done: doneLast.length,
+        doing,
+        late: late.length,
+        progress: `${board.project.doneCount} / ${board.project.taskCount}`,
+      },
+      headline: head,
+      lastWeek: [...doneLast.map((t) => ({ text: `${t.title} 완료`, key: t.key, to: `/projects/${p.id}/board?taskId=${t.id}` })), ...meetingRows],
+      late: lateLines,
+      thisWeek: next.map((t) => ({
+        text: `${t.title} · ${who(t)} · ${slash(t.endDate)}`,
+        key: t.key,
+        to: `/projects/${p.id}/board?taskId=${t.id}`,
+      })),
+      help: '',
+      notify: leader ? { id: leader.id, name: leader.name, title: positionById?.(lu?.positionId)?.name || '' } : null,
+      visibility: '프로젝트 멤버',
+    };
+  });
+
+  route('POST', '/projects/:id/reports', (ctx) => {
+    const p = projectOf(ctx);
+    const f = filesOf(p);
+    const range = String(ctx.body?.range || '').trim();
+    const title = `주간 보고서 · ${range}`;
+    // 자료 목록에 이미 있는 '올리기 전' 보고서가 있으면 그것을 올린 것으로 바꿉니다.
+    const draft = f.reports.find((r) => r.state === 'DRAFT' && r.title === title);
+    if (draft) {
+      Object.assign(draft, { state: 'SENT', author: ctx.user.name, date: today() });
+      return created({ id: draft.id });
+    }
+    const id = Math.max(0, ...f.reports.map((r) => r.id)) + 1;
+    f.reports.unshift({ id, title, state: 'SENT', author: ctx.user.name, date: today() });
+    return created({ id });
   });
 
   /* ───────── 자료 ───────── */

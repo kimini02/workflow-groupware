@@ -63,7 +63,7 @@ const ProjectRoadmapPage = lazyPage(() => import('./pages/project/ProjectRoadmap
 const ProjectMeetingsPage = lazyPage(() => import('./pages/project/ProjectMeetingsPage'));
 const ProjectFilesPage = lazyPage(() => import('./pages/project/ProjectFilesPage'));
 const MeetingDraftPage = lazyPage(() => import('./pages/project/MeetingDraftPage'));
-const WeeklyReportPage = lazyPage(() => import('./pages/design/ToneWeeklyReport'));
+const WeeklyReportPage = lazyPage(() => import('./pages/project/WeeklyReportPage'));
 const ApprovalFormEditPage = lazyPage(() => import('./pages/design/ToneAdminForms'));
 
 function App() {

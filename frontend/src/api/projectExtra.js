@@ -41,4 +41,15 @@ export const projectExtraApi = {
    *     files:[{ id, name, kind:'pdf'|'doc'|'img'|'xls'|'aud', source:{ label, to? }, uploader, date, size }] }
    */
   files: (id) => unwrap(api.get(`/projects/${id}/files`)),
+
+  /**
+   * GET /projects/:id/reports/draft — 지난주 업무 기록·회의록에서 만든 주간 보고서 초안
+   * → { range:'11월 30일(월) – 12월 6일(일)', rangeShort:'11/30 – 12/6',
+   *     counts:{ done, doing, late, progress:'10 / 22' }, headline,
+   *     lastWeek:[{ text, key, to }], late:[{ text, key, to }], thisWeek:[{ text, key, to }],
+   *     help:'', notify:{ id, name, title }|null, visibility:'프로젝트 멤버' }
+   */
+  reportDraft: (id) => unwrap(api.get(`/projects/${id}/reports/draft`)),
+  /** POST /projects/:id/reports { range, headline, lastWeek, late, thisWeek, help } → { id } — 보고서 올리기 */
+  publishReport: (id, body) => unwrap(api.post(`/projects/${id}/reports`, body)),
 };
