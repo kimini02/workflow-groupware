@@ -216,7 +216,7 @@ export function createDesignDb() {
       email: `${en}@${DESIGN_DOMAIN}`,
       departmentId: deptId[dept],
       positionId: POS[pos],
-      roles: roleList,
+      roles: [...roleList],
       hireDate: hire,
       status: 'ACTIVE',
       invitationPending: false,
@@ -259,6 +259,11 @@ export function createDesignDb() {
     seq: { role: 7, department: 12, user: users.length + 1, holiday: 100 },
     mailEnabled: true,
     design: true,
+    // 결재 문서 '판단 도움' (시안): 휴가 기간 팀 일정, 연장 근무 주간 시간
+    teamNotes: { '2026-12-17': '팀 회의 없음', '2026-12-18': 'WF-17 마감 (최희운·강태오)' },
+    handoverNotes: { [userId['최희운']]: 'WF-17 함께 담당' },
+    weekRange: '11/30–12/6',
+    weekWorkedMinutes: 41 * 60 + 20,
     dayNotes: { '2026-12-24': '오후 반일 근무' },
     // 오늘(12/7) 출근 전인 사람: 강태오·한도겸 (시안)
     notClockedIn: [userId['강태오'], userId['한도겸']],

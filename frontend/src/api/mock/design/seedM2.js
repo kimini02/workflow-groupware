@@ -1,7 +1,19 @@
 // 디자인 시나리오의 결재·연차 처음 데이터 (시안 ⑦-2b~2f, ⑦-3b, 홈). 오늘은 2026-12-07(월) 09:00.
-export function seedDesignApprovals({ db, state, run, fail }) {
+export function seedDesignApprovals({ db, state, run, fail, person }) {
   state.run = run;
   const id = db.byName;
+
+  // 양식 이름은 시안 왼쪽 메뉴·문서 화면과 같게
+  const names = {
+    LEAVE: '연차·반차 신청',
+    OVERTIME: '연장 근무 신청',
+    GENERAL: '일반 품의',
+    ATTENDANCE_FIX: '출퇴근 정정',
+  };
+  Object.entries(names).forEach(([code, name]) => {
+    const f = state.forms.find((x) => x.code === code);
+    if (f) f.name = name;
+  });
 
   // 양식의 결재선을 시안과 같게: 휴가·연장은 팀장 → 인사팀, 품의는 팀장 → 경영지원팀(재무 승인)
   const setSteps = (code, steps) => {
@@ -49,10 +61,10 @@ export function seedDesignApprovals({ db, state, run, fail }) {
     'LEAVE',
     '반차 · 12/09 오전',
     { leaveType: 'HALF_AM', startDate: '2026-12-09', endDate: '2026-12-09', reason: '병원 진료' },
-    at('1202', '09:10'),
+    at('1125', '09:10'),
     [
-      ['approve', junseo, at('1202', '10:40')],
-      ['approve', haeun, at('1202', '14:20')],
+      ['approve', junseo, at('1126', '10:40')],
+      ['approve', haeun, at('1126', '14:20')],
     ],
   );
   // 최희운: 12/9 오전 반차 (승인)
@@ -63,8 +75,8 @@ export function seedDesignApprovals({ db, state, run, fail }) {
     { leaveType: 'HALF_AM', startDate: '2026-12-09', endDate: '2026-12-09', reason: '병원 진료' },
     at('1203', '09:30'),
     [
-      ['approve', junseo, at('1203', '11:10')],
-      ['approve', haeun, at('1203', '15:00')],
+      ['approve', junseo, at('1205', '09:20')],
+      ['approve', haeun, at('1205', '11:00')],
     ],
   );
 
@@ -97,7 +109,11 @@ export function seedDesignApprovals({ db, state, run, fail }) {
     heeun,
     'GENERAL',
     '모니터 구매 품의 (27인치 2대)',
-    { content: '신규 입사자 자리용 27인치 모니터 2대 구매를 요청합니다.', amount: 610000 },
+    {
+      content: '1월 입사자 2명 자리용 27인치 모니터 2대. 기존 재고 없음 확인했어요.',
+      purpose: '신규 입사자 자리',
+      amount: 612000,
+    },
     at('1207', '08:40'),
   );
   run(
@@ -125,6 +141,33 @@ export function seedDesignApprovals({ db, state, run, fail }) {
     at('1206', '16:00'),
     'draft',
   );
+  // 참조 문서 (왼쪽 메뉴 '참조 문서 2'): 강태오·박준서가 참조로 받은 다른 팀 문서
+  run(
+    id['송유나'],
+    'GENERAL',
+    '디자인 툴 구독 갱신 품의',
+    { content: '디자인팀 협업 툴 연간 구독을 갱신합니다.', purpose: '디자인 툴', amount: 1200000 },
+    at('1203', '14:00'),
+  );
+  run(
+    id['노하린'],
+    'GENERAL',
+    '고객 행사 다과 품의',
+    { content: '12월 고객 행사용 다과 구매를 요청합니다.', purpose: '고객 행사', amount: 250000 },
+    at('1204', '16:00'),
+  );
+  state.documents.slice(-2).forEach((d) => {
+    d.references.push(person(taeo), person(junseo));
+  });
+  // 강태오 임시 저장 1건 (왼쪽 메뉴 '임시 저장 1')
+  run(
+    taeo,
+    'GENERAL',
+    '스터디 도서 구매 품의',
+    { content: '팀 스터디용 도서 3권 구매를 요청합니다.', amount: 78000 },
+    at('1206', '17:00'),
+    'draft',
+  );
   void fail;
 }
 
@@ -132,6 +175,7 @@ export function registerFieldWork(registerForm, fail) {
   registerForm(
     {
       code: 'FIELD_WORK',
+      hidden: true,
       name: '외근·출장 신청',
       shortName: '외근',
       prefix: 'FW',

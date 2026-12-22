@@ -515,6 +515,27 @@ export function installM4({
     return { department: dept ? { id: dept.id, name: dept.name } : null, from, to, days };
   }
 
+  /** 휴가 신청 화면 '12/22(화) 우리 팀': 그날 팀 휴가자와 내 업무 마감 (시안 ⑦-2f) */
+  route('GET', '/leave/team-day', (ctx) => {
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(ctx.params.date || '') ? ctx.params.date : todayStr();
+    const user = ctx.user;
+    const leavers = m2state.documents
+      .filter(
+        (d) =>
+          d.formCode === 'LEAVE' &&
+          ['APPROVED', 'IN_PROGRESS'].includes(d.status) &&
+          d.drafterId !== user.id &&
+          userById(d.drafterId)?.departmentId === user.departmentId &&
+          d.body.startDate <= date &&
+          (d.body.endDate || d.body.startDate) >= date,
+      )
+      .map((d) => userById(d.drafterId).name);
+    const myDeadlines = st.tasks
+      .filter((t) => t.status !== 'DONE' && t.endDate === date && t.assigneeIds.includes(user.id))
+      .map((t) => ({ key: keyOf(t, projectOfTask(t)), title: t.title }));
+    return { date, leavers, myDeadlines };
+  });
+
   function myTasks(user) {
     if (!grantOf(user)?.view) return null;
     const open = st.tasks.filter((t) => t.status !== 'DONE' && t.assigneeIds.includes(user.id));

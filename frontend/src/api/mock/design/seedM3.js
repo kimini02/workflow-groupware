@@ -2,7 +2,9 @@
 export function seedDesignAttendance({ db, m2state, newRecord, getRec, judge }) {
   const id = db.byName;
   // 정정 양식도 팀장 → 인사팀 결재선
-  m2state.forms.find((f) => f.code === 'ATTENDANCE_FIX').steps = [
+  const fix = m2state.forms.find((f) => f.code === 'ATTENDANCE_FIX');
+  fix.name = '출퇴근 정정';
+  fix.steps = [
     { lineKind: 'APPROVER', approverType: 'DEPT_HEAD' },
     { lineKind: 'APPROVER', approverType: 'ROLE', roleCode: 'CUSTOM_4' },
   ];

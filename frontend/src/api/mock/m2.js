@@ -583,6 +583,63 @@ export function installM2({ route, db, fail, created, need, userById, deptById, 
     return { ...doc.body };
   }
 
+  /** 결재 문서 '판단 도움' 자료 (시안 ⑦-2c·2e): 실제 서버에 없으면 생략되고 화면은 이 칸을 숨깁니다. */
+  const WD = ['일', '월', '화', '수', '목', '금', '토'];
+  function docContext(doc) {
+    const ctx = {};
+    const drafter = userById(doc.drafterId);
+    const titleOf = (id) => positionById(userById(id)?.positionId)?.name || '';
+    const names = doc.lines
+      .filter((l) => l.status !== 'SKIPPED')
+      .map((l) =>
+        l.rule?.includes('부서장') && !l.rule?.includes('상위') ? titleOf(l.approver.id) : l.approver.department,
+      );
+    ctx.handoverNote = db.handoverNotes?.[doc.body.handoverUserId] || '';
+    ctx.lineRule = `${formOf(doc.formCode).shortName === '휴가' ? '연차' : formOf(doc.formCode).shortName} 규칙(${names.join(' → ')})`;
+    if (doc.formCode === 'LEAVE') {
+      const b = balance(doc.drafterId, Number(doc.body.startDate.slice(0, 4)));
+      const days = doc.usedDays ?? leaveDays(doc.body).days;
+      const current = b.available + b.reserved;
+      ctx.balance = { current, after: doc.status === 'APPROVED' ? current : current - days };
+      const dates = [];
+      for (
+        let d = doc.body.startDate;
+        d <= doc.body.endDate && dates.length < 5;
+        d = new Date(Date.parse(`${d}T00:00:00Z`) + 86400000).toISOString().slice(0, 10)
+      )
+        dates.push(d);
+      ctx.team = dates.map((date) => ({
+        date,
+        label: `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))} ${WD[new Date(`${date}T00:00:00Z`).getUTCDay()]}`,
+        leavers: state.documents
+          .filter(
+            (d) =>
+              d.formCode === 'LEAVE' &&
+              d.id !== doc.id &&
+              ['IN_PROGRESS', 'APPROVED'].includes(d.status) &&
+              userById(d.drafterId)?.departmentId === drafter.departmentId &&
+              d.body.startDate <= date &&
+              d.body.endDate >= date,
+          )
+          .map((d) => userById(d.drafterId).name),
+        note: db.teamNotes?.[date] || '',
+      }));
+    }
+    if (doc.formCode === 'OVERTIME') {
+      const mins =
+        Number(doc.body.endTime.slice(0, 2)) * 60 +
+        Number(doc.body.endTime.slice(3, 5)) -
+        (Number(doc.body.startTime.slice(0, 2)) * 60 + Number(doc.body.startTime.slice(3, 5)));
+      ctx.week = {
+        rangeLabel: db.weekRange || '',
+        workedMinutes: db.weekWorkedMinutes ?? 0,
+        requestMinutes: mins,
+        limitMinutes: 52 * 60,
+      };
+    }
+    return ctx;
+  }
+
   function detailView(doc, user) {
     const form = formOf(doc.formCode);
     const mine = doc.drafterId === user.id;
@@ -612,6 +669,7 @@ export function installM2({ route, db, fail, created, need, userById, deptById, 
       customLine: doc.status === 'DRAFT' ? doc.customLine : undefined,
       references: doc.references,
       history: doc.history,
+      context: docContext(doc),
       myActions: {
         canApprove: turn,
         canReject: turn,
@@ -640,17 +698,31 @@ export function installM2({ route, db, fail, created, need, userById, deptById, 
   function lineNames(doc, viewer) {
     if (doc.status === 'DRAFT') return [];
     const steps = stepsOf(doc);
-    const people = [doc.drafter, ...doc.lines.map((l) => l.approver)];
+    const keep = (_, i) => i === 0 || doc.lines[i - 1].status !== 'SKIPPED';
+    const people = [doc.drafter, ...doc.lines.map((l) => l.approver)].filter(keep);
     return people.map((p, i) => {
       const user = userById(p?.id);
       const mine = viewer && p?.id === viewer.id;
       const last = i === people.length - 1 && people.length > 2;
       return {
         label: mine ? '나' : last ? p?.department || p?.name : p?.name,
-        status: steps[i],
+        status: steps.filter(keep)[i],
         userId: user?.id,
+        me: Boolean(mine),
       };
     });
+  }
+
+  /** 결재함 한 줄 아래 작은 글씨: 양식마다 핵심 한 줄 (사유·시간·금액) */
+  function bodySummary(doc) {
+    const b = doc.body;
+    if (doc.formCode === 'LEAVE')
+      return `${b.reason || ''}${b.reason ? ' · ' : ''}${doc.usedDays ?? leaveDays(b).days}일`;
+    if (doc.formCode === 'OVERTIME') return `${b.reason || ''} · ${b.startTime}-${b.endTime}`;
+    if (doc.formCode === 'FIELD_WORK') return `${b.place} · ${b.startTime}-${b.endTime}`;
+    if (doc.formCode === 'GENERAL')
+      return [b.purpose, b.amount ? `${Math.round(b.amount / 10000)}만 원` : ''].filter(Boolean).join(' · ');
+    return '';
   }
 
   function rowView(doc, viewer) {
@@ -668,6 +740,8 @@ export function installM2({ route, db, fail, created, need, userById, deptById, 
       status: doc.status,
       steps: stepsOf(doc),
       lineNames: lineNames(doc, viewer),
+      summary: bodySummary(doc),
+      myActionAt: viewer ? doc.lines.find((l) => l.approver?.id === viewer.id && l.actedAt)?.actedAt || null : null,
       currentApprover: current ? { name: current.approver.name, title: current.approver.title } : null,
     };
   }
@@ -708,7 +782,7 @@ export function installM2({ route, db, fail, created, need, userById, deptById, 
 
     if (db.design) {
       registerFieldWork(registerForm, fail);
-      seedDesignApprovals({ db, state, run, fail });
+      seedDesignApprovals({ db, state, run, fail, person: (id) => person(userById(id)) });
       return;
     }
 
@@ -836,16 +910,18 @@ export function installM2({ route, db, fail, created, need, userById, deptById, 
   /* ───────── 라우트: 양식 ───────── */
 
   route('GET', '/approval-forms', () =>
-    state.forms.map((f) => ({
-      code: f.code,
-      name: f.name,
-      shortName: f.shortName,
-      prefix: f.prefix,
-      description: f.description,
-      allowLineEdit: f.options.allowLineEdit,
-      approverStepCount: f.steps.filter((s) => s.lineKind === 'APPROVER').length,
-      referenceStepCount: f.steps.filter((s) => s.lineKind === 'REFERENCE').length,
-    })),
+    state.forms
+      .filter((f) => !f.hidden)
+      .map((f) => ({
+        code: f.code,
+        name: f.name,
+        shortName: f.shortName,
+        prefix: f.prefix,
+        description: f.description,
+        allowLineEdit: f.options.allowLineEdit,
+        approverStepCount: f.steps.filter((s) => s.lineKind === 'APPROVER').length,
+        referenceStepCount: f.steps.filter((s) => s.lineKind === 'REFERENCE').length,
+      })),
   );
 
   const formDetail = (f) => ({

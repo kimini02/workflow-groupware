@@ -39,3 +39,177 @@
   margin: 10px 44px 0;
   padding-bottom: 28px;
 }
+
+/* 결재 문서 '판단 도움' 칸 (시안 ⑦-2e 의 .hp·.cmp·.wk·.att 를 문서 화면용으로 옮김) */
+.pg-ToneApprovalMine .hl {
+  font-size: 12px;
+  font-weight: 700;
+  color: #1d4f98;
+  margin-bottom: 8px;
+}
+.pg-ToneApprovalMine .cmp {
+  border: 1px solid #e5e8eb;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.pg-ToneApprovalMine .cmp div {
+  display: grid;
+  grid-template-columns: 90px 1fr 1fr;
+  padding: 8px 10px;
+  font-size: 13px;
+  border-top: 1px solid #eef0f3;
+}
+.pg-ToneApprovalMine .cmp div:first-child {
+  border-top: 0;
+}
+.pg-ToneApprovalMine .cmp .h {
+  font-size: 11.5px;
+  color: #8b95a1;
+  background: #f7f8fa;
+}
+.pg-ToneApprovalMine .cmp .ch {
+  background: #f5f8fd;
+}
+.pg-ToneApprovalMine .cmp .r {
+  color: #e03a3e;
+}
+.pg-ToneApprovalMine .cmp span:first-child {
+  color: #6b7684;
+  font-size: 12.5px;
+}
+.pg-ToneApprovalMine .wkh .bar {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: #eef0f3;
+  overflow: hidden;
+}
+.pg-ToneApprovalMine .wkh .bar i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: #2456a0;
+}
+.pg-ToneApprovalMine .wkh .bar em {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #9db6dd;
+}
+.pg-ToneApprovalMine .wkh .lg {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: #4e5968;
+}
+.pg-ToneApprovalMine .wkh .lg b {
+  color: #191f28;
+}
+.pg-ToneApprovalMine .wkh p {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: #333d4b;
+}
+.pg-ToneApprovalMine .att {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px dashed #c9d0d8;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: #8b95a1;
+}
+.pg-ToneApprovalMine .att em {
+  font-style: normal;
+  font-size: 11.5px;
+}
+.pg-ToneApprovalMine .nt {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #8b95a1;
+  line-height: 1.5;
+}
+.pg-ToneApprovalMine textarea.cm4 {
+  width: 100%;
+  box-sizing: border-box;
+  resize: none;
+  font: inherit;
+  outline: 0;
+}
+.pg-ToneApprovalMine .bt4 button {
+  height: 42px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+.pg-ToneApprovalMine .bt4 button.rj4 {
+  background: #fff;
+}
+.pg-ToneApprovalMine .bt4 button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.pg-ToneApprovalMine button.wd4 {
+  width: 100%;
+  background: #fff;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+/* 결재 올리기 입력 칸: 시안의 div 모양을 실제 input/textarea/select 로 */
+.pg-ToneApprovalWrite input.in7,
+.pg-ToneApprovalWrite select.in7,
+.pg-ToneApprovalWrite textarea.in7 {
+  border: 0;
+  outline: 0;
+  font-family: inherit;
+  color: #191f28;
+  width: 100%;
+}
+.pg-ToneApprovalWrite textarea.in7 {
+  resize: none;
+  display: block;
+  padding-top: 10px;
+}
+.pg-ToneApprovalWrite input.in7:focus,
+.pg-ToneApprovalWrite select.in7:focus,
+.pg-ToneApprovalWrite textarea.in7:focus {
+  box-shadow: inset 0 0 0 1.5px #2456a0;
+}
+.pg-ToneApprovalWrite .row7 .in7:not(.dt7) {
+  width: auto;
+}
+.pg-ToneApprovalWrite .bt7 button {
+  height: 44px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #c9d0d8;
+  background: #fff;
+  border: 0;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: #333d4b;
+  cursor: pointer;
+}
+.pg-ToneApprovalWrite .bt7 button.pr {
+  background: #2456a0;
+  color: #fff;
+  box-shadow: none;
+}
+.pg-ToneApprovalWrite .bt7 button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pg-ToneApprovalWrite .ln7 b {
+  font-variant-numeric: tabular-nums;
+}
