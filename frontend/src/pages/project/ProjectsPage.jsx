@@ -1,196 +1,219 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, FolderKanban, FolderPlus, Search, Users } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { projectApi } from '@/api/project';
 import { useAuthStore } from '@/store/authStore';
 import { MENU } from '@/lib/permissions';
 import { getErrorMessage } from '@/lib/errors';
-import { cn } from '@/lib/cn';
-import { Badge, Button, Card, EmptyState, Input, PageHeader, PageLoader, Progress } from '@/components/ui';
-import { formatPeriod } from '@/lib/project';
-import { PersonAvatar, PriorityChip, ProjectFormModal, ProjectStatusBadge } from '@/components/project/ProjectBits';
+import { formatPeriod, shortName } from '@/lib/project';
+import { ProjectFormModal } from '@/components/project/ProjectBits';
+import { DtModal, DtPager, DtState, SearchIcon } from '@/components/detail/Dt';
+import '@/pages/design/detail.css';
 
-const STATUS_FILTERS = [
-  { value: '', label: '전체' },
-  { value: 'PROGRESS', label: '진행 중' },
-  { value: 'READY', label: '준비' },
-  { value: 'DONE', label: '완료' },
+const TABS = [
+  ['', '전체'],
+  ['PROGRESS', '진행 중'],
+  ['READY', '준비'],
+  ['DONE', '완료'],
 ];
-const PAGE_SIZE = 12;
-
-const SCOPE_NOTE = {
-  SELF: '내가 팀장이거나 멤버인 프로젝트만 보입니다.',
-  DEPT: '내 프로젝트와 우리 부서 팀장의 프로젝트가 보입니다.',
-  DEPT_TREE: '내 프로젝트와 우리 부서·하위 부서 팀장의 프로젝트가 보입니다.',
-  ALL: '회사의 모든 프로젝트가 보입니다.',
+const STATUS_TAG = {
+  PROGRESS: ['진행 중', 'bl'],
+  READY: ['준비', ''],
+  DONE: ['완료', 'gn'],
+  HOLD: ['보류', 'or'],
 };
+const PAGE_SIZE = 10;
 
-function ProjectCard({ p }) {
-  return (
-    <Card className="flex flex-col transition-shadow hover:shadow-sm">
-      <Link to={`/projects/${p.id}/board`} className="flex flex-1 flex-col gap-3 p-5">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-xs text-gray-500">
-              <span className="font-semibold tabular-nums text-gray-700">{p.key}</span>
-              <PriorityChip priority={p.priority} />
-              {p.myRole === 'LEADER' && <Badge tone="blue">담당</Badge>}
-              {p.myRole === 'MEMBER' && <Badge>멤버</Badge>}
-            </p>
-            <h2 className="mt-1 truncate text-[15px] font-semibold text-gray-900">{p.title}</h2>
-          </div>
-          <ProjectStatusBadge status={p.status} />
-        </div>
-        <p className="text-xs tabular-nums text-gray-500">{formatPeriod(p)}</p>
-        <div>
-          <div className="flex justify-between text-[13px]">
-            <span className="text-gray-600">
-              완료 {p.doneCount} / 전체 {p.taskCount}
-              {p.overdueCount > 0 && <span className="text-red-600"> · 지연 {p.overdueCount}</span>}
-            </span>
-            <span className="font-semibold tabular-nums text-gray-900">{p.progressPct}%</span>
-          </div>
-          <Progress value={p.progressPct} tone={p.status === 'DONE' ? 'green' : 'blue'} className="mt-1.5" />
-        </div>
-        <div className="mt-auto flex items-center justify-between border-t border-gray-100 pt-3 text-[13px] text-gray-600">
-          <span className="flex items-center gap-2">
-            <PersonAvatar person={p.leader} size="sm" />
-            {p.leader?.name} {p.leader?.title}
-          </span>
-          <span className="flex items-center gap-1 text-gray-500">
-            <Users size={14} /> {p.memberCount}명
-          </span>
-        </div>
-      </Link>
-    </Card>
-  );
-}
-
+/** 프로젝트 목록 (P1): 모든 프로젝트 · 끝난 프로젝트(`?ended=1`) · 업무 추가 팝업(`?newTask=1`) */
 export default function ProjectsPage() {
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
   const me = useAuthStore((s) => s.user);
   const canCreate = useAuthStore((s) => s.can(MENU.PROJECT, 'C'));
-  const scope = useAuthStore((s) => s.scopeOf(MENU.PROJECT));
-  const [status, setStatus] = useState('');
+  const ended = params.get('ended') === '1';
+  const status = ended ? 'DONE' : (params.get('status') || '').toUpperCase();
   const [q, setQ] = useState('');
   const [page, setPage] = useState(0);
   const [result, setResult] = useState(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(false);
+  const [tick, setTick] = useState(0);
   const [creating, setCreating] = useState(false);
+  const [pick, setPick] = useState('');
+  const newTask = params.get('newTask') === '1';
 
   useEffect(() => setPage(0), [status, q]);
 
-  const load = useCallback(async () => {
-    try {
-      setResult(
-        await projectApi.list({ status: status || undefined, q: q.trim() || undefined, page, size: PAGE_SIZE }),
-      );
-      setError('');
-    } catch (err) {
-      setError(getErrorMessage(err));
-    }
-  }, [status, q, page]);
-
   useEffect(() => {
-    const id = setTimeout(load, 200);
-    return () => clearTimeout(id);
-  }, [load]);
+    let alive = true;
+    setError(false);
+    const id = setTimeout(() => {
+      projectApi
+        .list({ status: status || undefined, q: q.trim() || undefined, page, size: newTask ? 100 : PAGE_SIZE })
+        .then((r) => alive && setResult(r))
+        .catch((err) => alive && (getErrorMessage(err), setError(true)));
+    }, 200);
+    return () => {
+      alive = false;
+      clearTimeout(id);
+    };
+  }, [status, q, page, tick, newTask]);
 
-  const rows = result?.content || [];
+  const rows = useMemo(() => result?.content || [], [result]);
   const info = result?.page;
+  const setStatus = (value) => {
+    const next = new URLSearchParams(params);
+    next.delete('ended');
+    if (value) next.set('status', value.toLowerCase());
+    else next.delete('status');
+    setParams(next);
+  };
+  const closeNewTask = () => {
+    const next = new URLSearchParams(params);
+    next.delete('newTask');
+    setParams(next, { replace: true });
+  };
+  const choices = rows.filter((p) => p.status !== 'DONE');
 
   return (
-    <>
-      <PageHeader
-        title="프로젝트"
-        description={SCOPE_NOTE[scope] || '볼 수 있는 프로젝트 목록입니다.'}
-        actions={
-          canCreate && (
-            <Button icon={FolderPlus} onClick={() => setCreating(true)}>
-              프로젝트 등록
-            </Button>
-          )
-        }
-      />
-
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <label className="w-full sm:w-64">
-          <span className="sr-only">프로젝트 검색</span>
-          <Input
-            icon={Search}
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="이름 또는 키"
-          />
-        </label>
-        <div role="group" aria-label="상태로 거르기" className="flex flex-wrap gap-1.5">
-          {STATUS_FILTERS.map((f) => (
-            <button
-              key={f.value}
-              type="button"
-              aria-pressed={status === f.value}
-              onClick={() => setStatus(f.value)}
-              className={cn(
-                'h-8 rounded-full px-3 text-[13px] font-medium transition-colors',
-                status === f.value
-                  ? 'bg-gray-900 text-white'
-                  : 'bg-white text-gray-600 ring-1 ring-gray-200 hover:bg-gray-50',
-              )}
-            >
-              {f.label}
+    <div className="pg-Dt pg-root">
+      <main className="main">
+        <div className="tt">
+          <h1>
+            {ended ? '끝난 프로젝트' : '프로젝트'}
+            <span>{info ? `${info.totalElements}개` : ''}</span>
+          </h1>
+          <div className="acts">
+            <label className="sch">
+              <SearchIcon />
+              <input placeholder="이름 또는 키" value={q} onChange={(e) => setQ(e.target.value)} />
+            </label>
+            {canCreate && (
+              <button type="button" className="b p" onClick={() => setCreating(true)}>
+                프로젝트 등록
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="tabs">
+          {TABS.map(([value, label]) => (
+            <button key={value} type="button" className={status === value ? 'on' : ''} onClick={() => setStatus(value)}>
+              {label}
             </button>
           ))}
         </div>
-      </div>
-
-      {error ? (
-        <EmptyState icon={FolderKanban} title="프로젝트를 불러오지 못했습니다" description={error} />
-      ) : !result ? (
-        <PageLoader />
-      ) : rows.length === 0 ? (
-        <EmptyState
-          icon={FolderKanban}
-          title={q || status ? '조건에 맞는 프로젝트가 없습니다' : '아직 참여한 프로젝트가 없습니다'}
-          description={
-            canCreate
-              ? '프로젝트를 등록하고 멤버를 추가해 보세요.'
-              : '프로젝트 담당 팀장이 멤버로 추가하면 여기에 보입니다.'
-          }
-        />
-      ) : (
-        <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))]">
-          {rows.map((p) => (
-            <ProjectCard key={p.id} p={p} />
-          ))}
-        </div>
-      )}
-
-      {info && info.totalPages > 1 && (
-        <div className="mt-4 flex items-center justify-between text-[13px] text-gray-500">
-          <span>
-            총 <b className="font-semibold text-gray-900">{info.totalElements}</b>개 · {info.number + 1} /{' '}
-            {info.totalPages} 쪽
-          </span>
-          <div className="flex gap-1">
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={ChevronLeft}
-              disabled={info.first}
-              onClick={() => setPage((p) => p - 1)}
-              aria-label="이전 쪽"
-            />
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={ChevronRight}
-              disabled={info.last}
-              onClick={() => setPage((p) => p + 1)}
-              aria-label="다음 쪽"
-            />
+        <div className="tbl" style={{ '--cols': '70px minmax(0,1fr) 150px 180px 130px 72px' }}>
+          <div className="tr th">
+            <span>키</span>
+            <span>프로젝트</span>
+            <span>담당</span>
+            <span>기간</span>
+            <span>진행</span>
+            <span className="r">상태</span>
           </div>
+          <DtState
+            loading={!result && !error}
+            error={error}
+            onRetry={() => setTick((n) => n + 1)}
+            empty={result && rows.length === 0}
+            emptyText={
+              q || status
+                ? '조건에 맞는 프로젝트가 없어요'
+                : ended
+                  ? '끝난 프로젝트가 없어요'
+                  : '아직 참여한 프로젝트가 없어요'
+            }
+          >
+            {rows.map((p) => {
+              const [label, tone] = STATUS_TAG[p.status] || [p.status, ''];
+              return (
+                <div
+                  key={p.id}
+                  className="tr two hv"
+                  role="link"
+                  tabIndex={0}
+                  onClick={() => navigate(`/projects/${p.id}/board`)}
+                  onKeyDown={(e) => e.key === 'Enter' && navigate(`/projects/${p.id}/board`)}
+                >
+                  <span className="m">
+                    <b>{p.key}</b>
+                  </span>
+                  <span className="ell">
+                    <b>{p.title}</b>
+                    <small>
+                      완료 {p.doneCount} / 전체 {p.taskCount}
+                      {p.overdueCount > 0 && <span style={{ color: '#e03a3e' }}> · 지연 {p.overdueCount}</span>}
+                    </small>
+                  </span>
+                  <span className="pp">
+                    <i>{shortName(p.leader?.name)}</i>
+                    {p.leader?.name}
+                  </span>
+                  <span className="m">{formatPeriod(p)}</span>
+                  <span>
+                    <span className={`bar2${p.status === 'DONE' ? ' dn' : ''}`}>
+                      <i style={{ width: `${p.progressPct}%`, display: 'block' }} />
+                    </span>
+                    <small style={{ display: 'block', marginTop: 4 }}>{p.progressPct}%</small>
+                  </span>
+                  <span className="r">
+                    <em className={`tag ${tone}`}>{label}</em>
+                  </span>
+                </div>
+              );
+            })}
+          </DtState>
         </div>
+        {info && (
+          <DtPager
+            page={page}
+            pages={info.totalPages}
+            total={info.totalElements}
+            from={page * PAGE_SIZE + 1}
+            to={page * PAGE_SIZE + rows.length}
+            onPage={setPage}
+          />
+        )}
+      </main>
+
+      {newTask && (
+        <DtModal
+          title="업무 추가"
+          onClose={closeNewTask}
+          footer={
+            <>
+              <button type="button" onClick={closeNewTask}>
+                취소
+              </button>
+              <button
+                type="button"
+                className="p"
+                disabled={!pick}
+                onClick={() => navigate(`/projects/${pick}/board?newTask=1`)}
+              >
+                다음
+              </button>
+            </>
+          }
+        >
+          <div className="fr" style={{ gridTemplateColumns: '80px 1fr' }}>
+            <label className="k" htmlFor="nt-project">
+              프로젝트
+            </label>
+            <select id="nt-project" className="in" value={pick} onChange={(e) => setPick(e.target.value)}>
+              <option value="">업무를 넣을 프로젝트 고르기</option>
+              {choices.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.key} · {p.title}
+                </option>
+              ))}
+            </select>
+          </div>
+          {!result && <p>불러오는 중이에요.</p>}
+          {result && choices.length === 0 && (
+            <p>
+              진행 중인 프로젝트가 없어요. <Link to="/projects">프로젝트 보기</Link>
+            </p>
+          )}
+        </DtModal>
       )}
 
       <ProjectFormModal
@@ -202,6 +225,6 @@ export default function ProjectsPage() {
           navigate(`/projects/${p.id}/board`);
         }}
       />
-    </>
+    </div>
   );
 }

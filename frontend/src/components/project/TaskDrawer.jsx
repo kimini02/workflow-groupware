@@ -88,14 +88,14 @@ export default function TaskDrawer({ taskId, members, onClose, onMoveStatus, onC
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-gray-900/25"
+      className="fixed inset-0 z-50 flex justify-end bg-[rgba(25,31,40,0.42)]"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="task-drawer-title"
-        className="flex h-full w-full max-w-[440px] flex-col overflow-y-auto bg-white shadow-[-12px_0_32px_rgba(17,24,39,0.12)]"
+        className="flex h-full w-full max-w-[420px] flex-col overflow-y-auto bg-white shadow-[-12px_0_32px_rgba(17,24,39,0.12)]"
       >
         <div className="flex items-center gap-2 border-b border-gray-100 px-5 py-4">
           {task && <span className="text-[13px] tabular-nums text-gray-500">{task.key}</span>}
