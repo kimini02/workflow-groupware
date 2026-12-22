@@ -58,7 +58,8 @@ const NoticeViewPage = lazyPage(() => import('./pages/notice/NoticeViewPage'));
 const NoticeWritePage = lazyPage(() => import('./pages/notice/NoticeWritePage'));
 const EdocSentPage = lazyPage(() => import('./pages/edoc/EdocSentPage'));
 const EdocSignPage = lazyPage(() => import('./pages/edoc/EdocSignPage'));
-const EdocInboxPage = lazyPage(() => import('./pages/edoc/EdocSignPage').then((m) => ({ default: m.EdocInboxRedirect })));
+const EdocInboxPage = lazyPage(() => import('./pages/edoc/EdocInboxPage'));
+const EdocTemplatesPage = lazyPage(() => import('./pages/edoc/EdocTemplatesPage'));
 const EdocSendPage = lazyPage(() => import('./pages/edoc/EdocSendPage'));
 const EdocPreviewPage = lazyPage(() => import('./pages/edoc/EdocPreviewPage'));
 const EdocArchivePage = lazyPage(() => import('./pages/edoc/EdocArchivePage'));
@@ -139,6 +140,7 @@ function App() {
           <Route path="/edocs/send" element={<EdocSendPage />} />
           <Route path="/edocs/send/preview" element={<EdocPreviewPage />} />
           <Route path="/edocs/archive" element={<EdocArchivePage />} />
+          <Route path="/edocs/templates" element={<EdocTemplatesPage />} />
           <Route path="/org-chart" element={<OrgChartPage />} />
           <Route path="/org-chart/list" element={<OrgListPage />} />
           <Route path="/chat" element={<ChatPage />} />

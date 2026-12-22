@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { edocApi } from '@/api/edoc';
 import { getErrorMessage } from '@/lib/errors';
 import { toast } from '@/lib/toast';
@@ -16,28 +16,6 @@ const korDate = (d) => {
   return `${x.getMonth() + 1}월 ${x.getDate()}일(${WD[x.getDay()]})`;
 };
 const left = (n) => (n < 0 ? `${-n}일 지남` : n === 0 ? '오늘 마감' : `${n}일 남음`);
-
-/** 받은 문서함: 서명할 문서가 있으면 그 문서의 서명 화면으로, 없으면 안내 */
-export function EdocInboxRedirect() {
-  const [params] = useSearchParams();
-  const [state, setState] = useState({ loading: true });
-  useEffect(() => {
-    let alive = true;
-    edocApi
-      .inbox()
-      .then((list) => alive && setState({ list }))
-      .catch((err) => alive && setState({ missing: err?.response?.status === 404, error: getErrorMessage(err) }));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  if (state.loading) return <PageLoader />;
-  if (state.missing) return <ComingSoon name="전자문서" />;
-  if (state.error) return <EmptyState title={state.error} />;
-  const pool = params.get('all') ? state.list : state.list.filter((d) => d.status === 'PENDING');
-  if (pool.length) return <Navigate to={`/edocs/${pool[0].id}/sign`} replace />;
-  return <EmptyState title="서명할 문서가 없어요" description="인사팀이 문서를 보내면 여기에 나타나요." />;
-}
 
 /** 서명 화면 (시안 ⑦-11b): 왼쪽은 인사 정보가 채워진 원본, 오른쪽은 읽음 표시 · 서명 · 동의 */
 export default function EdocSignPage() {

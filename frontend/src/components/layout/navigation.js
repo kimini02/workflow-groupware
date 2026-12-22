@@ -221,7 +221,7 @@ export const WORKSPACE_MENUS = [
         {
           title: '받은 문서',
           items: [
-            { label: '서명할 문서', to: '/edocs/inbox', badge: 'sign' },
+            { label: '서명할 문서', to: '/edocs/inbox', badge: 'sign', noQuery: true },
             { label: '받은 문서 전체', to: '/edocs/inbox?all=1' },
           ],
         },
@@ -230,7 +230,7 @@ export const WORKSPACE_MENUS = [
           visible: isAdminUser,
           items: [
             { label: '보낸 문서', to: '/edocs' },
-            { label: '문서 양식', soon: true, to: soon('문서 양식'), badge: 'docForms' },
+            { label: '문서 양식', to: '/edocs/templates', badge: 'docForms' },
             { label: '완료 문서 보관', to: '/edocs/archive' },
           ],
         },
@@ -374,6 +374,7 @@ export function isItemActive(item, pathname, search = '') {
   if (item.box === undefined) {
     // /approvals/new 처럼 쿼리로 구분되는 항목이 같은 경로에 여럿 있으면 쿼리가 맞는 것만
     const q = item.to.split('?')[1];
+    if (item.noQuery) return params.toString() === '';
     return q ? new URLSearchParams(q).toString() === params.toString() : true;
   }
   const param = params.get('box');

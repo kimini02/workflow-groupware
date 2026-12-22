@@ -22,6 +22,11 @@ export const edocApi = {
   /** POST /edocs/sent/:id/recall → { ok } 보내기 취소(회수) */
   recall: (id) => unwrap(api.post(`/edocs/sent/${id}/recall`)),
 
+  /** GET /edocs/templates?q → [{ id, name, desc, pages, usedCount, updatedAt:'YYYY-MM-DD', fieldCount }] 인사 문서 양식 */
+  templates: (params) => unwrap(api.get('/edocs/templates', { params })),
+  /** GET /edocs/templates/:id → { id, name, desc, pages, usedCount, updatedAt, fields:[칸 이름], note } */
+  template: (id) => unwrap(api.get(`/edocs/templates/${id}`)),
+
   /** GET /edocs/inbox → [{ id, title, from:'인사팀 김하은', sentDate, due, daysLeft, status:'PENDING'|'SIGNED' }] 내가 받은 문서 */
   inbox: () => unwrap(api.get('/edocs/inbox')),
   /**
