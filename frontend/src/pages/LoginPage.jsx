@@ -95,7 +95,6 @@ export default function LoginPage() {
             onChange={(e) => setTenantCode(e.target.value)}
             placeholder="회사 코드를 입력하세요"
             autoComplete="organization"
-            className="h-11"
             maxLength={40}
             required
           />
@@ -108,7 +107,6 @@ export default function LoginPage() {
             onChange={(e) => setUserId(e.target.value)}
             placeholder="아이디를 입력하세요"
             autoComplete="username"
-            className="h-11"
             required
           />
         </Field>
@@ -120,7 +118,6 @@ export default function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             placeholder="비밀번호를 입력하세요"
             autoComplete="current-password"
-            className="h-11"
             required
           />
         </Field>
