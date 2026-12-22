@@ -149,7 +149,7 @@ export default function ApprovalDraftPage() {
   useEffect(() => {
     approvalFormApi
       .list()
-      .then(setForms)
+      .then((list) => setForms(list.filter((f) => !f.custom)))
       .catch((err) => setLoadError(getErrorMessage(err)));
     userLookupApi
       .search({ size: 100 })

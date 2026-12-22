@@ -253,7 +253,7 @@ export const ADMIN_GROUPS = [
     visible: isAdminUser,
     items: [
       { label: '회사 정보', soon: true, to: '/company/info' },
-      { label: '회사 설정', soon: true, to: '/company/settings' },
+      { label: '회사 설정', to: '/company/settings', noEntry: true },
     ],
   },
   {
@@ -270,7 +270,7 @@ export const ADMIN_GROUPS = [
     title: '업무 규칙',
     items: [
       { label: '결재 양식', to: '/approval-forms', visible: (ctx) => ctx.can(MENU.APPROVAL_FORM) },
-      { label: '근무 시간', soon: true, to: '/work-rules/hours', visible: isAdminUser },
+      { label: '근무 시간', to: '/work-rules/hours', noEntry: true, visible: isAdminUser },
     ],
   },
   {
@@ -292,8 +292,8 @@ export const ADMIN_GROUPS = [
   },
 ];
 
-/** 화면이 아직 없는(soon) 항목을 건너뛴 첫 항목의 경로 */
-const firstReal = (groups) => groups.flatMap((g) => g.items).find((item) => !item.soon && item.to)?.to ?? null;
+/** 화면이 아직 없는(soon) 항목과 입구로 쓰지 않는(noEntry) 항목을 건너뛴 첫 항목의 경로 */
+const firstReal = (groups) => groups.flatMap((g) => g.items).find((item) => !item.soon && !item.noEntry && item.to)?.to ?? null;
 
 const pathOf = (to) => to.split('?')[0];
 

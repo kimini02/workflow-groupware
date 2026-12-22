@@ -1,0 +1,58 @@
+.pg-ToneAdminSettings{font-family:'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:14px;color:#191f28;word-break:keep-all}
+.pg-ToneAdminSettings a{color:inherit;text-decoration:none}
+.pg-ToneAdminSettings .av2{background:#e8eef7;color:#1d4f98;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.pg-ToneAdminSettings .hh{display:flex;align-items:center;gap:12px;margin-top:28px}
+.pg-ToneAdminSettings .hh h1{margin:0;font-size:24px;font-weight:800}
+.pg-ToneAdminSettings .hh span{font-size:14px;color:#4e5968}
+.pg-ToneAdminSettings .hh .add{margin-left:auto;height:38px;padding:0 16px;border-radius:4px;background:#2456a0;color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center}
+.pg-ToneAdminSettings .cols{display:grid;gap:28px;margin-top:20px}
+.pg-ToneAdminSettings .seg{display:inline-flex;border-radius:4px;box-shadow:inset 0 0 0 1px #d1d6db;overflow:hidden}
+.pg-ToneAdminSettings .seg span{height:38px;padding:0 18px;display:flex;align-items:center;font-size:14px;color:#4e5968;box-shadow:inset -1px 0 0 #d1d6db}
+.pg-ToneAdminSettings .seg span:last-child{box-shadow:none}
+.pg-ToneAdminSettings .seg span.on{background:#2456a0;color:#fff;font-weight:700}
+.pg-ToneAdminSettings .in{height:40px;border-radius:4px;box-shadow:inset 0 0 0 1px #d1d6db;padding:0 12px;display:flex;align-items:center;font-size:14px;box-sizing:border-box;background:#fff}
+.pg-ToneAdminSettings .in.sel:after{content:'▾';margin-left:auto;font-size:10px;color:#4e5968}
+.pg-ToneAdminSettings .q{margin:0 0 8px;font-size:14.5px;font-weight:700;color:#191f28}
+.pg-ToneAdminSettings .qh{margin:7px 0 0;font-size:13px;color:#6b7684;line-height:1.5}
+.pg-ToneAdminSettings .blk{margin-top:22px}
+.pg-ToneAdminSettings .blk:first-child{margin-top:0}
+.pg-ToneAdminSettings .row{display:flex;align-items:center;gap:8px}
+.pg-ToneAdminSettings .chip{height:32px;padding:0 12px;border-radius:16px;box-shadow:inset 0 0 0 1px #c9d0d8;display:flex;align-items:center;font-size:13.5px;color:#4e5968}
+.pg-ToneAdminSettings .chip.on{box-shadow:inset 0 0 0 1.5px #2456a0;color:#1d4f98;font-weight:700;background:#f5f8fd}
+.pg-ToneAdminSettings .chip.add{box-shadow:none;border:1px dashed #b0b8c1;color:#4e5968;box-sizing:border-box}
+.pg-ToneAdminSettings .eff{border-left:1px solid #e5e8eb;padding-left:26px}
+.pg-ToneAdminSettings .eff h4{margin:0;font-size:15px;font-weight:800}
+.pg-ToneAdminSettings .eb{margin-top:12px;padding:14px 16px;background:#f5f8fd;border-radius:6px;font-size:14px;line-height:1.6;color:#191f28}
+.pg-ToneAdminSettings .eb b{font-weight:800}
+.pg-ToneAdminSettings .eb .ch{color:#1d4f98;font-weight:700}
+.pg-ToneAdminSettings .el{margin:14px 0 0;padding:0;list-style:none;font-size:13.5px;color:#333d4b;line-height:1.55}
+.pg-ToneAdminSettings .el li{padding:10px 0;border-top:1px solid #eef0f3}
+.pg-ToneAdminSettings .el li:first-child{border-top:0;padding-top:0}
+.pg-ToneAdminSettings .el em{font-style:normal;color:#6b7684}
+.pg-ToneAdminSettings .lnk{display:inline-block;margin-top:12px;font-size:13.5px;color:#1d4f98;font-weight:700}
+.pg-ToneAdminSettings .btn{display:flex;align-items:center;gap:8px;margin-top:22px}
+.pg-ToneAdminSettings .btn a{height:44px;padding:0 18px;border-radius:4px;display:flex;align-items:center;font-size:14px;font-weight:700}
+.pg-ToneAdminSettings .btn .o{margin-left:auto;box-shadow:inset 0 0 0 1px #c9d0d8;color:#333d4b}
+.pg-ToneAdminSettings .btn .p{background:#2456a0;color:#fff}
+.pg-ToneAdminSettings .fm2{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:16px;row-gap:18px;align-items:start;margin-top:22px}
+.pg-ToneAdminSettings .fm2 .k{padding-top:10px;font-size:14px;color:#4e5968}
+.pg-ToneAdminSettings .fm2 .k.b{padding-top:0}
+.pg-ToneAdminSettings .fm2>.seg{justify-self:start}
+.pg-ToneAdminSettings .bt2{display:flex;align-items:center;gap:8px;margin-top:24px;padding-top:16px;border-top:1px solid #e5e8eb}
+.pg-ToneAdminSettings .bt2 a{height:44px;padding:0 18px;border-radius:4px;display:flex;align-items:center;font-size:14px;font-weight:700}
+.pg-ToneAdminSettings .bt2 .g{padding:0;color:#4e5968;font-weight:500}
+.pg-ToneAdminSettings .bt2 .o{margin-left:auto;box-shadow:inset 0 0 0 1px #c9d0d8;color:#333d4b}
+.pg-ToneAdminSettings .bt2 .p{background:#2456a0;color:#fff}
+.pg-ToneAdminSettings .lock{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px;color:#4e5968;line-height:1.5}
+.pg-ToneAdminSettings .lock svg{flex:none;width:14px;height:14px;margin-top:2px;fill:none;stroke:#6b7684;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pg-ToneAdminSettings .tb{display:flex;gap:26px;margin-top:18px;border-bottom:1px solid #e5e8eb}
+.pg-ToneAdminSettings .tb a{height:44px;display:flex;align-items:center;font-size:15px;color:#6b7684}
+.pg-ToneAdminSettings .tb .on{color:#191f28;font-weight:700;box-shadow:inset 0 -2px 0 #191f28}
+.pg-ToneAdminSettings .cols{grid-template-columns:minmax(0,1fr) 360px;margin-top:26px}
+.pg-ToneAdminSettings .fm{display:grid;grid-template-columns:minmax(0,1fr);row-gap:0}
+.pg-ToneAdminSettings .it .k{padding-top:10px;font-size:14.5px;font-weight:700;color:#191f28}
+.pg-ToneAdminSettings .it{display:grid;grid-template-columns:200px minmax(0,1fr);column-gap:24px;padding:20px 0;border-top:1px solid #eef0f3}
+.pg-ToneAdminSettings .it:first-child{border-top:0;padding-top:0}
+.pg-ToneAdminSettings .it .q{margin:0;padding-top:9px}
+.pg-ToneAdminSettings .it .qh{margin-top:8px}
+.pg-ToneAdminSettings .num{display:flex;align-items:center;gap:8px;font-size:14px;color:#333d4b}

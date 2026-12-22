@@ -38,6 +38,8 @@ const AttendanceMonthlyPage = lazyPage(() => import('./pages/attendance/Attendan
 const LeaveAdminPage = lazyPage(() => import('./pages/leave/LeaveAdminPage'));
 
 const ComingSoonPage = lazyPage(() => import('./pages/ComingSoonPage'));
+const WorkHoursPage = lazyPage(() => import('./pages/admin/WorkHoursPage'));
+const CompanySettingsPage = lazyPage(() => import('./pages/admin/CompanySettingsPage'));
 
 // AI 비서 (v2)
 const AssistantPage = lazyPage(() => import('./pages/AssistantPage'));
@@ -65,7 +67,7 @@ const ProjectMeetingsPage = lazyPage(() => import('./pages/project/ProjectMeetin
 const ProjectFilesPage = lazyPage(() => import('./pages/project/ProjectFilesPage'));
 const MeetingDraftPage = lazyPage(() => import('./pages/project/MeetingDraftPage'));
 const WeeklyReportPage = lazyPage(() => import('./pages/project/WeeklyReportPage'));
-const ApprovalFormEditPage = lazyPage(() => import('./pages/design/ToneAdminForms'));
+const ApprovalFormEditPage = lazyPage(() => import('./pages/approval/ApprovalFormBuilderPage'));
 
 function App() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -88,8 +90,6 @@ function App() {
           {[
             '/soon',
             '/company/info',
-            '/company/settings',
-            '/work-rules/hours',
             '/attendance/close',
             '/ai-usage',
             '/org/positions',
@@ -198,6 +198,16 @@ function App() {
               </RequirePermission>
             }
           />
+          <Route
+            path="/approval-forms/:code"
+            element={
+              <RequirePermission menu={MENU.APPROVAL_FORM}>
+                <ApprovalFormEditPage />
+              </RequirePermission>
+            }
+          />
+          <Route path="/work-rules/hours" element={<WorkHoursPage />} />
+          <Route path="/company/settings" element={<CompanySettingsPage />} />
           <Route path="/leaves" element={<MyLeavePage />} />
           <Route
             path="/attendance"

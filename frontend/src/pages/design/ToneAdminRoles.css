@@ -1,0 +1,57 @@
+.pg-ToneAdminRoles{font-family:'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:14px;color:#191f28;word-break:keep-all}
+.pg-ToneAdminRoles a{color:inherit;text-decoration:none}
+.pg-ToneAdminRoles .av2{background:#e8eef7;color:#1d4f98;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.pg-ToneAdminRoles .hh{display:flex;align-items:center;gap:12px;margin-top:28px}
+.pg-ToneAdminRoles .hh h1{margin:0;font-size:24px;font-weight:800}
+.pg-ToneAdminRoles .hh span{font-size:14px;color:#4e5968}
+.pg-ToneAdminRoles .hh .add{margin-left:auto;height:38px;padding:0 16px;border-radius:4px;background:#2456a0;color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center}
+.pg-ToneAdminRoles .cols{display:grid;grid-template-columns:232px minmax(0,1fr);gap:28px;margin-top:20px}
+.pg-ToneAdminRoles .rk{font-size:12.5px;color:#6b7684;font-weight:700;margin:0 10px 6px}
+.pg-ToneAdminRoles .rk.mt{margin-top:22px}
+.pg-ToneAdminRoles .ro{display:flex;align-items:center;gap:8px;height:46px;padding:0 12px;border-radius:4px;font-size:14.5px;color:#333d4b}
+.pg-ToneAdminRoles .ro b{font-weight:600;flex:1}
+.pg-ToneAdminRoles .ro small{font-size:13px;color:#6b7684;font-variant-numeric:tabular-nums}
+.pg-ToneAdminRoles .ro svg{width:13px;height:13px;fill:none;stroke:#8b95a1;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pg-ToneAdminRoles .ro.on{background:#f5f8fd;box-shadow:inset 3px 0 0 #2456a0;color:#1d4f98}
+.pg-ToneAdminRoles .ro.on b{font-weight:800}
+.pg-ToneAdminRoles .rhelp{margin:18px 10px 0;padding-top:16px;border-top:1px solid #eef0f3;font-size:13px;color:#6b7684;line-height:1.6}
+.pg-ToneAdminRoles .dp{border-left:1px solid #e5e8eb;padding-left:28px;min-width:0}
+.pg-ToneAdminRoles .dh{display:flex;align-items:center;gap:10px}
+.pg-ToneAdminRoles .dh h3{margin:0;font-size:21px;font-weight:800}
+.pg-ToneAdminRoles .tag{height:24px;padding:0 9px;border-radius:12px;background:#f2f4f6;color:#4e5968;font-size:12.5px;font-weight:600;display:flex;align-items:center}
+.pg-ToneAdminRoles .dh .lk{margin-left:auto;display:flex;gap:18px;font-size:13.5px;color:#4e5968}
+.pg-ToneAdminRoles .dh .lk .x{color:#e03a3e}
+.pg-ToneAdminRoles .ds{margin:6px 0 0;font-size:14px;color:#4e5968}
+.pg-ToneAdminRoles .tb{display:flex;gap:22px;margin-top:18px;border-bottom:1px solid #e5e8eb}
+.pg-ToneAdminRoles .tb a{height:42px;display:flex;align-items:center;font-size:14.5px;color:#6b7684}
+.pg-ToneAdminRoles .tb a b{margin-left:5px;font-weight:600}
+.pg-ToneAdminRoles .tb .on{color:#191f28;font-weight:700;box-shadow:inset 0 -2px 0 #191f28}
+.pg-ToneAdminRoles .sum{margin-top:16px;padding:0 2px;display:grid;grid-template-columns:112px minmax(0,1fr);row-gap:7px;font-size:13.5px;line-height:1.5}
+.pg-ToneAdminRoles .sum .k{color:#4e5968}
+.pg-ToneAdminRoles .sum .v{color:#191f28}
+.pg-ToneAdminRoles .sum .v i{font-style:normal;color:#b0b8c1;margin:0 6px}
+.pg-ToneAdminRoles .sum .v .nw{color:#1d4f98;font-weight:700}
+.pg-ToneAdminRoles .pg{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px 64px 64px 190px;align-items:center;column-gap:8px;padding:0 12px}
+.pg-ToneAdminRoles .pg.th{height:40px;margin-top:16px;background:#f7f8fa;border-bottom:1px solid #e5e8eb;font-size:12.5px;color:#6b7684}
+.pg-ToneAdminRoles .pg.th span:not(:first-child){text-align:center}
+.pg-ToneAdminRoles .pg.th span:last-child{text-align:left}
+.pg-ToneAdminRoles .gp{height:30px;display:flex;align-items:flex-end;padding:0 12px 5px;font-size:12px;font-weight:700;color:#8b95a1;box-sizing:border-box}
+.pg-ToneAdminRoles .pg.r{height:42px;border-bottom:1px solid #eef0f3;font-size:14px}
+.pg-ToneAdminRoles .pg.r .n{color:#191f28;font-weight:500}
+.pg-ToneAdminRoles .pg.r .n.off{color:#8b95a1;font-weight:400}
+.pg-ToneAdminRoles .pg.r.ch{background:#f5f8fd;box-shadow:inset 3px 0 0 #2456a0}
+.pg-ToneAdminRoles .c{display:flex;justify-content:center}
+.pg-ToneAdminRoles .cb{width:18px;height:18px;border-radius:4px;box-shadow:inset 0 0 0 1.5px #b0b8c1;background:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:800}
+.pg-ToneAdminRoles .cb.on{background:#2456a0;box-shadow:none}
+.pg-ToneAdminRoles .na{color:#d1d6db;font-size:13px}
+.pg-ToneAdminRoles .dd{height:32px;border-radius:4px;box-shadow:inset 0 0 0 1px #d1d6db;display:flex;align-items:center;padding:0 10px;font-size:13px;color:#333d4b;box-sizing:border-box;width:170px}
+.pg-ToneAdminRoles .dd:after{content:'▾';margin-left:auto;font-size:10px;color:#4e5968}
+.pg-ToneAdminRoles .dd.off{color:#b0b8c1;box-shadow:inset 0 0 0 1px #eef0f3}
+.pg-ToneAdminRoles .dd.off:after{color:#d1d6db}
+.pg-ToneAdminRoles .dash{font-size:13px;color:#d1d6db;padding-left:2px}
+.pg-ToneAdminRoles .sv{display:flex;align-items:center;gap:10px;margin-top:18px;padding:14px 16px;border-radius:6px;box-shadow:inset 0 0 0 1px #e5e8eb}
+.pg-ToneAdminRoles .sv .m{font-size:14px;color:#333d4b}
+.pg-ToneAdminRoles .sv .m b{color:#1d4f98}
+.pg-ToneAdminRoles .sv a{height:40px;padding:0 18px;border-radius:4px;display:flex;align-items:center;font-size:14px;font-weight:700}
+.pg-ToneAdminRoles .sv .o{margin-left:auto;box-shadow:inset 0 0 0 1px #c9d0d8;color:#333d4b}
+.pg-ToneAdminRoles .sv .p{background:#2456a0;color:#fff}

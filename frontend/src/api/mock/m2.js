@@ -918,6 +918,7 @@ export function installM2({ route, db, fail, created, need, userById, deptById, 
         shortName: f.shortName,
         prefix: f.prefix,
         description: f.description,
+        custom: Boolean(f.custom),
         allowLineEdit: f.options.allowLineEdit,
         approverStepCount: f.steps.filter((s) => s.lineKind === 'APPROVER').length,
         referenceStepCount: f.steps.filter((s) => s.lineKind === 'REFERENCE').length,
@@ -977,6 +978,105 @@ export function installM2({ route, db, fail, created, need, userById, deptById, 
       userId: s.approverType === 'USER' ? Number(s.userId) : undefined,
     }));
     return formDetail(form);
+  });
+
+  /* 양식 만들기 (칸 · AI 초안은 목업) */
+  const DEFAULT_FIELDS = [
+    { id: 'f1', type: 'text', label: '제목', required: true, hint: '', placeholder: '제목을 적어 주세요' },
+    { id: 'f2', type: 'longtext', label: '내용', required: true, hint: '', placeholder: '내용을 적어 주세요' },
+  ];
+  const cleanFields = (list) =>
+    (Array.isArray(list) ? list : []).map((x, i) => ({
+      id: String(x.id || `f${i + 1}`),
+      type: ['text', 'longtext', 'period', 'amount', 'select', 'person', 'file'].includes(x.type) ? x.type : 'text',
+      label: String(x.label || '').trim() || '이름 없는 칸',
+      required: Boolean(x.required),
+      hint: String(x.hint || ''),
+      placeholder: String(x.placeholder || ''),
+    }));
+
+  route('GET', '/approval-forms/:code/fields', (ctx) => {
+    need(ctx, 'APPROVAL_FORM', 'V');
+    const form = formOf(ctx.path.code);
+    return { fields: form.fields || DEFAULT_FIELDS };
+  });
+
+  route('PUT', '/approval-forms/:code/fields', (ctx) => {
+    need(ctx, 'APPROVAL_FORM', 'U');
+    const form = formOf(ctx.path.code);
+    form.fields = cleanFields(ctx.body.fields);
+    return { fields: form.fields };
+  });
+
+  route('POST', '/approval-forms/ai-draft', (ctx) => {
+    need(ctx, 'APPROVAL_FORM', 'U');
+    const prompt = String(ctx.body.prompt || '').trim();
+    if (!prompt) fail(400, 'INVALID_INPUT_VALUE', '어떤 양식인지 적어 주세요.');
+    const name = (prompt.match(/(\S+?)\s*(신청서|신청|보고서|요청서|요청)/)?.[1] || prompt.slice(0, 8)) + ' 신청';
+    const trip = prompt.includes('출장');
+    const chief = trip ? db.users.find((u) => u.name === '서민재') : null;
+    const hr = trip && Boolean(roleByCode('CUSTOM_4'));
+    return {
+      name: trip ? '출장 신청' : name,
+      prefix: trip ? 'BT' : 'XX',
+      steps: trip
+        ? [
+            { lineKind: 'APPROVER', approverType: 'DEPT_HEAD' },
+            ...(chief ? [{ lineKind: 'APPROVER', approverType: 'USER', userId: chief.id }] : []),
+            ...(hr ? [{ lineKind: 'REFERENCE', approverType: 'ROLE', roleCode: 'CUSTOM_4' }] : []),
+          ]
+        : null,
+      fields: cleanFields(
+        trip
+          ? [
+              { type: 'text', label: '출장지', required: true, placeholder: '예: 부산 고객사' },
+              { type: 'period', label: '출장 기간', required: true },
+              { type: 'longtext', label: '출장 목적', required: true, placeholder: '무엇을 하러 가는지 적어 주세요' },
+              { type: 'amount', label: '예상 경비', required: true, hint: '교통비·숙박비를 합쳐 적어 주세요' },
+              { type: 'person', label: '동행자' },
+              { type: 'file', label: '일정표' },
+            ]
+          : [
+              { type: 'text', label: '제목', required: true },
+              { type: 'longtext', label: '내용', required: true },
+              { type: 'file', label: '첨부 파일' },
+            ],
+      ),
+    };
+  });
+
+  route('POST', '/approval-forms', (ctx) => {
+    need(ctx, 'APPROVAL_FORM', 'U');
+    const { name, prefix, fields, steps, options } = ctx.body || {};
+    if (!String(name || '').trim()) fail(400, 'INVALID_INPUT_VALUE', '양식 이름을 적어 주세요.');
+    if (!/^[A-Z]{2}$/.test(prefix || '')) fail(400, 'INVALID_INPUT_VALUE', '문서 번호 앞글자는 영문 대문자 두 글자예요.');
+    if (state.forms.some((f) => f.prefix === prefix)) fail(409, 'DUPLICATE_RESOURCE', '이미 쓰는 앞글자예요.');
+    if (!Array.isArray(steps) || !steps.some((s) => s.lineKind === 'APPROVER'))
+      fail(400, 'INVALID_APPROVAL_STEPS', '결재자 단계가 하나 이상 있어야 합니다.');
+    const form = {
+      code: `CUSTOM_${prefix}`,
+      name: String(name).trim(),
+      shortName: String(name).trim(),
+      prefix,
+      description: '직접 만든 양식',
+      custom: true,
+      fields: cleanFields(fields),
+      options: {
+        dedupeApprover: options?.dedupeApprover !== false,
+        fallbackToUpper: options?.fallbackToUpper !== false,
+        skipSelf: options?.skipSelf !== false,
+        allowLineEdit: Boolean(options?.allowLineEdit),
+      },
+      steps: steps.map((s) => ({
+        lineKind: s.lineKind,
+        approverType: s.approverType,
+        roleCode: s.approverType === 'ROLE' ? s.roleCode : undefined,
+        userId: s.approverType === 'USER' ? Number(s.userId) : undefined,
+      })),
+    };
+    state.forms.push(form);
+    state.docNo[prefix] = 0;
+    return created(formDetail(form));
   });
 
   route('POST', '/approval-forms/:code/line-preview', (ctx) => {

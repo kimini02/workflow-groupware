@@ -14,6 +14,7 @@ import { installProjectExtra } from './projectExtra';
 import { installAssistant } from './assistant';
 import { installEdoc } from './edoc';
 import { installOrgChat } from './orgChat';
+import { installAdminRules } from './adminRules';
 
 // 목업 시나리오: 기본(default) | design(V2-UI-02 디자인 시안과 같은 회사·사람·날짜)
 export const SCENARIO = import.meta.env.VITE_MOCK_SCENARIO || 'default';
@@ -477,7 +478,11 @@ route('GET', '/users', (ctx) => {
 
   const rows = base
     .filter((u) => !status || u.status === status)
-    .sort((a, b) => a.name.localeCompare(b.name, 'ko'))
+    .sort((a, b) =>
+      ctx.params.sort === 'hireDate,desc'
+        ? String(b.hireDate || '').localeCompare(String(a.hireDate || '')) || b.id - a.id
+        : a.name.localeCompare(b.name, 'ko'),
+    )
     .map(userListView);
 
   return { ...page(rows, ctx.params), statusCounts };
@@ -852,6 +857,7 @@ installProjectExtra({ route, db, fail, created, userById, positionById, callRout
 installAssistant({ route, db, fail, userById, deptById, callRoute, m2 });
 installEdoc({ route, fail, created, userById, deptById });
 installOrgChat({ route, db, fail, created, userById, deptById, positionById });
+installAdminRules({ route, db, fail, need, created, userById, deptById });
 
 /* ───────── 어댑터 ───────── */
 

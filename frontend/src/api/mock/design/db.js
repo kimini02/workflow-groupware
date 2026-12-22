@@ -104,12 +104,17 @@ export function createDesignDb() {
       HOLIDAY: p(['V']),
     },
     CUSTOM_4: {
+      APPROVAL_INBOX: p(['V']),
+      APPROVAL_DRAFT: p(['C']),
+      MY_ATTENDANCE: p(['V', 'C']),
       LEAVE_ADMIN: p(['V', 'C', 'U'], 'ALL'),
       DEPARTMENT: p(['V']),
       EMPLOYEE: p(['V', 'C', 'U'], 'ALL'),
-      ATTENDANCE_MONTHLY: p(['V'], 'ALL'),
+      ATTENDANCE_MONTHLY: p(['V', 'U'], 'ALL'),
       APPROVAL_FORM: p(['V', 'U']),
       ROLE: p(['V']),
+      PROJECT: p(['V'], 'DEPT'),
+      HOLIDAY: p(['V']),
     },
     CUSTOM_5: { ATTENDANCE_MONTHLY: p(['V', 'U'], 'ALL'), HOLIDAY: p(['V', 'C', 'U', 'D']) },
     CUSTOM_6: { APPROVAL_INBOX: p(['V']) },
@@ -202,8 +207,8 @@ export function createDesignDb() {
     // 인사팀 4
     ['조은비', '인사팀', '팀장', L, '2020-08-03'],
     ['김하은', '인사팀', '대리', ['EMPLOYEE', 'CUSTOM_4'], '2022-01-03'],
-    ['위서율', '인사팀', '사원', E, '2024-03-04'],
-    ['천나연', '인사팀', '사원', E, '2025-08-04'],
+    ['위서율', '인사팀', '사원', ['EMPLOYEE', 'CUSTOM_4'], '2024-03-04'],
+    ['천나연', '인사팀', '사원', ['EMPLOYEE', 'CUSTOM_5'], '2025-08-04'],
   ];
 
   const users = people.map(([name, dept, pos, roleList, hire, extra = {}], i) => {

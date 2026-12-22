@@ -6,6 +6,11 @@ export const approvalFormApi = {
   get: (code) => unwrap(api.get(`/approval-forms/${code}`)),
   updateOptions: (code, options) => unwrap(api.patch(`/approval-forms/${code}`, options)),
   saveSteps: (code, steps) => unwrap(api.put(`/approval-forms/${code}/steps`, steps)),
+  // 양식 만들기 (실제 서버에는 아직 없음 → 목업 · 없으면 화면이 '준비 중' 안내)
+  create: (body) => unwrap(api.post('/approval-forms', body)),
+  fields: (code) => unwrap(api.get(`/approval-forms/${code}/fields`)),
+  saveFields: (code, fields) => unwrap(api.put(`/approval-forms/${code}/fields`, { fields })),
+  aiDraft: (prompt) => unwrap(api.post('/approval-forms/ai-draft', { prompt })),
   preview: (code, drafterId) => unwrap(api.post(`/approval-forms/${code}/line-preview`, { drafterId })),
 };
 
