@@ -210,3 +210,35 @@
 /* 공지·게시판 목록의 글쓰기 버튼 (ToneNotice 화면에 붙음) */
 .pg-ToneNotice .tt .wr { margin-left: 12px; height: 36px; padding: 0 16px; border-radius: 4px; background: #2456a0; color: #fff; font-size: 13.5px; font-weight: 700; display: inline-flex; align-items: center; text-decoration: none; }
 .pg-ToneNotice .tt .sch { margin-left: auto; }
+
+/* ── 단계 표시(월 마감) ── */
+.pg-Dt .steps { display: flex; align-items: center; margin: 22px 0 6px; }
+.pg-Dt .steps .sp { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #8b95a1; }
+.pg-Dt .steps .sp i { width: 26px; height: 26px; border-radius: 50%; background: #f2f4f6; color: #6b7684; font-style: normal; font-size: 13px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.pg-Dt .steps .sp.on { color: #191f28; font-weight: 700; }
+.pg-Dt .steps .sp.on i { background: #2456a0; color: #fff; }
+.pg-Dt .steps .sp.dn { color: #4e5968; }
+.pg-Dt .steps .sp.dn i { background: #e6eef9; color: #1d4f98; }
+.pg-Dt .steps .sp small { font-size: 12.5px; font-weight: 400; color: #8b95a1; margin-left: 2px; }
+.pg-Dt .steps .ln { flex: 1; height: 1px; background: #e5e8eb; margin: 0 16px; min-width: 24px; }
+/* ── 로고 올리기 ── */
+.pg-Dt .logo { display: flex; align-items: center; gap: 16px; }
+.pg-Dt .logo .bx { width: 72px; height: 72px; border-radius: 8px; box-shadow: inset 0 0 0 1px #d1d6db; background: #f7f8fa; display: flex; align-items: center; justify-content: center; overflow: hidden; color: #8b95a1; font-size: 12px; }
+.pg-Dt .logo .bx img { width: 100%; height: 100%; object-fit: contain; }
+
+/* ── 부서 트리(P2 왼쪽) ── */
+.pg-Dt .dtree { border: 1px solid #e5e8eb; border-radius: 6px; padding: 8px 0; background: #fff; }
+.pg-Dt .dtree .nd { display: flex; align-items: center; height: 42px; padding-right: 16px; cursor: pointer; border-left: 3px solid transparent; font-size: 14px; color: #333d4b; }
+.pg-Dt .dtree .nd:hover { background: #f7f8fa; }
+.pg-Dt .dtree .nd.on { background: #f5f8fd; border-left-color: #2456a0; color: #1d4f98; font-weight: 700; }
+.pg-Dt .dtree .tg { width: 26px; height: 26px; border: 0; background: transparent; color: #8b95a1; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; cursor: pointer; flex: none; }
+.pg-Dt .dtree .sp { width: 26px; flex: none; }
+.pg-Dt .dtree .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-Dt .dtree .ct { font-size: 12.5px; color: #8b95a1; font-weight: 400; margin-left: 8px; }
+.pg-Dt .dtree .vc { margin-left: 8px; font-size: 11.5px; color: #b45309; background: #fff1e0; border-radius: 3px; padding: 1px 6px; font-weight: 500; }
+.pg-Dt .p2.tree { grid-template-columns: 340px minmax(0, 1fr); }
+.pg-Dt .p2.tree .dp { border-left: 0; padding-left: 0; }
+.pg-Dt .dp .info { display: grid; grid-template-columns: 90px minmax(0, 1fr); row-gap: 14px; align-items: center; font-size: 14px; margin-top: 8px; }
+.pg-Dt .dp .info .k { font-size: 13.5px; color: #6b7684; }
+.pg-Dt .warn { margin-top: 16px; padding: 12px 14px; border-radius: 6px; background: #fff7ea; color: #7a4a09; font-size: 13.5px; line-height: 1.55; }
+.pg-Dt .mem .tr { min-height: 44px; }

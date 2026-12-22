@@ -1,17 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { companySettingsApi } from '@/api/adminRules';
 import { getErrorMessage } from '@/lib/errors';
+import { isMissing } from '@/lib/missing';
 import { toast } from '@/lib/toast';
 import { EmptyState, PageLoader } from '@/components/ui';
 import ComingSoon from '@/components/ui/ComingSoon';
+import PolicyTab from './PolicyTab';
+import { TAB_SPECS } from './policySpecs';
 import '../design/ToneAdminSettings.css';
 
 const TABS = ['초과근무', '수당', '외근·출장·재택', '휴가', '근태 마감'];
+const TAB_SLUG = { 수당: 'pay', '외근·출장·재택': 'field', 휴가: 'leave', '근태 마감': 'close' };
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
 const HOURS = [40, 44, 46, 48, 50, 52];
 const OT_LABEL = { BEFORE: '근무 전', NEXT_DAY: '다음 근무일' };
 
-const isMissing = (err) => err?.response?.status === 404 && !err.response?.data?.code;
 const koDate = (iso) => {
   const d = new Date(`${iso}T00:00:00`);
   return `${d.getMonth() + 1}월 ${d.getDate()}일`;
@@ -58,7 +61,8 @@ export default function CompanySettingsPage() {
       out.push(`연장근무 신청 기한 ${OT_LABEL[s.deadline]} → ${OT_LABEL[form.deadline]}`);
     if (s.saturday !== form.saturday)
       out.push(`토요일 근무 ${form.saturday === 'OVERTIME' ? '연장근무로 계산' : '휴일근무로 계산'}`);
-    if (s.weeklyAlertHours !== form.weeklyAlertHours) out.push(`주간 알림 ${s.weeklyAlertHours}시간 → ${form.weeklyAlertHours}시간`);
+    if (s.weeklyAlertHours !== form.weeklyAlertHours)
+      out.push(`주간 알림 ${s.weeklyAlertHours}시간 → ${form.weeklyAlertHours}시간`);
     return out;
   }, [data, form]);
 
@@ -111,7 +115,7 @@ export default function CompanySettingsPage() {
         </div>
 
         {tab !== '초과근무' ? (
-          <ComingSoon />
+          <PolicyTab key={tab} spec={TAB_SPECS[TAB_SLUG[tab]]} />
         ) : (
           <div className="cols">
             <div className="fm">
@@ -238,7 +242,11 @@ export default function CompanySettingsPage() {
                 변경 이력 ›
               </a>
               <div className="btn">
-                <a className="o" href="#cancel" onClick={stop(() => setForm({ ...data.settings, effectiveFrom: data.nextEffectiveFrom }))}>
+                <a
+                  className="o"
+                  href="#cancel"
+                  onClick={stop(() => setForm({ ...data.settings, effectiveFrom: data.nextEffectiveFrom }))}
+                >
                   취소
                 </a>
                 <a className={`p${busy ? ' off' : ''}`} href="#apply" onClick={stop(apply)}>

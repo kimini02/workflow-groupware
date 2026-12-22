@@ -257,7 +257,7 @@ export const ADMIN_GROUPS = [
     title: '회사',
     visible: isAdminUser,
     items: [
-      { label: '회사 정보', soon: true, to: '/company/info' },
+      { label: '회사 정보', to: '/company/info', noEntry: true },
       { label: '회사 설정', to: '/company/settings', noEntry: true },
     ],
   },
@@ -266,7 +266,7 @@ export const ADMIN_GROUPS = [
     items: [
       { label: '사원', to: '/org/employees', visible: (ctx) => ctx.can(MENU.EMPLOYEE) },
       { label: '부서', to: '/org/departments', visible: (ctx) => ctx.can(MENU.DEPARTMENT) },
-      { label: '직급', soon: true, to: '/org/positions', visible: isAdminUser },
+      { label: '직급', to: '/org/positions', visible: (ctx) => ctx.can(MENU.DEPARTMENT) },
       { label: '역할·권한', to: '/org/roles', visible: (ctx) => ctx.can(MENU.ROLE) },
       { label: '공휴일', to: '/holidays', visible: canManageHolidays },
     ],
@@ -287,13 +287,13 @@ export const ADMIN_GROUPS = [
         visible: (ctx) => ctx.can(MENU.ATTENDANCE_MONTHLY) && isAllScope(ctx),
       },
       { label: '연차 관리', to: '/leave/admin', visible: (ctx) => ctx.can(MENU.LEAVE_ADMIN) },
-      { label: '월 마감', soon: true, to: '/attendance/close', visible: isAdminUser },
+      { label: '월 마감', to: '/attendance/close', visible: isAdminUser },
     ],
   },
   {
     title: 'AI',
     visible: isAdminUser,
-    items: [{ label: '사용량·실행 기록', soon: true, to: '/ai-usage' }],
+    items: [{ label: '사용량·실행 기록', to: '/ai-usage' }],
   },
 ];
 

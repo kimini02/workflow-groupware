@@ -40,7 +40,15 @@ export function installAdminRules({ route, db, fail, need, created, userById, de
     reason: '',
   };
   const policies = [
-    { ...base, id: 1, name: '회사 기본', isDefault: true, start: sched.startTime, end: sched.endTime, graceMin: sched.lateGraceMin },
+    {
+      ...base,
+      id: 1,
+      name: '회사 기본',
+      isDefault: true,
+      start: sched.startTime,
+      end: sched.endTime,
+      graceMin: sched.lateGraceMin,
+    },
   ];
   if (db.design) {
     policies.push(
@@ -110,7 +118,9 @@ export function installAdminRules({ route, db, fail, need, created, userById, de
       const n = members().filter((u) => policyOf(u, list).id === p.id).length;
       return `지정 없는 사원 ${n}명`;
     }
-    const names = p.targets.map((t) => (t.type === 'DEPT' ? deptById(t.id)?.name : userById(t.id)?.name)).filter(Boolean);
+    const names = p.targets
+      .map((t) => (t.type === 'DEPT' ? deptById(t.id)?.name : userById(t.id)?.name))
+      .filter(Boolean);
     const n = members().filter((u) => policyOf(u, list).id === p.id).length;
     const onlyUsers = p.targets.length > 0 && p.targets.every((t) => t.type === 'USER');
     if (onlyUsers && names.length <= 2) return names.join(', ');
@@ -123,7 +133,9 @@ export function installAdminRules({ route, db, fail, need, created, userById, de
     return contiguous ? `${lbl(s[0])}–${lbl(s[s.length - 1])}` : s.map(lbl).join('·');
   };
   const timeText = (p) =>
-    p.kind === 'FLEX' ? `${p.flexFrom}–${p.flexTo} 출근 · ${p.hours}시간` : `${p.start} – ${p.end} · ${daysText(p.days)}`;
+    p.kind === 'FLEX'
+      ? `${p.flexFrom}–${p.flexTo} 출근 · ${p.hours}시간`
+      : `${p.start} – ${p.end} · ${daysText(p.days)}`;
   const view = (p) => ({
     ...p,
     targets: p.targets.map((t) => ({
@@ -136,10 +148,13 @@ export function installAdminRules({ route, db, fail, need, created, userById, de
 
   const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
   const validate = (b) => {
-    if (![b.start, b.end, b.flexFrom, b.flexTo, b.breakStart, b.breakEnd, b.halfCutoff].every((t) => TIME.test(t || '')))
+    if (
+      ![b.start, b.end, b.flexFrom, b.flexTo, b.breakStart, b.breakEnd, b.halfCutoff].every((t) => TIME.test(t || ''))
+    )
       fail(400, 'INVALID_INPUT_VALUE', '시각은 09:00 같은 모양으로 적어 주세요.');
     if (!String(b.name || '').trim()) fail(400, 'INVALID_INPUT_VALUE', '근무 시간 이름을 적어 주세요.');
-    if (b.kind === 'FIXED' && toMin(b.start) >= toMin(b.end)) fail(400, 'INVALID_INPUT_VALUE', '퇴근 시각이 출근 시각보다 늦어야 해요.');
+    if (b.kind === 'FIXED' && toMin(b.start) >= toMin(b.end))
+      fail(400, 'INVALID_INPUT_VALUE', '퇴근 시각이 출근 시각보다 늦어야 해요.');
     if (b.kind === 'FLEX' && toMin(b.flexFrom) >= toMin(b.flexTo))
       fail(400, 'INVALID_INPUT_VALUE', '출근 가능 시간대를 확인해 주세요.');
     if (!Array.isArray(b.days) || !b.days.length) fail(400, 'INVALID_INPUT_VALUE', '근무일을 하나 이상 골라 주세요.');
@@ -179,7 +194,8 @@ export function installAdminRules({ route, db, fail, need, created, userById, de
 
   route('PUT', '/work-rules/hours/:id', (ctx) => {
     need(ctx, 'EMPLOYEE', 'U');
-    const p = policies.find((x) => x.id === Number(ctx.path.id)) || fail(404, 'NOT_FOUND', '근무 시간을 찾을 수 없어요.');
+    const p =
+      policies.find((x) => x.id === Number(ctx.path.id)) || fail(404, 'NOT_FOUND', '근무 시간을 찾을 수 없어요.');
     validate(ctx.body);
     Object.assign(p, clean(ctx.body, p));
     return view(p);
@@ -200,7 +216,11 @@ export function installAdminRules({ route, db, fail, need, created, userById, de
     const draft = ctx.body || {};
     const draftId = Number(draft.id) || -1;
     const effective = draft.effectiveFrom || nextMonday();
-    const draftPolicy = { ...clean({ ...draft, name: draft.name || '새 근무 시간' }, policies.find((p) => p.id === draftId) || {}), id: draftId, isDefault: Boolean(draft.isDefault) };
+    const draftPolicy = {
+      ...clean({ ...draft, name: draft.name || '새 근무 시간' }, policies.find((p) => p.id === draftId) || {}),
+      id: draftId,
+      isDefault: Boolean(draft.isDefault),
+    };
     const after = policies.some((p) => p.id === draftId)
       ? policies.map((p) => (p.id === draftId ? draftPolicy : p))
       : [...policies, draftPolicy];
@@ -214,15 +234,15 @@ export function installAdminRules({ route, db, fail, need, created, userById, de
         const wanted =
           deptIdsOf(draftPolicy).has(u.departmentId) &&
           !draftPolicy.targets.some((t) => t.type === 'USER' && t.id === u.id);
-        const personal = policies.find((p) => p.id !== draftId && p.targets.some((t) => t.type === 'USER' && t.id === u.id));
+        const personal = policies.find(
+          (p) => p.id !== draftId && p.targets.some((t) => t.type === 'USER' && t.id === u.id),
+        );
         if (wanted && personal) excluded.push({ u, personal });
       }
     });
     // 같은 정책을 고치는 경우: 이미 이 정책이던 사람 중 시간이 바뀌는 사람도 센다
     const editing = policies.find((p) => p.id === draftId);
-    const sameCount = editing
-      ? members().filter((u) => policyOf(u, after).id === draftId).length
-      : changed.length;
+    const sameCount = editing ? members().filter((u) => policyOf(u, after).id === draftId).length : changed.length;
     const baseline = editing || policyOf(changed[0]?.u || members()[0]);
     const oldP = changed[0]?.before || policies.find((p) => p.isDefault);
     const fmtStart = (p) => (p.kind === 'FLEX' ? p.flexFrom : p.start);
@@ -235,7 +255,9 @@ export function installAdminRules({ route, db, fail, need, created, userById, de
     const until = (p) => fromMin(toMin(p.kind === 'FLEX' ? p.flexFrom : p.start) + (p.graceMin || 0));
     const check = 9 * 60 + 24;
     const verdict = (p) => (check <= toMin(until(p)) ? 'ok' : 'late');
-    const notes = excluded.slice(0, 2).map((x) => `${x.u.name}님은 직원 지정 근무 시간(${x.personal.name})이 있어 제외됩니다.`);
+    const notes = excluded
+      .slice(0, 2)
+      .map((x) => `${x.u.name}님은 직원 지정 근무 시간(${x.personal.name})이 있어 제외됩니다.`);
     if (db.design && members().some((u) => u.name === '최희운' && policyOf(u, after).id === draftId))
       notes.push('최희운님의 12/16 오전 반차는 새 기준으로 판정하고, 본인에게 알립니다.');
     const day = new Date(from);
@@ -249,7 +271,11 @@ export function installAdminRules({ route, db, fail, need, created, userById, de
       notes,
       judge: [
         { date: label(prevDay), rule: `${oldP.name} · ${until(oldP)}까지`, result: verdict(oldP) },
-        { date: label(from), rule: `${draftPolicy.name.replace(/ 근무$/, '')} · ${until(draftPolicy)}까지`, result: verdict(draftPolicy) },
+        {
+          date: label(from),
+          rule: `${draftPolicy.name.replace(/ 근무$/, '')} · ${until(draftPolicy)}까지`,
+          result: verdict(draftPolicy),
+        },
       ],
       baseline: baseline?.name,
       targetUserIds: members()
@@ -274,8 +300,16 @@ export function installAdminRules({ route, db, fail, need, created, userById, de
       headcount: members().length,
       nextEffectiveFrom: nextMonday(),
       notes: db.design
-        ? ['사원 화면에 이번 주 남은 연장 가능 시간이 표시됩니다.', '처리 중인 신청 1건(정민우 12/10)은 영향이 없습니다.', '마감한 달에는 적용되지 않습니다.']
-        : ['사원 화면에 이번 주 남은 연장 가능 시간이 표시됩니다.', '처리 중인 신청은 영향이 없습니다.', '마감한 달에는 적용되지 않습니다.'],
+        ? [
+            '사원 화면에 이번 주 남은 연장 가능 시간이 표시됩니다.',
+            '처리 중인 신청 1건(정민우 12/10)은 영향이 없습니다.',
+            '마감한 달에는 적용되지 않습니다.',
+          ]
+        : [
+            '사원 화면에 이번 주 남은 연장 가능 시간이 표시됩니다.',
+            '처리 중인 신청은 영향이 없습니다.',
+            '마감한 달에는 적용되지 않습니다.',
+          ],
       labels: OT_LABEL,
     };
   });
@@ -284,7 +318,8 @@ export function installAdminRules({ route, db, fail, need, created, userById, de
     need(ctx, 'EMPLOYEE', 'U');
     const b = ctx.body || {};
     if (!['BEFORE', 'NEXT_DAY'].includes(b.deadline)) fail(400, 'INVALID_INPUT_VALUE', '신청 기한을 골라 주세요.');
-    if (!['OVERTIME', 'HOLIDAY'].includes(b.saturday)) fail(400, 'INVALID_INPUT_VALUE', '토요일 근무 계산 방식을 골라 주세요.');
+    if (!['OVERTIME', 'HOLIDAY'].includes(b.saturday))
+      fail(400, 'INVALID_INPUT_VALUE', '토요일 근무 계산 방식을 골라 주세요.');
     const h = Number(b.weeklyAlertHours);
     if (!(h >= 30 && h <= 52)) fail(400, 'INVALID_INPUT_VALUE', '알림 시간은 30~52시간 사이로 정해 주세요.');
     Object.assign(overtime, {
@@ -294,5 +329,45 @@ export function installAdminRules({ route, db, fail, need, created, userById, de
       effectiveFrom: b.effectiveFrom || nextMonday(),
     });
     return { settings: { ...overtime } };
+  });
+
+  /* ───────── 회사 설정: 수당 · 외근·출장·재택 · 휴가 · 근태 마감 (같은 모양, 칸 구성은 화면 쪽 TAB_SPECS) ───────── */
+  const TAB_DEFAULTS = {
+    pay: { monthlyHours: 209, unit: 10, holidayOver8: 'ON', payDay: 25 },
+    field: { fieldClockIn: 'AUTO', tripHours: 8, remote: 'ALLOW', remoteWeekly: 2, remoteClock: 'AUTO' },
+    leave: { basis: 'HIRE', halfDay: 'ALLOW', carryDays: 5, alertMonths: 6 },
+    close: { closeDay: 5, reopen: 'HR', remindDays: 3 },
+  };
+  const tabState = Object.fromEntries(
+    Object.entries(TAB_DEFAULTS).map(([key, value]) => [key, { ...value, effectiveFrom: '2026-12-14' }]),
+  );
+  const TAB_NOTES = {
+    pay: ['이미 마감한 달의 수당은 다시 계산하지 않습니다.', '직원 화면의 예상 수당 금액에 바로 반영됩니다.'],
+    field: ['이미 승인된 외근·출장·재택 신청에는 영향이 없습니다.', '근무 시간 계산에 쓰는 하루 인정 시간이 바뀝니다.'],
+    leave: ['이미 부여된 연차는 바뀌지 않습니다.', '처리 중인 휴가 신청에는 영향이 없습니다.'],
+    close: ['이미 마감한 달에는 적용되지 않습니다.', '다음 마감부터 새 기준일로 안내합니다.'],
+  };
+  const tabOf = (ctx) =>
+    TAB_DEFAULTS[ctx.path.tab] ? ctx.path.tab : fail(404, 'COMPANY_SETTING_NOT_FOUND', '설정을 찾을 수 없습니다.');
+  route('GET', '/company/settings/:tab', (ctx) => {
+    need(ctx, 'EMPLOYEE', 'V');
+    const tab = tabOf(ctx);
+    return {
+      settings: { ...tabState[tab] },
+      headcount: members().length,
+      nextEffectiveFrom: nextMonday(),
+      notes: TAB_NOTES[tab],
+    };
+  });
+  route('PUT', '/company/settings/:tab', (ctx) => {
+    need(ctx, 'EMPLOYEE', 'U');
+    const tab = tabOf(ctx);
+    const next = { ...tabState[tab] };
+    Object.keys(TAB_DEFAULTS[tab]).forEach((key) => {
+      if (ctx.body?.[key] !== undefined) next[key] = ctx.body[key];
+    });
+    next.effectiveFrom = ctx.body?.effectiveFrom || nextMonday();
+    tabState[tab] = next;
+    return { settings: { ...next } };
   });
 }

@@ -24,6 +24,10 @@ const DepartmentsPage = lazyPage(() => import('./pages/org/DepartmentsPage'));
 const EmployeesPage = lazyPage(() => import('./pages/org/EmployeesPage'));
 const RolesPage = lazyPage(() => import('./pages/org/RolesPage'));
 const HolidaysPage = lazyPage(() => import('./pages/org/HolidaysPage'));
+const PositionsPage = lazyPage(() => import('./pages/org/PositionsPage'));
+const CompanyInfoPage = lazyPage(() => import('./pages/admin/CompanyInfoPage'));
+const MonthClosePage = lazyPage(() => import('./pages/admin/MonthClosePage'));
+const AiUsagePage = lazyPage(() => import('./pages/admin/AiUsagePage'));
 
 // 전자결재 · 연차 (M2)
 const ApprovalInboxPage = lazyPage(() => import('./pages/approval/ApprovalInboxPage'));
@@ -94,10 +98,6 @@ function App() {
           {/* 메뉴만 있고 화면은 아직 없는 곳 */}
           {[
             '/soon',
-            '/company/info',
-            '/attendance/close',
-            '/ai-usage',
-            '/org/positions',
           ].map((path) => (
             <Route key={path} path={path} element={<ComingSoonPage />} />
           ))}
@@ -218,6 +218,9 @@ function App() {
           />
           <Route path="/work-rules/hours" element={<WorkHoursPage />} />
           <Route path="/company/settings" element={<CompanySettingsPage />} />
+          <Route path="/company/info" element={<CompanyInfoPage />} />
+          <Route path="/attendance/close" element={<MonthClosePage />} />
+          <Route path="/ai-usage" element={<AiUsagePage />} />
           <Route path="/attendance/hours" element={<AttendanceHoursPage />} />
           <Route path="/attendance/team-leave" element={<TeamLeavePage />} />
           <Route path="/attendance/requests" element={<AttendanceRequestsPage />} />
@@ -283,6 +286,14 @@ function App() {
             element={
               <RequirePermission menu={MENU.DEPARTMENT}>
                 <DepartmentsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/org/positions"
+            element={
+              <RequirePermission menu={MENU.DEPARTMENT}>
+                <PositionsPage />
               </RequirePermission>
             }
           />

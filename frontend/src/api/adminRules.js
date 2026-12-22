@@ -18,4 +18,18 @@ export const companySettingsApi = {
   /** → { settings:{ deadline:'BEFORE'|'NEXT_DAY', saturday:'OVERTIME'|'HOLIDAY', weeklyAlertHours, effectiveFrom }, headcount, nextEffectiveFrom, notes:[] } */
   overtime: () => unwrap(api.get('/company/settings/overtime')),
   saveOvertime: (body) => unwrap(api.put('/company/settings/overtime', body)),
+  /** tab: pay | field | leave | close → { settings:{ …칸 값, effectiveFrom }, headcount, nextEffectiveFrom, notes:[] } */
+  tab: (tab) => unwrap(api.get(`/company/settings/${tab}`)),
+  saveTab: (tab, body) => unwrap(api.put(`/company/settings/${tab}`, body)),
+};
+
+export const companyApi = {
+  /** GET /company/info → { name, ceo, address, logo:(그림 주소 data:… 또는 null) } (실제 서버에 없으면 404 → '준비 중') */
+  info: () => unwrap(api.get('/company/info')),
+  saveInfo: (body) => unwrap(api.put('/company/info', body)),
+};
+
+export const aiUsageApi = {
+  /** GET /ai/usage?q&status=OK|FAIL → { month, cards:{ questions, users, failRate }, rows:[{ id, at:'YYYY-MM-DDTHH:mm', name, question, result:'OK'|'FAIL', seconds }] } */
+  usage: (params) => unwrap(api.get('/ai/usage', { params })),
 };
