@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, ChevronDown, ChevronRight, KeyRound, LogOut, Menu, UserRound, Inbox } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Bell, CheckCheck, ChevronRight, KeyRound, LogOut, Menu, Settings, UserRound, Inbox } from 'lucide-react';
 import { notificationApi } from '@/api/notification';
 import { useAuthStore } from '@/store/authStore';
 import { useApprovalStore } from '@/store/approvalStore';
@@ -9,9 +9,6 @@ import { MENU } from '@/lib/permissions';
 import { NOTIFICATION_TYPE_META, formatDateTime } from '@/lib/approval';
 import { confirm } from '@/lib/confirm';
 import { cn } from '@/lib/cn';
-import { Avatar } from '@/components/ui';
-import { findActiveItem } from './navigation';
-import { useNavGroups } from './useNavGroups';
 
 /** 바깥 클릭 시 닫히는 드롭다운 상태 */
 function useDropdown() {
@@ -84,14 +81,14 @@ function NotificationMenu() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          'relative flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700',
-          open && 'bg-gray-100 text-gray-700',
+          'relative flex h-9 w-9 items-center justify-center rounded text-ink-3 transition-colors hover:bg-gray-100 hover:text-ink',
+          open && 'bg-gray-100 text-ink',
         )}
         aria-label="알림"
       >
-        <Bell size={18} />
+        <Bell size={19} strokeWidth={1.6} />
         {unread > 0 && (
-          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold tabular-nums text-white ring-2 ring-white">
+          <span className="absolute right-[1.5px] top-[2.5px] flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-badge px-[3px] text-[9.5px] font-bold tabular-nums text-white">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -185,13 +182,14 @@ function UserMenu({ onOpenProfile }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          'flex h-9 items-center gap-2 rounded-lg pl-1 pr-2 transition-colors hover:bg-gray-100',
+          'ml-2 flex h-[30px] w-[30px] items-center justify-center rounded-full transition-colors',
           open && 'bg-gray-100',
         )}
+        aria-label={`${name} 메뉴`}
       >
-        <Avatar name={name} size="sm" />
-        <span className="hidden text-sm font-medium text-gray-800 sm:block">{name}</span>
-        <ChevronDown size={14} className="text-gray-400" />
+        <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#e8eef7] text-[13px] font-extrabold text-brand-strong shadow-[0_0_0_1px_#e5e8eb]">
+          {name?.trim()?.charAt(0) || '?'}
+        </span>
       </button>
 
       {open && (
@@ -240,42 +238,109 @@ function UserMenu({ onOpenProfile }) {
   );
 }
 
-const formatToday = () =>
-  new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' }).format(new Date());
+function HeaderLogo({ compactOnMobile }) {
+  return (
+    <Link to="/home" className="flex shrink-0 items-center gap-[9px]" aria-label="WorkFlow 홈">
+      <span className="flex h-[30px] w-[30px] items-center justify-center rounded-md bg-brand text-lg font-black text-white">
+        W
+      </span>
+      <span className={cn('text-[22px] font-extrabold text-brand-strong', compactOnMobile && 'hidden sm:inline')}>
+        WorkFlow
+      </span>
+    </Link>
+  );
+}
 
-export default function Topbar({ onOpenNav, onOpenProfile }) {
-  const { pathname } = useLocation();
-  const active = findActiveItem(useNavGroups(), pathname);
+const topMenuClass = (isActive) =>
+  cn('whitespace-nowrap text-[15px]', isActive ? 'font-extrabold text-brand-strong' : 'text-ink-2 hover:text-ink');
+
+/**
+ * 머리 (두 틀 공통)
+ * - 업무 공간: 로고 + 위 메뉴 + 알림·관리자 센터(톱니)·내 메뉴. lg 미만에서는 위 메뉴가 아래 줄에서 가로로 밀립니다.
+ * - 관리자 센터: 로고 + '관리자 센터' 표시 + 업무 공간으로 + 알림·내 메뉴. 위 메뉴 줄 없음.
+ * 시연 모드의 안내 띠(DemoBar)는 이 머리 맨 위에 붙어 함께 고정됩니다.
+ */
+export default function Topbar({ nav, demoBar, canOpenNav, onOpenNav, onOpenProfile }) {
+  const { area, menus, activeMenu, adminEntry } = nav;
+  const admin = area === 'admin';
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-gray-200 bg-white px-4 sm:px-6 lg:px-8">
-      <button
-        type="button"
-        onClick={onOpenNav}
-        className="-ml-1 flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 lg:hidden"
-        aria-label="메뉴 열기"
-      >
-        <Menu size={20} />
-      </button>
+    <header className="sticky top-0 z-30 border-b border-line bg-white leading-[normal]">
+      {demoBar}
+      <div className="flex h-[65px] items-center gap-3 px-4 lg:gap-10 lg:px-[30px]">
+        {canOpenNav && (
+          <button
+            type="button"
+            onClick={onOpenNav}
+            className="-ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded text-ink-3 hover:bg-gray-100 lg:hidden"
+            aria-label="메뉴 열기"
+          >
+            <Menu size={20} />
+          </button>
+        )}
 
-      {active && (
-        <nav className="flex min-w-0 items-center gap-1.5 text-sm">
-          {active.group.title && (
-            <>
-              <span className="hidden text-gray-500 sm:inline">{active.group.title}</span>
-              <ChevronRight size={14} className="hidden text-gray-300 sm:block" />
-            </>
+        <HeaderLogo compactOnMobile={admin} />
+
+        {admin ? (
+          <span className="shrink-0 rounded bg-ink px-2 py-[3px] text-[13px] font-extrabold text-white lg:-ml-7">
+            관리자 센터
+          </span>
+        ) : (
+          <nav className="hidden gap-[25px] lg:flex" aria-label="업무 공간 메뉴">
+            {menus.map((menu) => (
+              <Link
+                key={menu.key}
+                to={menu.to}
+                className={topMenuClass(menu === activeMenu)}
+                aria-current={menu === activeMenu ? 'page' : undefined}
+              >
+                {menu.label}
+              </Link>
+            ))}
+          </nav>
+        )}
+
+        <div className="ml-auto flex items-center gap-[5px]">
+          {admin && (
+            <Link
+              to="/home"
+              className="mr-1 hidden items-center gap-0.5 text-sm font-semibold text-ink-2 hover:text-ink sm:flex"
+            >
+              업무 공간으로 <ChevronRight size={15} />
+            </Link>
           )}
-          <span className="truncate font-medium text-gray-900">{active.item.label}</span>
+          <NotificationMenu />
+          {!admin && adminEntry && (
+            <Link
+              to={adminEntry}
+              className="flex h-9 w-9 items-center justify-center rounded text-ink-3 transition-colors hover:bg-gray-100 hover:text-ink"
+              aria-label="관리자 센터"
+              title="관리자 센터"
+            >
+              <Settings size={19} strokeWidth={1.6} />
+            </Link>
+          )}
+          <UserMenu onOpenProfile={onOpenProfile} />
+        </div>
+      </div>
+
+      {!admin && (
+        <nav
+          className="flex gap-6 overflow-x-auto border-t border-line-soft px-4 lg:hidden"
+          aria-label="업무 공간 메뉴(좁은 화면)"
+        >
+          {menus.map((menu) => (
+            <Link
+              key={menu.key}
+              to={menu.to}
+              className={cn(topMenuClass(menu === activeMenu), 'py-2.5')}
+              aria-current={menu === activeMenu ? 'page' : undefined}
+            >
+              {menu.label}
+            </Link>
+          ))}
         </nav>
       )}
-
-      <div className="ml-auto flex items-center gap-1">
-        <span className="mr-2 hidden text-[13px] text-gray-500 md:inline">{formatToday()}</span>
-        <NotificationMenu />
-        <span className="mx-1.5 h-5 w-px bg-gray-200" />
-        <UserMenu onOpenProfile={onOpenProfile} />
-      </div>
     </header>
   );
 }

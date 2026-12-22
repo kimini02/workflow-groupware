@@ -1,84 +1,136 @@
-import { Link, useLocation } from 'react-router-dom';
-import { useAuthStore } from '@/store/authStore';
+import { Link } from 'react-router-dom';
+import { ChevronRight, Plus } from 'lucide-react';
 import { useApprovalStore } from '@/store/approvalStore';
-import { getRoleInfo } from '@/lib/roles';
 import { cn } from '@/lib/cn';
-import Logo from './Logo';
-import { findActiveItem } from './navigation';
-import { useNavGroups } from './useNavGroups';
+import { isItemActive } from './navigation';
+import { hasSideItems } from './useNavigation';
 
-export default function Sidebar({ open, onClose }) {
-  const { pathname } = useLocation();
-  const { user } = useAuthStore();
+function Count({ value, demo, active }) {
+  if (!value) return null;
+  return (
+    <span
+      data-demo={demo}
+      className={cn(
+        'ml-auto tabular-nums',
+        active ? 'text-xs font-bold text-brand-strong' : 'text-[12.5px] font-medium text-ink-4',
+      )}
+    >
+      {value}
+    </span>
+  );
+}
+
+/** 왼쪽 메뉴 본체 (큰 화면의 고정 칸과 좁은 화면의 서랍이 같이 씀) */
+function SideList({ content, nav, onNavigate }) {
   const pendingCount = useApprovalStore((s) => s.counts.todo || 0);
-  const { workspace, homePath } = getRoleInfo(user);
+  const admin = content.kind === 'admin';
+  const { pathname, search } = nav;
 
-  const groups = useNavGroups();
-  const active = findActiveItem(groups, pathname)?.item;
+  return (
+    <nav className="leading-[normal]" aria-label={admin ? '관리자 센터 메뉴' : `${content.title} 메뉴`}>
+      {!admin && <h2 className="mb-[22px] ml-2.5 text-[21px] font-extrabold text-ink">{content.title}</h2>}
+
+      {!admin && content.action && (
+        <Link
+          to={content.action.to}
+          onClick={onNavigate}
+          className="flex h-[38px] items-center justify-center gap-2 rounded bg-brand text-sm font-bold text-white hover:opacity-90"
+        >
+          <Plus size={16} strokeWidth={2.2} /> {content.action.label}
+        </Link>
+      )}
+
+      {content.groups.map((group, index) => {
+        const first = index === 0 && (admin || !content.action);
+        return (
+          <section key={group.title ?? index}>
+            {group.title && (
+              <p
+                className={cn(
+                  'mx-2.5',
+                  admin ? 'mb-1.5 text-[12.5px] font-bold text-ink-3' : 'mb-2 text-xs text-ink-4',
+                  first ? 'mt-0' : admin ? 'mt-5' : 'mt-[26px]',
+                )}
+              >
+                {group.title}
+              </p>
+            )}
+            <ul>
+              {group.items.map((item) => {
+                const active = isItemActive(item, pathname, search);
+                return (
+                  <li key={item.to}>
+                    <Link
+                      to={item.to}
+                      onClick={onNavigate}
+                      aria-current={active ? 'page' : undefined}
+                      className={cn(
+                        'mb-0.5 flex items-center rounded px-2.5 text-sm',
+                        admin ? 'h-9' : 'h-[39px]',
+                        active ? 'bg-brand-soft font-extrabold text-brand-strong' : 'text-ink-2 hover:bg-gray-100',
+                      )}
+                    >
+                      {item.label}
+                      <Count
+                        active={active}
+                        value={item.badge === 'approvals' ? pendingCount : 0}
+                        demo={item.badge === 'approvals' ? 'approvals-badge' : undefined}
+                      />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
+    </nav>
+  );
+}
+
+/**
+ * 왼쪽 하위 메뉴
+ * - lg 이상: 업무 공간 폭 215px, 관리자 센터 폭 230px(바탕 #fbfbfc)의 고정 칸. 홈처럼 내용이 없으면 칸 자체가 없습니다.
+ * - lg 미만: 햄버거로 여는 서랍
+ */
+export default function Sidebar({ nav, content, open, onClose }) {
+  if (!content) return null;
+  const admin = content.kind === 'admin';
+  const showItems = admin || hasSideItems(content) || content.title;
 
   return (
     <>
-      {open && <div className="fixed inset-0 z-30 bg-gray-900/30 lg:hidden" onClick={onClose} />}
-
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex w-60 flex-col border-r border-gray-200 bg-white transition-transform duration-200 lg:translate-x-0',
-          open ? 'translate-x-0' : '-translate-x-full',
+          'sticky top-[66px] hidden h-[calc(100vh-66px)] shrink-0 self-start overflow-y-auto border-r border-line px-4 lg:block',
+          admin ? 'w-[230px] bg-[#fbfbfc] pt-[26px]' : 'w-[215px] bg-white pt-7',
         )}
       >
-        <div className="flex h-14 shrink-0 items-center border-b border-gray-200 px-5">
-          <Link to={homePath} onClick={onClose}>
-            <Logo />
-          </Link>
-          <span className="ml-auto rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-500">
-            {workspace}
-          </span>
-        </div>
-
-        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-          {groups.map((group, index) => (
-            <div key={group.title || index}>
-              {group.title && <p className="mb-1 px-3 text-xs font-medium text-gray-400">{group.title}</p>}
-              <ul className="space-y-0.5">
-                {group.items.map((item) => {
-                  const isActive = item === active;
-                  const Icon = item.icon;
-                  const count = item.badge === 'approvals' ? pendingCount : 0;
-                  return (
-                    <li key={item.path}>
-                      <Link
-                        to={item.path}
-                        onClick={onClose}
-                        className={cn(
-                          'flex h-9 items-center gap-2.5 rounded-md px-3 text-sm transition-colors',
-                          isActive
-                            ? 'bg-blue-50 font-medium text-blue-700'
-                            : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900',
-                        )}
-                      >
-                        <Icon
-                          size={18}
-                          strokeWidth={isActive ? 2 : 1.75}
-                          className={isActive ? 'text-blue-600' : 'text-gray-400'}
-                        />
-                        <span className="flex-1">{item.label}</span>
-                        {count > 0 && (
-                          <span
-                            data-demo={item.badge === 'approvals' ? 'approvals-badge' : undefined}
-                            className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-xs font-medium tabular-nums text-white"
-                          >
-                            {count}
-                          </span>
-                        )}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-        </nav>
+        {showItems && <SideList content={content} nav={nav} />}
       </aside>
+
+      {open && hasSideItems(content) && (
+        <div className="lg:hidden">
+          <div className="fixed inset-0 z-40 bg-gray-900/30" onClick={onClose} />
+          <aside
+            className={cn(
+              'fixed inset-y-0 left-0 z-50 w-[260px] overflow-y-auto px-4 pb-6 pt-6',
+              admin ? 'bg-[#fbfbfc]' : 'bg-white',
+            )}
+          >
+            {admin && (
+              <Link
+                to="/home"
+                onClick={onClose}
+                className="mb-5 flex items-center gap-0.5 px-2.5 text-sm font-semibold text-ink-2"
+              >
+                업무 공간으로 <ChevronRight size={15} />
+              </Link>
+            )}
+            <SideList content={content} nav={nav} onNavigate={onClose} />
+          </aside>
+        </div>
+      )}
     </>
   );
 }
