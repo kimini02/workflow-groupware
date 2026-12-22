@@ -259,6 +259,7 @@ export function createDesignDb() {
     seq: { role: 7, department: 12, user: users.length + 1, holiday: 100 },
     mailEnabled: true,
     design: true,
+    dayNotes: { '2026-12-24': '오후 반일 근무' },
     // 오늘(12/7) 출근 전인 사람: 강태오·한도겸 (시안)
     notClockedIn: [userId['강태오'], userId['한도겸']],
     byName: userId,

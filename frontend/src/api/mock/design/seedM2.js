@@ -111,7 +111,7 @@ export function seedDesignApprovals({ db, state, run, fail }) {
   run(
     taeo,
     'FIELD_WORK',
-    '외근 · 판교 고객사 정기 점검 미팅 및 장비 확인',
+    '외근 · 판교 고객사 정기 점검 미팅 및 장애 회고',
     { workDate: '2026-12-02', startTime: '13:00', endTime: '18:00', place: '판교', reason: '고객사 정기 점검 미팅' },
     at('1201', '09:00'),
     [['approve', junseo, at('1201', '10:00')]],

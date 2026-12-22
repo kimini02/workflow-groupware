@@ -8,6 +8,147 @@
   color: inherit;
   text-decoration: none;
 }
+.pg-ToneAdminUsers .hd {
+  height: 65px;
+  border-bottom: 1px solid #e5e8eb;
+  display: flex;
+  align-items: center;
+  padding: 0 30px;
+  gap: 40px;
+}
+.pg-ToneAdminUsers .logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 22px;
+  font-weight: 800;
+  color: #1d4f98;
+}
+.pg-ToneAdminUsers .logo i {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  background: #2456a0;
+  color: #fff;
+  font-style: normal;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 900;
+}
+.pg-ToneAdminUsers .nav {
+  display: flex;
+  gap: 25px;
+  font-size: 15px;
+  color: #333d4b;
+}
+.pg-ToneAdminUsers .nav a.on {
+  color: #1d4f98;
+  font-weight: 800;
+}
+.pg-ToneAdminUsers .ic {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  color: #4e5968;
+}
+.pg-ToneAdminUsers .ib {
+  position: relative;
+  display: flex;
+}
+.pg-ToneAdminUsers .ib svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pg-ToneAdminUsers .ib em {
+  position: absolute;
+  top: -6px;
+  right: -7px;
+  min-width: 15px;
+  height: 15px;
+  border-radius: 8px;
+  background: #f04452;
+  color: #fff;
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+  box-sizing: border-box;
+}
+.pg-ToneAdminUsers .av {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px #e5e8eb;
+}
+.pg-ToneAdminUsers .av2 {
+  background: #e8eef7;
+  color: #1d4f98;
+  font-size: 13px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pg-ToneAdminUsers .adm {
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+  background: #191f28;
+  border-radius: 4px;
+  padding: 3px 8px;
+  margin-left: -28px;
+}
+.pg-ToneAdminUsers .back {
+  font-size: 14px;
+  color: #333d4b;
+  font-weight: 600;
+}
+.pg-ToneAdminUsers .side {
+  position: absolute;
+  left: 0;
+  top: 66px;
+  bottom: 0;
+  width: 230px;
+  border-right: 1px solid #e5e8eb;
+  box-sizing: border-box;
+  padding: 26px 16px 0;
+  background: #fbfbfc;
+}
+.pg-ToneAdminUsers .grp {
+  font-size: 12.5px;
+  color: #4e5968;
+  font-weight: 700;
+  margin: 20px 10px 6px;
+}
+.pg-ToneAdminUsers .grp:first-child {
+  margin-top: 0;
+}
+.pg-ToneAdminUsers .li {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 4px;
+  font-size: 14px;
+  color: #333d4b;
+}
+.pg-ToneAdminUsers .li.on {
+  background: #eaf1fb;
+  color: #1d4f98;
+  font-weight: 800;
+}
 .pg-ToneAdminUsers .main {
 }
 .pg-ToneAdminUsers .hh {

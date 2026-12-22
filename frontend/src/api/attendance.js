@@ -15,5 +15,7 @@ export const attendanceApi = {
       const filename = /filename="?([^";]+)"?/.exec(disposition)?.[1] || `attendance-${params.month}.csv`;
       return { blob: res.data, filename };
     }),
+  /** 내 근태 오른쪽 '최근 신청 내역' → [{ id, formCode, title, sub, status, statusLabel }] (실제 서버에 없으면 404) */
+  recentRequests: () => unwrap(api.get('/attendance/requests/recent')),
   rejudge: (date) => unwrap(api.post('/attendance/rejudge', { date })),
 };
