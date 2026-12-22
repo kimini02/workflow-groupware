@@ -2,7 +2,8 @@ import api, { unwrap } from './axios';
 
 /** 전자결재 양식·문서·결재함 (backend/md/13-rest-api-v2-m2.md) */
 export const approvalFormApi = {
-  list: () => unwrap(api.get('/approval-forms')),
+  /** code 를 주면 목록에 안 보이는 양식(외근·출장 등)도 그 하나는 함께 돌려줍니다 (목업. 실제 서버가 모르면 무시 → 화면이 준비 중 안내) */
+  list: (code) => unwrap(api.get('/approval-forms', { params: code ? { code } : undefined })),
   get: (code) => unwrap(api.get(`/approval-forms/${code}`)),
   updateOptions: (code, options) => unwrap(api.patch(`/approval-forms/${code}`, options)),
   saveSteps: (code, steps) => unwrap(api.put(`/approval-forms/${code}/steps`, steps)),

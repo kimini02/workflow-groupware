@@ -909,9 +909,9 @@ export function installM2({ route, db, fail, created, need, userById, deptById, 
 
   /* ───────── 라우트: 양식 ───────── */
 
-  route('GET', '/approval-forms', () =>
+  route('GET', '/approval-forms', (ctx) =>
     state.forms
-      .filter((f) => !f.hidden)
+      .filter((f) => !f.hidden || f.code === ctx.params.code)
       .map((f) => ({
         code: f.code,
         name: f.name,

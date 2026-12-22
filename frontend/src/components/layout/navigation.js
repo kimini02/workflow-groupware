@@ -103,14 +103,19 @@ export const WORKSPACE_MENUS = [
               to: '/attendance/monthly',
               visible: (ctx) => ctx.can(MENU.ATTENDANCE_MONTHLY) && !isAllScope(ctx),
             },
-            { label: '근무 시간·예상 수당', soon: true, to: soon('근무 시간·예상 수당') },
+            { label: '근무 시간·예상 수당', to: '/attendance/hours', visible: (ctx) => ctx.can(MENU.MY_ATTENDANCE) },
             {
               label: '출퇴근 정정',
               visible: (ctx) => ctx.can(MENU.APPROVAL_DRAFT, 'C'),
               to: '/approvals/new?form=ATTENDANCE_FIX',
               form: 'ATTENDANCE_FIX',
             },
-            { label: '외근·출장', soon: true, to: soon('외근·출장') },
+            {
+              label: '외근·출장',
+              visible: (ctx) => ctx.can(MENU.APPROVAL_DRAFT, 'C'),
+              to: '/approvals/new?form=FIELD_WORK',
+              form: 'FIELD_WORK',
+            },
           ],
         },
         {
@@ -123,12 +128,12 @@ export const WORKSPACE_MENUS = [
               to: '/approvals/new?form=LEAVE',
               form: 'LEAVE',
             },
-            { label: '팀 휴가 일정', soon: true, to: soon('팀 휴가 일정') },
+            { label: '팀 휴가 일정', to: '/attendance/team-leave' },
           ],
         },
         {
           title: '신청 관리',
-          items: [{ label: '신청 내역', to: '/approvals?box=mine', box: 'mine', badge: 'requests' }],
+          items: [{ label: '신청 내역', to: '/attendance/requests', badge: 'requests' }],
         },
       ],
     },
@@ -293,7 +298,8 @@ export const ADMIN_GROUPS = [
 ];
 
 /** 화면이 아직 없는(soon) 항목과 입구로 쓰지 않는(noEntry) 항목을 건너뛴 첫 항목의 경로 */
-const firstReal = (groups) => groups.flatMap((g) => g.items).find((item) => !item.soon && !item.noEntry && item.to)?.to ?? null;
+const firstReal = (groups) =>
+  groups.flatMap((g) => g.items).find((item) => !item.soon && !item.noEntry && item.to)?.to ?? null;
 
 const pathOf = (to) => to.split('?')[0];
 

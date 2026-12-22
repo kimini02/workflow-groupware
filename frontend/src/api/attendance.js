@@ -17,5 +17,7 @@ export const attendanceApi = {
     }),
   /** 내 근태 오른쪽 '최근 신청 내역' → [{ id, formCode, title, sub, status, statusLabel }] (실제 서버에 없으면 404) */
   recentRequests: () => unwrap(api.get('/attendance/requests/recent')),
+  /** 근무 시간·예상 수당 화면 (실제 서버에 없으면 404 → 수당 칸만 '준비 중') → { month, hourly, parts:[{key,label,hours,rate,amount}], total, note } */
+  payEstimate: (params) => unwrap(api.get('/attendance/pay-estimate', { params })),
   rejudge: (date) => unwrap(api.post('/attendance/rejudge', { date })),
 };

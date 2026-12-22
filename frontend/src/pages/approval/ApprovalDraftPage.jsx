@@ -11,6 +11,7 @@ import { getErrorMessage } from '@/lib/errors';
 import { confirm } from '@/lib/confirm';
 import { toast } from '@/lib/toast';
 import { Button, EmptyState, PageLoader } from '@/components/ui';
+import ComingSoon from '@/components/ui/ComingSoon';
 import { fixProblem } from './draft/helpers';
 import { approvalInboxApi } from '@/api/approval';
 import { attendanceApi } from '@/api/attendance';
@@ -22,6 +23,7 @@ const EMPTY_BODY = {
   OVERTIME: { overtimeDate: '', startTime: '18:00', endTime: '21:00', reason: '' },
   GENERAL: { content: '', amount: '' },
   ATTENDANCE_FIX: { workDate: '', clockIn: '', clockOut: '', reason: '' },
+  FIELD_WORK: { workDate: '', startTime: '09:00', endTime: '18:00', place: '', reason: '' },
 };
 
 const initialBody = (formCode, searchParams) => {
@@ -31,6 +33,7 @@ const initialBody = (formCode, searchParams) => {
   if (formCode === 'ATTENDANCE_FIX') return { ...EMPTY_BODY.ATTENDANCE_FIX, workDate: date };
   if (formCode === 'LEAVE') return { ...EMPTY_BODY.LEAVE, startDate: date, endDate: date };
   if (formCode === 'OVERTIME') return { ...EMPTY_BODY.OVERTIME, overtimeDate: date };
+  if (formCode === 'FIELD_WORK') return { ...EMPTY_BODY.FIELD_WORK, workDate: date };
   return { ...EMPTY_BODY[formCode] };
 };
 
@@ -59,6 +62,15 @@ function toRequestBody(formCode, body) {
       workDate: body.workDate,
       clockIn: body.clockIn || null,
       clockOut: body.clockOut || null,
+      reason: body.reason.trim(),
+    };
+  }
+  if (formCode === 'FIELD_WORK') {
+    return {
+      workDate: body.workDate,
+      startTime: body.startTime,
+      endTime: body.endTime,
+      place: body.place.trim(),
       reason: body.reason.trim(),
     };
   }
@@ -93,6 +105,15 @@ function fromDocument(doc) {
       reason: b.reason || '',
     };
   }
+  if (doc.form.code === 'FIELD_WORK') {
+    return {
+      workDate: b.workDate || '',
+      startTime: (b.startTime || '').slice(0, 5),
+      endTime: (b.endTime || '').slice(0, 5),
+      place: b.place || '',
+      reason: b.reason || '',
+    };
+  }
   return { content: b.content || '', amount: b.amount ?? '' };
 }
 
@@ -107,6 +128,8 @@ function isComplete(formCode, title, body, fixRecord = null) {
       body.overtimeDate && body.startTime && body.endTime && body.endTime > body.startTime && body.reason.trim(),
     );
   if (formCode === 'GENERAL') return Boolean(title.trim() && body.content.trim());
+  if (formCode === 'FIELD_WORK')
+    return Boolean(body.workDate && body.place.trim() && body.reason.trim() && body.endTime > body.startTime);
   if (formCode === 'ATTENDANCE_FIX') {
     return Boolean(
       body.workDate && (body.clockIn || body.clockOut) && body.reason.trim() && !fixProblem(body, fixRecord),
@@ -146,9 +169,10 @@ export default function ApprovalDraftPage() {
   const [busy, setBusy] = useState('');
   const [formError, setFormError] = useState('');
 
+  const wantsField = searchParams.get('form') === 'FIELD_WORK';
   useEffect(() => {
     approvalFormApi
-      .list()
+      .list(wantsField ? 'FIELD_WORK' : undefined)
       .then((list) => setForms(list.filter((f) => !f.custom)))
       .catch((err) => setLoadError(getErrorMessage(err)));
     userLookupApi
@@ -159,7 +183,7 @@ export default function ApprovalDraftPage() {
       .balance(new Date().getFullYear())
       .then(setBalance)
       .catch(() => {});
-  }, []);
+  }, [wantsField]);
 
   // 임시 저장한 문서 이어서 쓰기
   useEffect(() => {
@@ -320,7 +344,9 @@ export default function ApprovalDraftPage() {
       ? leaveTitle(body?.leaveType, body?.startDate, isHalfDay(body?.leaveType) ? body?.startDate : body?.endDate)
       : formCode === 'OVERTIME'
         ? overtimeTitle(body?.overtimeDate)
-        : formCode === 'ATTENDANCE_FIX'
+        : formCode === 'FIELD_WORK'
+          ? `외근·출장${body?.workDate ? ` · ${Number(body.workDate.slice(5, 7))}/${Number(body.workDate.slice(8, 10))}` : ''}`
+          : formCode === 'ATTENDANCE_FIX'
           ? `근태 정정${body?.workDate ? ` · ${Number(body.workDate.slice(5, 7))}/${Number(body.workDate.slice(8, 10))}` : ''}`
           : title;
   const complete = Boolean(form && body && isComplete(formCode, title, body, fixRecord));
@@ -454,7 +480,7 @@ export default function ApprovalDraftPage() {
         .join(' → ')})`
     : '';
 
-  const FORM_ORDER = ['LEAVE', 'ATTENDANCE_FIX', 'OVERTIME', 'GENERAL'];
+  const FORM_ORDER = ['LEAVE', 'ATTENDANCE_FIX', 'OVERTIME', 'FIELD_WORK', 'GENERAL'];
   const orderedForms = [...forms].sort((a, b) => {
     const ia = FORM_ORDER.indexOf(a.code);
     const ib = FORM_ORDER.indexOf(b.code);
@@ -495,6 +521,8 @@ export default function ApprovalDraftPage() {
           ))}
           <span className="fpn">근태·휴가에서 신청해도 이 화면이 열려요</span>
         </div>
+
+        {formCode && !form && !draftId && <ComingSoon />}
 
         {form && body && (
           <div className="cols4">
@@ -718,6 +746,60 @@ export default function ApprovalDraftPage() {
                       value={body.reason}
                       onChange={(e) => set('reason', e.target.value)}
                     />,
+                  )}
+                </>
+              )}
+
+              {formCode === 'FIELD_WORK' && (
+                <>
+                  {fieldRow(
+                    '날짜',
+                    <label className="in7 dt7" style={{ position: 'relative' }}>
+                      {body.workDate ? dotDay(body.workDate) : '날짜를 골라 주세요'}
+                      <svg viewBox="0 0 24 24">
+                        <rect x="4" y="5" width="16" height="15" rx="2" />
+                        <path d="M4 10h16M9 3v4M15 3v4" />
+                      </svg>
+                      <input
+                        type="date"
+                        aria-label="날짜"
+                        value={body.workDate}
+                        onChange={(e) => set('workDate', e.target.value)}
+                        style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
+                      />
+                    </label>,
+                  )}
+                  {fieldRow(
+                    '시간',
+                    <div className="row7">
+                      {input({
+                        type: 'time',
+                        value: body.startTime,
+                        onChange: (e) => set('startTime', e.target.value),
+                        style: { width: 130 },
+                      })}
+                      <span className="dy7">–</span>
+                      {input({
+                        type: 'time',
+                        value: body.endTime,
+                        onChange: (e) => set('endTime', e.target.value),
+                        style: { width: 130 },
+                      })}
+                    </div>,
+                  )}
+                  {fieldRow(
+                    '장소',
+                    input({
+                      value: body.place,
+                      onChange: (e) => set('place', e.target.value),
+                      maxLength: 100,
+                      placeholder: '예: 부산 고객사',
+                      style: { width: '100%' },
+                    }),
+                  )}
+                  {fieldRow(
+                    '사유',
+                    <textarea className="in7 ta7" value={body.reason} onChange={(e) => set('reason', e.target.value)} />,
                   )}
                 </>
               )}

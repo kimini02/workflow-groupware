@@ -38,6 +38,9 @@ const AttendanceMonthlyPage = lazyPage(() => import('./pages/attendance/Attendan
 const LeaveAdminPage = lazyPage(() => import('./pages/leave/LeaveAdminPage'));
 
 const ComingSoonPage = lazyPage(() => import('./pages/ComingSoonPage'));
+const AttendanceHoursPage = lazyPage(() => import('./pages/attendance/AttendanceHoursPage'));
+const TeamLeavePage = lazyPage(() => import('./pages/attendance/TeamLeavePage'));
+const AttendanceRequestsPage = lazyPage(() => import('./pages/attendance/AttendanceRequestsPage'));
 const WorkHoursPage = lazyPage(() => import('./pages/admin/WorkHoursPage'));
 const CompanySettingsPage = lazyPage(() => import('./pages/admin/CompanySettingsPage'));
 
@@ -208,6 +211,9 @@ function App() {
           />
           <Route path="/work-rules/hours" element={<WorkHoursPage />} />
           <Route path="/company/settings" element={<CompanySettingsPage />} />
+          <Route path="/attendance/hours" element={<AttendanceHoursPage />} />
+          <Route path="/attendance/team-leave" element={<TeamLeavePage />} />
+          <Route path="/attendance/requests" element={<AttendanceRequestsPage />} />
           <Route path="/leaves" element={<MyLeavePage />} />
           <Route
             path="/attendance"

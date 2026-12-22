@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 /**
- * 화면 우측 상단 알림(토스트)
+ * 화면 아래 가운데 알림(토스트, 2.5초)
  * 사용: toast.success('저장되었습니다.') / toast.error('실패했습니다.') / toast.info('...')
  */
 let seq = 0;
@@ -13,7 +13,7 @@ export const useToastStore = create((set) => ({
     set((state) => ({ toasts: [...state.toasts, { id, type, message }] }));
     setTimeout(() => {
       set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) }));
-    }, 3200);
+    }, 2500);
   },
   dismiss: (id) => set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
 }));
