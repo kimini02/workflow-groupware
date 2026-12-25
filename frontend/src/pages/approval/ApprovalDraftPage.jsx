@@ -1,29 +1,29 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { FileText, Save, Send, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { approvalDocumentApi, approvalFormApi } from '@/api/approval';
 import { leaveApi } from '@/api/leave';
 import { userLookupApi } from '@/api/users';
 import { useAuthStore } from '@/store/authStore';
 import { useApprovalStore } from '@/store/approvalStore';
-import { formatDays, isHalfDay, leaveTitle, overtimeTitle } from '@/lib/approval';
+import { LEAVE_TYPE_OPTIONS, formatDays, hoursBetween, isHalfDay, leaveTitle, overtimeTitle } from '@/lib/approval';
+import { shiftDate, todayLocal } from '@/lib/attendance';
 import { getErrorMessage } from '@/lib/errors';
 import { confirm } from '@/lib/confirm';
 import { toast } from '@/lib/toast';
-import { cn } from '@/lib/cn';
-import { Button, Card, CardHeader, EmptyState, PageHeader, PageLoader } from '@/components/ui';
-import OvertimeFields from './draft/OvertimeFields';
+import { Button, EmptyState, PageLoader } from '@/components/ui';
+import ComingSoon from '@/components/ui/ComingSoon';
 import { fixProblem } from './draft/helpers';
-import AttendanceFixFields from './draft/AttendanceFixFields';
-import LeaveFields from './draft/LeaveFields';
-import GeneralFields from './draft/GeneralFields';
-import ApprovalLinePanel from './draft/ApprovalLinePanel';
+import { approvalInboxApi } from '@/api/approval';
+import { attendanceApi } from '@/api/attendance';
+import { rangeFromTitle, eachDate } from '@/pages/home/homeData';
+import '@/pages/design/ToneApprovalWrite.css';
 
 const EMPTY_BODY = {
   LEAVE: { leaveType: 'ANNUAL', startDate: '', endDate: '', handoverUserId: '', reason: '' },
   OVERTIME: { overtimeDate: '', startTime: '18:00', endTime: '21:00', reason: '' },
   GENERAL: { content: '', amount: '' },
   ATTENDANCE_FIX: { workDate: '', clockIn: '', clockOut: '', reason: '' },
+  FIELD_WORK: { workDate: '', startTime: '09:00', endTime: '18:00', place: '', reason: '' },
 };
 
 const initialBody = (formCode, searchParams) => {
@@ -33,6 +33,7 @@ const initialBody = (formCode, searchParams) => {
   if (formCode === 'ATTENDANCE_FIX') return { ...EMPTY_BODY.ATTENDANCE_FIX, workDate: date };
   if (formCode === 'LEAVE') return { ...EMPTY_BODY.LEAVE, startDate: date, endDate: date };
   if (formCode === 'OVERTIME') return { ...EMPTY_BODY.OVERTIME, overtimeDate: date };
+  if (formCode === 'FIELD_WORK') return { ...EMPTY_BODY.FIELD_WORK, workDate: date };
   return { ...EMPTY_BODY[formCode] };
 };
 
@@ -61,6 +62,15 @@ function toRequestBody(formCode, body) {
       workDate: body.workDate,
       clockIn: body.clockIn || null,
       clockOut: body.clockOut || null,
+      reason: body.reason.trim(),
+    };
+  }
+  if (formCode === 'FIELD_WORK') {
+    return {
+      workDate: body.workDate,
+      startTime: body.startTime,
+      endTime: body.endTime,
+      place: body.place.trim(),
       reason: body.reason.trim(),
     };
   }
@@ -95,6 +105,15 @@ function fromDocument(doc) {
       reason: b.reason || '',
     };
   }
+  if (doc.form.code === 'FIELD_WORK') {
+    return {
+      workDate: b.workDate || '',
+      startTime: (b.startTime || '').slice(0, 5),
+      endTime: (b.endTime || '').slice(0, 5),
+      place: b.place || '',
+      reason: b.reason || '',
+    };
+  }
   return { content: b.content || '', amount: b.amount ?? '' };
 }
 
@@ -109,6 +128,8 @@ function isComplete(formCode, title, body, fixRecord = null) {
       body.overtimeDate && body.startTime && body.endTime && body.endTime > body.startTime && body.reason.trim(),
     );
   if (formCode === 'GENERAL') return Boolean(title.trim() && body.content.trim());
+  if (formCode === 'FIELD_WORK')
+    return Boolean(body.workDate && body.place.trim() && body.reason.trim() && body.endTime > body.startTime);
   if (formCode === 'ATTENDANCE_FIX') {
     return Boolean(
       body.workDate && (body.clockIn || body.clockOut) && body.reason.trim() && !fixProblem(body, fixRecord),
@@ -148,10 +169,11 @@ export default function ApprovalDraftPage() {
   const [busy, setBusy] = useState('');
   const [formError, setFormError] = useState('');
 
+  const wantsField = searchParams.get('form') === 'FIELD_WORK';
   useEffect(() => {
     approvalFormApi
-      .list()
-      .then(setForms)
+      .list(wantsField ? 'FIELD_WORK' : undefined)
+      .then((list) => setForms(list.filter((f) => !f.custom)))
       .catch((err) => setLoadError(getErrorMessage(err)));
     userLookupApi
       .search({ size: 100 })
@@ -161,7 +183,7 @@ export default function ApprovalDraftPage() {
       .balance(new Date().getFullYear())
       .then(setBalance)
       .catch(() => {});
-  }, []);
+  }, [wantsField]);
 
   // 임시 저장한 문서 이어서 쓰기
   useEffect(() => {
@@ -197,18 +219,47 @@ export default function ApprovalDraftPage() {
     };
   }, [draftParam, me?.id]);
 
-  const peopleById = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
-  // 저장된 결재선에 이름 붙이기
-  const decoratedLine = useMemo(
-    () =>
-      customLine
-        ? customLine.map((l) => ({
-            ...l,
-            person: l.person || peopleById.get(l.userId) || { id: l.userId, name: `#${l.userId}` },
-          }))
-        : null,
-    [customLine, peopleById],
-  );
+  // 근태 정정: 고칠 날의 지금 기록 (출근 기록이 없는 날은 출근 시각이 꼭 필요)
+  const fixDate = formCode === 'ATTENDANCE_FIX' ? body?.workDate : '';
+  useEffect(() => {
+    if (!fixDate) {
+      setFixRecord(null);
+      return undefined;
+    }
+    let alive = true;
+    attendanceApi
+      .me(fixDate.slice(0, 7))
+      .then((r) => alive && setFixRecord(r.days.find((d) => d.date === fixDate) || null))
+      .catch(() => alive && setFixRecord(null));
+    return () => {
+      alive = false;
+    };
+  }, [fixDate]);
+  const [pendingLeaves, setPendingLeaves] = useState([]);
+  const [teamDay, setTeamDay] = useState(null);
+  useEffect(() => {
+    approvalInboxApi
+      .list({ box: 'mine', page: 0, size: 30 })
+      .then((r) =>
+        setPendingLeaves((r.content || []).filter((d) => d.formCode === 'LEAVE' && d.status === 'IN_PROGRESS')),
+      )
+      .catch(() => {});
+  }, []);
+  const teamDate = formCode === 'LEAVE' ? body?.startDate : '';
+  useEffect(() => {
+    if (!teamDate) {
+      setTeamDay(null);
+      return undefined;
+    }
+    let alive = true;
+    leaveApi
+      .teamDay(teamDate)
+      .then((r) => alive && setTeamDay(r))
+      .catch(() => alive && setTeamDay(null));
+    return () => {
+      alive = false;
+    };
+  }, [teamDate]);
 
   const form = forms?.find((f) => f.code === formCode) || null;
   const lineKey = JSON.stringify(customLine?.map(({ userId, lineKind }) => ({ userId, lineKind })) ?? null);
@@ -293,7 +344,9 @@ export default function ApprovalDraftPage() {
       ? leaveTitle(body?.leaveType, body?.startDate, isHalfDay(body?.leaveType) ? body?.startDate : body?.endDate)
       : formCode === 'OVERTIME'
         ? overtimeTitle(body?.overtimeDate)
-        : formCode === 'ATTENDANCE_FIX'
+        : formCode === 'FIELD_WORK'
+          ? `외근·출장${body?.workDate ? ` · ${Number(body.workDate.slice(5, 7))}/${Number(body.workDate.slice(8, 10))}` : ''}`
+          : formCode === 'ATTENDANCE_FIX'
           ? `근태 정정${body?.workDate ? ` · ${Number(body.workDate.slice(5, 7))}/${Number(body.workDate.slice(8, 10))}` : ''}`
           : title;
   const complete = Boolean(form && body && isComplete(formCode, title, body, fixRecord));
@@ -378,7 +431,6 @@ export default function ApprovalDraftPage() {
   if (loadError) {
     return (
       <EmptyState
-        icon={FileText}
         title="기안 화면을 열 수 없습니다"
         description={loadError}
         action={
@@ -392,161 +444,494 @@ export default function ApprovalDraftPage() {
   if (!forms || loadingDraft) return <PageLoader />;
 
   const handoverOptions = people.filter((p) => p.id !== me?.id && p.departmentId === me?.department?.id);
-  const prefix = form?.prefix;
+  const WD = ['일', '월', '화', '수', '목', '금', '토'];
+  const dotDay = (d) => {
+    if (!d) return '';
+    const w = WD[new Date(`${d}T00:00:00Z`).getUTCDay()];
+    return `${d.slice(0, 4)}. ${d.slice(5, 7)}. ${d.slice(8, 10)} (${w})`;
+  };
+  const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+  const half = formCode === 'LEAVE' && isHalfDay(body?.leaveType);
+  const typeLabel = LEAVE_TYPE_OPTIONS.find((o) => o.value === body?.leaveType)?.label || '';
+  const SEG_LABEL = { ANNUAL: '연차', HALF_AM: '오전 반차', HALF_PM: '오후 반차', SICK: '병가', FAMILY: '경조' };
+  const pendingDates = [];
+  pendingLeaves.forEach((d) => {
+    const r = rangeFromTitle(d.title, new Date().getFullYear());
+    if (r) pendingDates.push(...eachDate(r.from, r.to));
+  });
+  pendingDates.sort();
+  const pendingText = pendingDates.length
+    ? pendingDates[0] === pendingDates.at(-1)
+      ? md(pendingDates[0])
+      : `${md(pendingDates[0])}–${Number(pendingDates.at(-1).slice(8, 10))}`
+    : '';
+  const reserved = balance?.reserved || 0;
+  const remaining = balance ? balance.available + reserved : null;
+  const thisDays = days?.days || 0;
+  const after = remaining == null ? null : remaining - reserved - thisDays;
+  const today = todayLocal();
+
+  // 결재선: 미리보기 (기안자 → 결재자들)
+  const finalLine = preview?.finalLine || [];
+  const refs = preview?.references || [];
+  const ruleText = finalLine.length
+    ? `${form?.shortName === '휴가' ? '연차' : form?.shortName || ''} 규칙(${finalLine
+        .map((p, i) => (i === finalLine.length - 1 && finalLine.length > 1 ? p.department || p.title : p.title))
+        .join(' → ')})`
+    : '';
+
+  const FORM_ORDER = ['LEAVE', 'ATTENDANCE_FIX', 'OVERTIME', 'FIELD_WORK', 'GENERAL'];
+  const orderedForms = [...forms].sort((a, b) => {
+    const ia = FORM_ORDER.indexOf(a.code);
+    const ib = FORM_ORDER.indexOf(b.code);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  });
+
+  const fieldRow = (label, node, opt) => (
+    <div className="f7">
+      <label>
+        {label}
+        {opt && <em>{opt}</em>}
+      </label>
+      <div>{node}</div>
+    </div>
+  );
+  const input = (props) => <input className="in7" {...props} />;
 
   return (
-    <>
-      <PageHeader
-        title={draftId ? '기안 이어서 쓰기' : '기안하기'}
-        description="양식을 고르고 내용을 쓰면 회사 규칙에 맞는 결재선이 자동으로 채워집니다."
-      />
+    <div className="pg-ToneApprovalWrite pg-root">
+      <main className="main">
+        <div className="hd4" style={{ marginTop: '24px' }}>
+          <h1>{draftId ? '결재 이어서 쓰기' : '결재 올리기'}</h1>
+        </div>
+        <div className="fp7">
+          {orderedForms.map((f) => (
+            <a
+              key={f.code}
+              href="#"
+              className={f.code === formCode ? 'on' : undefined}
+              style={draftId && f.code !== formCode ? { opacity: 0.45, pointerEvents: 'none' } : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                chooseForm(f.code);
+              }}
+            >
+              {f.name}
+            </a>
+          ))}
+          <span className="fpn">근태·휴가에서 신청해도 이 화면이 열려요</span>
+        </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-8">
-          <Card>
-            <CardHeader
-              title="양식"
-              description={draftId ? '임시 저장한 문서는 양식을 바꿀 수 없습니다.' : undefined}
-            />
-            <div className="grid grid-cols-1 gap-2 p-4 sm:grid-cols-2 xl:grid-cols-4">
-              {forms.map((f) => {
-                const active = f.code === formCode;
-                return (
-                  <button
-                    key={f.code}
-                    type="button"
-                    disabled={Boolean(draftId) && !active}
-                    onClick={() => chooseForm(f.code)}
-                    className={cn(
-                      'rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-                      active
-                        ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600'
-                        : 'border-gray-200 hover:border-gray-300',
-                    )}
-                  >
-                    <span className={cn('block text-sm font-semibold', active ? 'text-blue-700' : 'text-gray-900')}>
-                      {f.name}
-                    </span>
-                    <span className="mt-0.5 block text-xs text-gray-500">{f.description}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </Card>
+        {formCode && !form && !draftId && <ComingSoon />}
 
-          {form && body && (
-            <Card>
-              <CardHeader
-                title={form.name}
-                description={`문서번호는 상신할 때 매겨집니다 (${prefix}-${new Date().getFullYear()}-____)`}
-              />
-              <div className="p-5">
-                {formCode === 'LEAVE' && (
-                  <LeaveFields
-                    body={body}
-                    set={set}
-                    handoverOptions={handoverOptions}
-                    days={days}
-                    daysError={daysError}
-                  />
-                )}
-                {formCode === 'OVERTIME' && <OvertimeFields body={body} set={set} />}
-                {formCode === 'GENERAL' && <GeneralFields title={title} setTitle={setTitle} body={body} set={set} />}
-                {formCode === 'ATTENDANCE_FIX' && <AttendanceFixFields body={body} set={set} onRecord={setFixRecord} />}
-                {formCode !== 'GENERAL' && autoTitle && (
-                  <p className="mt-4 text-xs text-gray-500">
-                    제목: <span className="text-gray-700">{autoTitle}</span>
-                  </p>
-                )}
-                {formError && (
-                  <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3.5 py-3 text-[13px] text-red-700">
-                    {formError}
-                  </p>
-                )}
+        {form && body && (
+          <div className="cols4">
+            <article className="doc4">
+              {formCode === 'LEAVE' && (
+                <>
+                  {fieldRow(
+                    '휴가 종류',
+                    <div className="seg7">
+                      {LEAVE_TYPE_OPTIONS.map((t) => (
+                        <span
+                          key={t.value}
+                          className={t.value === body.leaveType ? 'on' : undefined}
+                          onClick={() => set('leaveType', t.value)}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          {SEG_LABEL[t.value] || t.label}
+                        </span>
+                      ))}
+                    </div>,
+                  )}
+                  {fieldRow(
+                    half ? '날짜' : '기간',
+                    <div className="row7">
+                      <label className="in7 dt7" style={{ position: 'relative' }}>
+                        {body.startDate ? dotDay(body.startDate) : '날짜를 골라 주세요'}
+                        <svg viewBox="0 0 24 24">
+                          <rect x="4" y="5" width="16" height="15" rx="2" />
+                          <path d="M4 10h16M9 3v4M15 3v4" />
+                        </svg>
+                        <input
+                          type="date"
+                          aria-label="시작일"
+                          value={body.startDate}
+                          onChange={(e) => set('startDate', e.target.value)}
+                          style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
+                        />
+                      </label>
+                      {!half && (
+                        <>
+                          <span className="dy7">–</span>
+                          <label className="in7 dt7" style={{ position: 'relative' }}>
+                            {body.endDate ? dotDay(body.endDate) : '종료일'}
+                            <svg viewBox="0 0 24 24">
+                              <rect x="4" y="5" width="16" height="15" rx="2" />
+                              <path d="M4 10h16M9 3v4M15 3v4" />
+                            </svg>
+                            <input
+                              type="date"
+                              aria-label="종료일"
+                              min={body.startDate || undefined}
+                              value={body.endDate}
+                              onChange={(e) => set('endDate', e.target.value)}
+                              style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
+                            />
+                          </label>
+                        </>
+                      )}
+                      {days && !daysError && (
+                        <span className="dy7">
+                          {typeLabel} · <b>{formatDays(days.days)}</b>
+                        </span>
+                      )}
+                      {daysError && (
+                        <span className="dy7" style={{ color: '#e03a3e' }}>
+                          {daysError}
+                        </span>
+                      )}
+                    </div>,
+                  )}
+                  {fieldRow(
+                    '사유',
+                    <textarea
+                      className="in7 ta7"
+                      value={body.reason}
+                      onChange={(e) => set('reason', e.target.value)}
+                    />,
+                  )}
+                  {fieldRow(
+                    '업무 인수자',
+                    <select
+                      className="in7 sel7"
+                      value={body.handoverUserId}
+                      onChange={(e) => set('handoverUserId', e.target.value)}
+                    >
+                      <option value="">지정 안 함</option>
+                      {handoverOptions.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>,
+                    '선택',
+                  )}
+                  {teamDay && (
+                    <section className="ctx4" style={{ marginTop: '28px' }}>
+                      <h3>
+                        {md(teamDay.date)}({WD[new Date(`${teamDay.date}T00:00:00Z`).getUTCDay()]}) 우리 팀
+                      </h3>
+                      <div className="ln7">
+                        <span>휴가자</span>
+                        <b>{teamDay.leavers.length ? teamDay.leavers.join(', ') : '없음'}</b>
+                      </div>
+                      <div className="ln7">
+                        <span>내 업무 마감</span>
+                        <b>{teamDay.myDeadlines.length ? teamDay.myDeadlines.map((t) => t.key).join(', ') : '없음'}</b>
+                      </div>
+                      <p className="nt7">승인된 휴가와 프로젝트 마감에서 가져왔어요.</p>
+                    </section>
+                  )}
+                </>
+              )}
+
+              {formCode === 'ATTENDANCE_FIX' && (
+                <>
+                  {fieldRow(
+                    '정정할 날짜',
+                    <label className="in7 dt7" style={{ position: 'relative' }}>
+                      {body.workDate ? dotDay(body.workDate) : '날짜를 골라 주세요'}
+                      <svg viewBox="0 0 24 24">
+                        <rect x="4" y="5" width="16" height="15" rx="2" />
+                        <path d="M4 10h16M9 3v4M15 3v4" />
+                      </svg>
+                      <input
+                        type="date"
+                        aria-label="정정할 날짜"
+                        min={shiftDate(today, -30)}
+                        max={shiftDate(today, -1)}
+                        value={body.workDate}
+                        onChange={(e) => set('workDate', e.target.value)}
+                        style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
+                      />
+                    </label>,
+                  )}
+                  {fixRecord && (
+                    <div className="f7">
+                      <label>지금 기록</label>
+                      <div className="dy7" style={{ paddingTop: 10 }}>
+                        출근 <b>{(fixRecord.clockInAt || '').slice(11, 16) || '없음'}</b> · 퇴근{' '}
+                        <b>{(fixRecord.clockOutAt || '').slice(11, 16) || '없음'}</b>
+                      </div>
+                    </div>
+                  )}
+                  {fieldRow(
+                    '바른 출근',
+                    input({
+                      type: 'time',
+                      value: body.clockIn,
+                      onChange: (e) => set('clockIn', e.target.value),
+                      style: { width: 160 },
+                    }),
+                    '선택',
+                  )}
+                  {fieldRow(
+                    '바른 퇴근',
+                    input({
+                      type: 'time',
+                      value: body.clockOut,
+                      onChange: (e) => set('clockOut', e.target.value),
+                      style: { width: 160 },
+                    }),
+                    '선택',
+                  )}
+                  {fieldRow(
+                    '사유',
+                    <textarea
+                      className="in7 ta7"
+                      value={body.reason}
+                      onChange={(e) => set('reason', e.target.value)}
+                    />,
+                  )}
+                </>
+              )}
+
+              {formCode === 'OVERTIME' && (
+                <>
+                  {fieldRow(
+                    '근무일',
+                    <label className="in7 dt7" style={{ position: 'relative' }}>
+                      {body.overtimeDate ? dotDay(body.overtimeDate) : '날짜를 골라 주세요'}
+                      <svg viewBox="0 0 24 24">
+                        <rect x="4" y="5" width="16" height="15" rx="2" />
+                        <path d="M4 10h16M9 3v4M15 3v4" />
+                      </svg>
+                      <input
+                        type="date"
+                        aria-label="근무일"
+                        value={body.overtimeDate}
+                        onChange={(e) => set('overtimeDate', e.target.value)}
+                        style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
+                      />
+                    </label>,
+                  )}
+                  {fieldRow(
+                    '시간',
+                    <div className="row7">
+                      {input({
+                        type: 'time',
+                        value: body.startTime,
+                        onChange: (e) => set('startTime', e.target.value),
+                        style: { width: 130 },
+                      })}
+                      <span className="dy7">–</span>
+                      {input({
+                        type: 'time',
+                        value: body.endTime,
+                        onChange: (e) => set('endTime', e.target.value),
+                        style: { width: 130 },
+                      })}
+                      {body.startTime && body.endTime && body.endTime > body.startTime && (
+                        <span className="dy7">
+                          <b>{hoursBetween(body.startTime, body.endTime)}</b>
+                        </span>
+                      )}
+                    </div>,
+                  )}
+                  {fieldRow(
+                    '업무 내용',
+                    <textarea
+                      className="in7 ta7"
+                      value={body.reason}
+                      onChange={(e) => set('reason', e.target.value)}
+                    />,
+                  )}
+                </>
+              )}
+
+              {formCode === 'FIELD_WORK' && (
+                <>
+                  {fieldRow(
+                    '날짜',
+                    <label className="in7 dt7" style={{ position: 'relative' }}>
+                      {body.workDate ? dotDay(body.workDate) : '날짜를 골라 주세요'}
+                      <svg viewBox="0 0 24 24">
+                        <rect x="4" y="5" width="16" height="15" rx="2" />
+                        <path d="M4 10h16M9 3v4M15 3v4" />
+                      </svg>
+                      <input
+                        type="date"
+                        aria-label="날짜"
+                        value={body.workDate}
+                        onChange={(e) => set('workDate', e.target.value)}
+                        style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
+                      />
+                    </label>,
+                  )}
+                  {fieldRow(
+                    '시간',
+                    <div className="row7">
+                      {input({
+                        type: 'time',
+                        value: body.startTime,
+                        onChange: (e) => set('startTime', e.target.value),
+                        style: { width: 130 },
+                      })}
+                      <span className="dy7">–</span>
+                      {input({
+                        type: 'time',
+                        value: body.endTime,
+                        onChange: (e) => set('endTime', e.target.value),
+                        style: { width: 130 },
+                      })}
+                    </div>,
+                  )}
+                  {fieldRow(
+                    '장소',
+                    input({
+                      value: body.place,
+                      onChange: (e) => set('place', e.target.value),
+                      maxLength: 100,
+                      placeholder: '예: 부산 고객사',
+                      style: { width: '100%' },
+                    }),
+                  )}
+                  {fieldRow(
+                    '사유',
+                    <textarea className="in7 ta7" value={body.reason} onChange={(e) => set('reason', e.target.value)} />,
+                  )}
+                </>
+              )}
+
+              {formCode === 'GENERAL' && (
+                <>
+                  {fieldRow(
+                    '제목',
+                    input({
+                      value: title,
+                      onChange: (e) => setTitle(e.target.value),
+                      maxLength: 200,
+                      style: { width: '100%' },
+                    }),
+                  )}
+                  {fieldRow(
+                    '금액',
+                    input({
+                      type: 'number',
+                      min: 0,
+                      step: 1000,
+                      value: body.amount,
+                      onChange: (e) => set('amount', e.target.value),
+                      style: { width: 220 },
+                    }),
+                    '선택',
+                  )}
+                  {fieldRow(
+                    '내용',
+                    <textarea
+                      className="in7 ta7"
+                      style={{ height: 140 }}
+                      value={body.content}
+                      onChange={(e) => set('content', e.target.value)}
+                    />,
+                  )}
+                </>
+              )}
+
+              {formError && (
+                <p role="alert" className="nt7" style={{ color: '#e03a3e', fontSize: 13 }}>
+                  {formError}
+                </p>
+              )}
+            </article>
+
+            <aside className="side4">
+              {formCode === 'LEAVE' && (
+                <div className="lv7">
+                  <h3>내 연차</h3>
+                  <div className="ln7">
+                    <span>남은 연차</span>
+                    <b>{formatDays(remaining)}</b>
+                  </div>
+                  {reserved > 0 && (
+                    <div className="ln7">
+                      <span>승인 기다리는 것 {pendingText && <small>{pendingText}</small>}</span>
+                      <b>− {formatDays(reserved)}</b>
+                    </div>
+                  )}
+                  <div className="ln7">
+                    <span>이 신청</span>
+                    <b>{days ? `− ${formatDays(thisDays)}` : '-'}</b>
+                  </div>
+                  <div className="ln7 tot">
+                    <span>모두 승인되면</span>
+                    <b style={after != null && after < 0 ? { color: '#e03a3e' } : undefined}>
+                      {after != null && days ? formatDays(after) : '-'}
+                    </b>
+                  </div>
+                </div>
+              )}
+              <h3 className="lh7" style={formCode === 'LEAVE' ? undefined : { marginTop: 0 }}>
+                결재선
+              </h3>
+              <div className="st4 dn">
+                <i>1</i>
+                <div>
+                  <b>{me?.name}</b> {me?.position} · 기안 <em>나</em>
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2 border-t border-gray-100 px-5 py-3">
-                {draftId && (
-                  <Button variant="ghost" icon={Trash2} onClick={onDelete}>
-                    임시 저장 삭제
-                  </Button>
-                )}
-                <span className="flex-1" />
-                <Button
-                  variant="secondary"
-                  icon={Save}
-                  loading={busy === 'draft'}
-                  disabled={Boolean(busy) || !complete}
-                  onClick={onSaveDraft}
-                >
-                  임시 저장
-                </Button>
-                <Button
-                  icon={Send}
-                  loading={busy === 'submit'}
+              {previewError && <div className="ref4">{previewError}</div>}
+              {finalLine.map((p, i) => (
+                <div key={p.id} className="st4">
+                  <i>{i + 2}</i>
+                  <div>
+                    <b>{p.name}</b>{' '}
+                    {i === finalLine.length - 1 && finalLine.length > 1 ? p.department || p.title : p.title} · 결재
+                  </div>
+                </div>
+              ))}
+              <div className="ref4">
+                {ruleText ? `${ruleText}으로 자동 지정` : customLine ? '직접 지정한 결재선' : '결재선을 불러오는 중'}
+                {refs.length ? ` · 참조 ${refs.map((r) => r.name).join(', ')}` : ' · 참조 없음'}
+              </div>
+              <div className="bt7">
+                <button type="button" disabled={Boolean(busy) || !complete} onClick={onSaveDraft}>
+                  {busy === 'draft' ? '저장 중…' : '임시 저장'}
+                </button>
+                <button
+                  type="button"
+                  className="pr"
                   disabled={Boolean(busy) || !canSubmit}
                   onClick={onSubmit}
                   data-demo="draft-submit"
                 >
-                  상신
-                </Button>
+                  {busy === 'submit' ? '올리는 중…' : '결재 올리기'}
+                </button>
               </div>
-            </Card>
-          )}
-        </div>
-
-        <div className="space-y-4 lg:col-span-4">
-          <ApprovalLinePanel
-            me={me}
-            form={form}
-            preview={preview}
-            previewError={previewError}
-            customLine={decoratedLine}
-            people={people}
-            onStartEdit={() =>
-              setCustomLine([
-                ...(preview?.finalLine || []).map((p) => ({ userId: p.id, lineKind: 'APPROVER', person: p })),
-                ...(preview?.references || []).map((p) => ({ userId: p.id, lineKind: 'REFERENCE', person: p })),
-              ])
-            }
-            onChangeLine={setCustomLine}
-            onReset={() => setCustomLine(null)}
-          />
-
-          {formCode === 'LEAVE' && (
-            <Card>
-              <CardHeader
-                title="내 연차"
-                action={
-                  <Link to="/leaves" className="text-[13px] text-blue-700 hover:underline">
-                    원장 보기
-                  </Link>
-                }
-              />
-              <dl className="divide-y divide-gray-100 px-5 py-1 text-sm">
-                <div className="flex justify-between py-2.5">
-                  <dt className="text-gray-500">사용 가능</dt>
-                  <dd className="font-semibold tabular-nums text-gray-900">
-                    {formatDays(days?.available ?? balance?.available)}
-                  </dd>
-                </div>
-                <div className="flex justify-between py-2.5">
-                  <dt className="text-gray-500">이번 신청</dt>
-                  <dd className="tabular-nums text-gray-900">{days ? `−${formatDays(days.days)}` : '-'}</dd>
-                </div>
-                <div className="flex justify-between py-2.5">
-                  <dt className="text-gray-500">신청 후</dt>
-                  <dd className={cn('font-semibold tabular-nums', days?.after < 0 ? 'text-red-600' : 'text-gray-900')}>
-                    {days ? formatDays(days.after) : '-'}
-                  </dd>
-                </div>
-              </dl>
-              <p className="border-t border-gray-100 px-5 py-3 text-xs text-gray-500">
-                상신하면 결재가 끝날 때까지 이 일수를 예약해 두고, 반려되거나 회수하면 돌려받습니다.
-              </p>
-            </Card>
-          )}
-        </div>
-      </div>
-    </>
+              {draftId && (
+                <p className="nt7" style={{ textAlign: 'center', marginTop: 12 }}>
+                  <a
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onDelete();
+                    }}
+                    style={{ color: '#8b95a1' }}
+                  >
+                    임시 저장 삭제
+                  </a>
+                </p>
+              )}
+            </aside>
+          </div>
+        )}
+        {!form && (
+          <p className="nt7" style={{ marginTop: 24 }}>
+            위에서 올릴 양식을 골라 주세요.
+          </p>
+        )}
+      </main>
+    </div>
   );
 }

@@ -57,7 +57,7 @@ export default function PasswordSetupPage() {
       <form onSubmit={handleSubmit} className="space-y-5">
         <Field label="회사 코드" htmlFor="tenantCode">
           <Input id="tenantCode" required value={tenantCode} onChange={(e) => setTenantCode(e.target.value)}
-            placeholder="안내받은 회사 코드" disabled={submitting} className="h-11" />
+            placeholder="안내받은 회사 코드" disabled={submitting} />
         </Field>
         <PasswordFields
           value={password}

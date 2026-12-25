@@ -1,34 +1,52 @@
-import { useCallback, useEffect, useState } from 'react';
-import { KeyRound, Lock, Pencil, Plus, Trash2, UserMinus, UserPlus } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { KeyRound } from 'lucide-react';
 import { roleApi } from '@/api/roles';
+import { departmentApi } from '@/api/org';
 import { useAuthStore } from '@/store/authStore';
-import { MENU } from '@/lib/permissions';
+import { MENU, SCOPES, SCOPE_LABELS } from '@/lib/permissions';
 import { getErrorMessage } from '@/lib/errors';
 import { toast } from '@/lib/toast';
 import { confirm } from '@/lib/confirm';
-import { cn } from '@/lib/cn';
-import {
-  Avatar,
-  Badge,
-  Button,
-  Card,
-  CardHeader,
-  EmptyState,
-  PageHeader,
-  PageLoader,
-  Table,
-  TableEmpty,
-  Td,
-  Th,
-  Tr,
-} from '@/components/ui';
-import PermissionMatrix from './roles/PermissionMatrix';
+import { EmptyState, PageLoader } from '@/components/ui';
 import RoleFormModal from './roles/RoleFormModal';
 import RoleMembersModal from './roles/RoleMembersModal';
+import '../design/ToneAdminRoles.css';
 
-const permKey = (list) => JSON.stringify(list.map((p) => [p.menu, p.view, p.create, p.update, p.delete, p.scope]));
+const permKey = (p) => JSON.stringify([p.view, p.create, p.update, p.delete, p.scope]);
+const sameList = (a, b) => JSON.stringify(a.map(permKey)) === JSON.stringify(b.map(permKey));
 
-/* ───────── 권한표 ───────── */
+const ACTIONS = [
+  { key: 'view', action: 'V', label: '조회' },
+  { key: 'create', action: 'C', label: '등록' },
+  { key: 'update', action: 'U', label: '수정' },
+  { key: 'delete', action: 'D', label: '삭제' },
+];
+
+/** 시안에서 쓰는 메뉴 이름·묶음 이름 */
+const MENU_LABEL = {
+  APPROVAL_INBOX: '결재함',
+  APPROVAL_DRAFT: '결재 올리기',
+  APPROVAL_FORM: '결재 양식',
+  MY_ATTENDANCE: '내 근태',
+  ATTENDANCE_MONTHLY: '전사 근태',
+  LEAVE_ADMIN: '연차 관리',
+  DEPARTMENT: '부서',
+  EMPLOYEE: '사원',
+  ROLE: '역할·권한',
+  PROJECT: '프로젝트',
+  HOLIDAY: '공휴일',
+};
+const GROUP_LABEL = { '업무·시스템': '업무' };
+
+/** 관리자 센터 왼쪽 메뉴 순서 */
+const ADMIN_ORDER = ['EMPLOYEE', 'DEPARTMENT', 'ROLE', 'HOLIDAY', 'APPROVAL_FORM', 'ATTENDANCE_MONTHLY', 'LEAVE_ADMIN'];
+
+const LockIcon = () => (
+  <svg viewBox="0 0 16 16" aria-label="수정 불가">
+    <rect x="3.5" y="7" width="9" height="6.5" rx="1.2" />
+    <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+  </svg>
+);
 
 export default function RolesPage() {
   const can = useAuthStore((s) => s.can);
@@ -40,12 +58,13 @@ export default function RolesPage() {
   const [roles, setRoles] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
   const [tab, setTab] = useState('perm');
-  const [detail, setDetail] = useState(null); // { role, permissions }
+  const [detail, setDetail] = useState(null);
   const [draft, setDraft] = useState([]);
   const [members, setMembers] = useState(null);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState('');
-  const [modal, setModal] = useState(null); // 'create' | 'edit' | 'members'
+  const [modal, setModal] = useState(null);
+  const [company, setCompany] = useState('');
 
   const loadRoles = useCallback(async () => {
     const list = await roleApi.list();
@@ -57,9 +76,13 @@ export default function RolesPage() {
     Promise.all([roleApi.menus(), loadRoles()])
       .then(([m, list]) => {
         setMenus(m);
-        setSelectedId((prev) => prev ?? list.find((r) => r.code === 'LEADER')?.id ?? list[0]?.id);
+        setSelectedId((prev) => prev ?? list.find((r) => r.code === 'CUSTOM_4')?.id ?? list[0]?.id);
       })
       .catch((err) => setLoadError(getErrorMessage(err)));
+    departmentApi
+      .tree()
+      .then((t) => setCompany(t?.name || ''))
+      .catch(() => {});
   }, [loadRoles]);
 
   const loadDetail = useCallback(async (id) => {
@@ -75,8 +98,25 @@ export default function RolesPage() {
   }, [selectedId, loadDetail]);
 
   const role = roles?.find((r) => r.id === selectedId);
-  const dirty = detail && permKey(draft) !== permKey(detail.permissions);
-  const changedCount = detail ? draft.filter((p, i) => permKey([p]) !== permKey([detail.permissions[i]])).length : 0;
+  const dirty = Boolean(detail && !sameList(draft, detail.permissions));
+  const savedByMenu = useMemo(
+    () => Object.fromEntries((detail?.permissions || []).map((p) => [p.menu, p])),
+    [detail],
+  );
+  const changes = useMemo(() => {
+    if (!detail) return [];
+    const out = [];
+    draft.forEach((p) => {
+      const before = savedByMenu[p.menu];
+      if (!before || permKey(before) === permKey(p)) return;
+      const m = menus.find((x) => x.code === p.menu);
+      const what = ACTIONS.filter((a) => Boolean(p[a.key]) !== Boolean(before[a.key])).map(
+        (a) => `${MENU_LABEL[p.menu] || m?.name} ${a.label.replace('조회', '조회')} 권한 ${p[a.key] ? '추가' : '해제'}`,
+      );
+      out.push(what[0] || `${MENU_LABEL[p.menu] || m?.name} 데이터 범위 변경`);
+    });
+    return out;
+  }, [draft, detail, savedByMenu, menus]);
 
   const selectRole = async (id) => {
     if (id === selectedId) return;
@@ -96,6 +136,7 @@ export default function RolesPage() {
   };
 
   const save = async () => {
+    if (!dirty || saving) return;
     setSaving(true);
     try {
       await roleApi.savePermissions(selectedId, draft);
@@ -144,6 +185,40 @@ export default function RolesPage() {
     }
   };
 
+  const byMenu = useMemo(() => Object.fromEntries(draft.map((p) => [p.menu, p])), [draft]);
+  const groups = useMemo(() => {
+    const out = [];
+    menus.forEach((m) => {
+      const name = GROUP_LABEL[m.group] || m.group;
+      const last = out[out.length - 1];
+      if (last && last.name === name) last.items.push(m);
+      else out.push({ name, items: [m] });
+    });
+    return out;
+  }, [menus]);
+
+  const update = (menu, patch) =>
+    setDraft((list) =>
+      list.map((p) => {
+        if (p.menu !== menu.code) return p;
+        const next = { ...p, ...patch };
+        const anyOn = ACTIONS.some((a) => next[a.key]);
+        if (menu.scopeApplicable) next.scope = anyOn ? next.scope || 'SELF' : null;
+        return next;
+      }),
+    );
+
+  const summary = useMemo(() => {
+    const on = (code) => Boolean(byMenu[code]?.view || byMenu[code]?.create || byMenu[code]?.update);
+    const visible = [];
+    if (on('APPROVAL_INBOX') || on('APPROVAL_DRAFT')) visible.push('전자결재');
+    if (on('MY_ATTENDANCE')) visible.push('근태·휴가');
+    visible.push('캘린더');
+    if (byMenu.PROJECT?.view) visible.push('프로젝트');
+    const admin = ADMIN_ORDER.filter((code) => byMenu[code]?.view).map((code) => MENU_LABEL[code]);
+    return { visible, admin };
+  }, [byMenu]);
+
   if (loadError)
     return <EmptyState icon={KeyRound} title="역할을 불러오지 못했습니다" description={loadError} className="py-24" />;
   if (!roles) return <PageLoader />;
@@ -151,205 +226,240 @@ export default function RolesPage() {
   const systemRoles = roles.filter((r) => r.system);
   const customRoles = roles.filter((r) => !r.system);
   const locked = detail?.role.locked;
+  const editable = canUpdate && !locked;
   const memberIds = new Set((members?.content || []).map((m) => m.id));
-
-  const roleButton = (r) => {
-    const active = r.id === selectedId;
-    return (
-      <li key={r.id}>
-        <button
-          type="button"
-          onClick={() => selectRole(r.id)}
-          aria-current={active ? 'true' : undefined}
-          className={cn(
-            'flex h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors',
-            active ? 'bg-blue-50 font-semibold text-blue-700' : 'font-medium text-gray-700 hover:bg-gray-50',
-          )}
-        >
-          <span className="flex-1 truncate">{r.name}</span>
-          {r.locked && <Lock size={13} className="text-gray-400" aria-label="수정 불가" />}
-          <span className="text-xs tabular-nums text-gray-500">{r.memberCount}명</span>
-        </button>
-      </li>
-    );
+  const stop = (fn) => (e) => {
+    e.preventDefault();
+    fn();
   };
 
+  const roleItem = (r) => (
+    <a
+      key={r.id}
+      className={`ro${r.id === selectedId ? ' on' : ''}`}
+      href={`#role-${r.id}`}
+      aria-current={r.id === selectedId ? 'true' : undefined}
+      onClick={stop(() => selectRole(r.id))}
+    >
+      <b>{r.name}</b>
+      {r.locked && <LockIcon />}
+      <small>{r.memberCount}명</small>
+    </a>
+  );
+
   return (
-    <>
-      <PageHeader
-        title="역할·권한"
-        description="역할을 만들고 메뉴마다 할 수 있는 일과 볼 수 있는 데이터 범위를 정합니다. 사원은 역할을 여러 개 가질 수 있습니다."
-        actions={
-          canCreate && (
-            <Button variant="secondary" icon={Plus} onClick={() => setModal('create')}>
-              역할 만들기
-            </Button>
-          )
-        }
-      />
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <Card className="h-fit lg:col-span-3">
-          <CardHeader title={`역할 ${roles.length}`} />
-          <div className="space-y-3 p-2">
-            <div>
-              <p className="px-3 pb-1 pt-1 text-xs font-medium text-gray-500">기본 역할</p>
-              <ul className="space-y-0.5">{systemRoles.map(roleButton)}</ul>
-            </div>
-            <div>
-              <p className="px-3 pb-1 pt-1 text-xs font-medium text-gray-500">직접 만든 역할</p>
-              {customRoles.length ? (
-                <ul className="space-y-0.5">{customRoles.map(roleButton)}</ul>
-              ) : (
-                <p className="px-3 py-2 text-[13px] text-gray-500">아직 없습니다.</p>
-              )}
-            </div>
-          </div>
-        </Card>
-
-        <Card className="overflow-hidden lg:col-span-9">
-          {!detail || !role ? (
-            <PageLoader />
-          ) : (
-            <>
-              <div className="flex flex-col gap-3 px-5 pt-5 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-semibold text-gray-900">{role.name}</h2>
-                    <Badge tone="gray">{role.system ? '기본 역할' : '직접 만든 역할'}</Badge>
-                  </div>
-                  <p className="mt-1 text-sm text-gray-500">{role.description || '설명이 없습니다.'}</p>
-                </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
-                  {dirty && (
-                    <span className="text-[13px] font-medium text-amber-700">저장 안 된 변경 {changedCount}건</span>
-                  )}
-                  {!role.system && canUpdate && (
-                    <Button variant="ghost" size="sm" icon={Pencil} onClick={() => setModal('edit')}>
-                      정보 수정
-                    </Button>
-                  )}
-                  {!role.system && canDelete && (
-                    <Button variant="danger-outline" size="sm" icon={Trash2} onClick={removeRole}>
-                      삭제
-                    </Button>
-                  )}
-                  {canUpdate && !locked && (
-                    <>
-                      {dirty && (
-                        <Button variant="secondary" size="sm" onClick={() => setDraft(detail.permissions)}>
-                          되돌리기
-                        </Button>
-                      )}
-                      <Button size="sm" onClick={save} loading={saving} disabled={!dirty}>
-                        저장
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              <div role="tablist" aria-label="역할 정보" className="mt-4 flex gap-1 border-b border-gray-200 px-5">
-                {[
-                  { id: 'perm', label: '권한' },
-                  { id: 'members', label: `사원 ${members?.page.totalElements ?? 0}` },
-                ].map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === t.id}
-                    onClick={() => setTab(t.id)}
-                    className={cn(
-                      '-mb-px h-11 border-b-2 px-3 text-sm font-semibold transition-colors',
-                      tab === t.id
-                        ? 'border-blue-600 text-gray-900'
-                        : 'border-transparent text-gray-500 hover:text-gray-800',
-                    )}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-
-              {tab === 'perm' ? (
-                <div>
-                  {locked && (
-                    <p className="mx-5 mt-4 flex items-start gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3.5 py-3 text-[13px] text-gray-700">
-                      <Lock size={15} className="mt-px shrink-0 text-gray-500" />
-                      관리소장은 모든 권한을 가지며 바꿀 수 없습니다. 관리소장이 한 명도 없게 되는 변경(역할 빼기, 퇴사
-                      처리)은 막힙니다.
-                    </p>
-                  )}
-                  <p className="px-5 pb-3 pt-4 text-[13px] text-gray-500">
-                    메뉴 권한은 화면 메뉴와 서버 API에 똑같이 적용됩니다.{' '}
-                    <b className="font-semibold text-gray-700">데이터 범위</b>는 같은 메뉴에서 누구의 데이터까지
-                    보이는지를 정합니다.
-                  </p>
-                  <PermissionMatrix
-                    menus={menus}
-                    permissions={draft}
-                    locked={locked}
-                    editable={canUpdate}
-                    onChange={setDraft}
-                  />
-                </div>
-              ) : (
-                <div>
-                  {canUpdate && (
-                    <div className="flex justify-end px-5 py-3">
-                      <Button variant="secondary" size="sm" icon={UserPlus} onClick={() => setModal('members')}>
-                        사원 추가
-                      </Button>
-                    </div>
-                  )}
-                  <Table>
-                    <thead>
-                      <tr>
-                        <Th>이름</Th>
-                        <Th>아이디</Th>
-                        <Th>부서</Th>
-                        <Th>직급</Th>
-                        {canUpdate && (
-                          <Th align="right">
-                            <span className="sr-only">빼기</span>
-                          </Th>
-                        )}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {members.content.length === 0 ? (
-                        <TableEmpty colSpan={canUpdate ? 5 : 4}>이 역할을 가진 사원이 없습니다.</TableEmpty>
-                      ) : (
-                        members.content.map((m) => (
-                          <Tr key={m.id}>
-                            <Td>
-                              <span className="flex items-center gap-2.5">
-                                <Avatar name={m.name} size="sm" />
-                                <span className="font-medium text-gray-900">{m.name}</span>
-                              </span>
-                            </Td>
-                            <Td className="tabular-nums text-gray-500">{m.loginId}</Td>
-                            <Td>{m.department?.name}</Td>
-                            <Td className="text-gray-600">{m.position}</Td>
-                            {canUpdate && (
-                              <Td align="right">
-                                <Button variant="ghost" size="sm" icon={UserMinus} onClick={() => removeMember(m)}>
-                                  빼기
-                                </Button>
-                              </Td>
-                            )}
-                          </Tr>
-                        ))
-                      )}
-                    </tbody>
-                  </Table>
-                </div>
-              )}
-            </>
+    <div className="pg-ToneAdminRoles pg-root">
+      <main className="main">
+        <div className="hh">
+          <h1>역할·권한</h1>
+          <span>{company}</span>
+          {canCreate && (
+            <a className="add" href="#new-role" onClick={stop(() => setModal('create'))}>
+              + 역할 만들기
+            </a>
           )}
-        </Card>
-      </div>
+        </div>
+        <div className="cols">
+          <div>
+            <div className="rk">기본 역할</div>
+            {systemRoles.map(roleItem)}
+            <div className="rk mt">직접 만든 역할</div>
+            {customRoles.length ? customRoles.map(roleItem) : <p className="rhelp">아직 없습니다.</p>}
+            <p className="rhelp">사원 한 명이 역할을 여러 개 가질 수 있습니다. 권한이 겹치면 넓은 쪽이 적용됩니다.</p>
+          </div>
+
+          <section className="dp">
+            {!detail || !role ? (
+              <PageLoader />
+            ) : (
+              <>
+                <div className="dh">
+                  <h3>{role.name}</h3>
+                  <span className="tag">{role.system ? '기본 역할' : '직접 만든 역할'}</span>
+                  <span className="lk">
+                    {!role.system && canUpdate && (
+                      <a href="#edit-role" onClick={stop(() => setModal('edit'))}>
+                        정보 수정
+                      </a>
+                    )}
+                    {!role.system && canDelete && (
+                      <a className="x" href="#del-role" onClick={stop(removeRole)}>
+                        삭제
+                      </a>
+                    )}
+                  </span>
+                </div>
+                <p className="ds">{role.description || '설명이 없습니다.'}</p>
+                <div className="tb" role="tablist" aria-label="역할 정보">
+                  <a
+                    className={tab === 'perm' ? 'on' : ''}
+                    role="tab"
+                    aria-selected={tab === 'perm'}
+                    href="#perm"
+                    onClick={stop(() => setTab('perm'))}
+                  >
+                    권한
+                  </a>
+                  <a
+                    className={tab === 'members' ? 'on' : ''}
+                    role="tab"
+                    aria-selected={tab === 'members'}
+                    href="#members"
+                    onClick={stop(() => setTab('members'))}
+                  >
+                    사원<b>{members?.page.totalElements ?? 0}</b>
+                  </a>
+                </div>
+
+                {tab === 'perm' ? (
+                  <>
+                    <div className="sum">
+                      <span className="k">보이는 메뉴</span>
+                      <span className="v">
+                        {summary.visible.map((n, i) => (
+                          <Fragment key={n}>
+                            {i > 0 && <i>·</i>}
+                            {n}
+                          </Fragment>
+                        ))}
+                      </span>
+                      <span className="k">관리자 센터</span>
+                      <span className="v">
+                        {summary.admin.length === 0
+                          ? '없음'
+                          : summary.admin.map((n, i) => (
+                              <Fragment key={n}>
+                                {i > 0 && <i>·</i>}
+                                {n}
+                              </Fragment>
+                            ))}
+                      </span>
+                    </div>
+                    <div className="pg th">
+                      <span>메뉴</span>
+                      {ACTIONS.map((a) => (
+                        <span key={a.key}>{a.label}</span>
+                      ))}
+                      <span>데이터 범위</span>
+                    </div>
+                    {groups.map((g) => (
+                      <Fragment key={g.name}>
+                        <div className="gp">{g.name}</div>
+                        {g.items.map((m) => {
+                          const p = byMenu[m.code];
+                          if (!p) return null;
+                          const anyOn = ACTIONS.some((a) => p[a.key]);
+                          const changed = savedByMenu[m.code] && permKey(savedByMenu[m.code]) !== permKey(p);
+                          const label = MENU_LABEL[m.code] || m.name;
+                          return (
+                            <div key={m.code} className={`pg r${changed ? ' ch' : ''}`}>
+                              <span className={`n${anyOn ? '' : ' off'}`}>{label}</span>
+                              {ACTIONS.map((a) =>
+                                m.allowedActions.includes(a.action) ? (
+                                  <span key={a.key} className="c">
+                                    <button
+                                      type="button"
+                                      role="checkbox"
+                                      aria-checked={Boolean(p[a.key])}
+                                      aria-label={`${label} ${a.label}`}
+                                      disabled={!editable}
+                                      className={`cb${p[a.key] ? ' on' : ''}`}
+                                      onClick={() => update(m, { [a.key]: !p[a.key] })}
+                                    >
+                                      {p[a.key] ? '✓' : ''}
+                                    </button>
+                                  </span>
+                                ) : (
+                                  <span key={a.key} className="c na">
+                                    —
+                                  </span>
+                                ),
+                              )}
+                              {m.scopeApplicable ? (
+                                <span>
+                                  <select
+                                    className={`dd${anyOn ? '' : ' off'}`}
+                                    aria-label={`${label} 데이터 범위`}
+                                    value={p.scope || ''}
+                                    disabled={!editable || !anyOn}
+                                    onChange={(e) => update(m, { scope: e.target.value })}
+                                  >
+                                    {!anyOn && <option value="">—</option>}
+                                    {SCOPES.map((s) => (
+                                      <option key={s} value={s}>
+                                        {SCOPE_LABELS[s]}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </span>
+                              ) : (
+                                <span className="dash">—</span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </Fragment>
+                    ))}
+                    {dirty && editable && (
+                      <div className="sv">
+                        <span className="m">
+                          <b>변경 {changes.length}건</b> · {changes.slice(0, 2).join(', ')}
+                          {changes.length > 2 ? ` 외 ${changes.length - 2}건` : ''}. 저장하면 {role.name}{' '}
+                          {role.memberCount}명에게 바로 적용됩니다.
+                        </span>
+                        <a className="o" href="#undo" onClick={stop(() => setDraft(detail.permissions))}>
+                          되돌리기
+                        </a>
+                        <a className={`p${saving ? ' off' : ''}`} href="#save" onClick={stop(save)}>
+                          저장
+                        </a>
+                      </div>
+                    )}
+                    {locked && (
+                      <p className="rhelp">
+                        관리소장은 모든 권한을 가지며 바꿀 수 없습니다. 관리소장이 한 명도 없게 되는 변경(역할 빼기,
+                        퇴사 처리)은 막힙니다.
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <div className="mb">
+                    {canUpdate && (
+                      <div className="mh">
+                        <a className="add2" href="#add-member" onClick={stop(() => setModal('members'))}>
+                          + 사원 추가
+                        </a>
+                      </div>
+                    )}
+                    <div className="pg th mr">
+                      <span>이름</span>
+                      <span>아이디</span>
+                      <span>부서</span>
+                      <span>직급</span>
+                    </div>
+                    {members.content.length === 0 && <p className="rhelp">이 역할을 가진 사원이 없습니다.</p>}
+                    {members.content.map((m) => (
+                      <div key={m.id} className="pg r mr">
+                        <span className="n">{m.name}</span>
+                        <span className="d">{m.loginId}</span>
+                        <span className="d">{m.department?.name}</span>
+                        <span className="d">
+                          {m.position}
+                          {canUpdate && (
+                            <a className="rm" href="#remove" onClick={stop(() => removeMember(m))}>
+                              빼기
+                            </a>
+                          )}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        </div>
+      </main>
 
       <RoleFormModal
         open={modal === 'create' || modal === 'edit'}
@@ -371,6 +481,6 @@ export default function RolesPage() {
           await Promise.all([loadDetail(selectedId), loadRoles()]);
         }}
       />
-    </>
+    </div>
   );
 }

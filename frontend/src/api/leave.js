@@ -4,6 +4,8 @@ import api, { unwrap } from './axios';
 export const leaveApi = {
   balance: (year) => unwrap(api.get('/leave/balance', { params: { year } })),
   ledger: (year, type) => unwrap(api.get('/leave/ledger', { params: { year, type: type || undefined } })),
+  /** 휴가 신청 화면의 '그날 우리 팀' → { date, leavers:[이름], myDeadlines:[{key,title}] } (실제 서버에 없으면 404) */
+  teamDay: (date) => unwrap(api.get('/leave/team-day', { params: { date } })),
   previewDays: (body) => unwrap(api.post('/leave/days-preview', body)),
 };
 

@@ -1,17 +1,31 @@
 import { AxiosError } from 'axios';
 import { createDb, menus } from './db';
+import { createDesignDb } from './design/db';
+
 import { installM2 } from './m2';
 import { installM3 } from './m3';
 import { installM4 } from './m4';
 import { installRecovery } from './recovery';
 import { installPositions } from './positions';
+import { installShell } from './shell';
+import { installM5 } from './m5';
+import { installCalendar } from './calendar';
+import { installProjectExtra } from './projectExtra';
+import { installAssistant } from './assistant';
+import { installEdoc } from './edoc';
+import { installOrgChat } from './orgChat';
+import { installAdminRules } from './adminRules';
+import { installDetail } from './detail';
+
+// 목업 시나리오: 기본(default) | design(V2-UI-02 디자인 시안과 같은 회사·사람·날짜)
+export const SCENARIO = import.meta.env.VITE_MOCK_SCENARIO || 'default';
 
 /**
  * 개발용 가짜 서버 (VITE_USE_MOCK=true).
  * backend/md/12-rest-api-v2-m1.md 의 요청·응답·에러 코드를 그대로 흉내 냅니다.
  * 데이터는 메모리에만 있어서 새로고침하면 처음 상태로 돌아갑니다.
  */
-const db = createDb();
+const db = SCENARIO === 'design' ? createDesignDb() : createDb();
 
 const SCOPE_RANK = { SELF: 0, DEPT: 1, DEPT_TREE: 2, ALL: 3 };
 const ACTION_KEYS = { V: 'view', C: 'create', U: 'update', D: 'delete' };
@@ -86,6 +100,7 @@ function userView(u) {
     // 기존 화면 호환 필드 (M1 프론트 작업 후 제거 예정)
     role: legacyRole(u.roles),
     departmentName: dept?.name,
+    ...(u.avatarUrl ? { avatarUrl: u.avatarUrl } : {}),
   };
 }
 
@@ -225,8 +240,9 @@ route(
   'POST',
   '/auth/login',
   ({ body }) => {
-    const user = body.tenantCode?.trim().toLowerCase() === 'default'
-      && db.users.find((u) => u.loginId.toLowerCase() === body.id?.trim().toLowerCase());
+    const user =
+      body.tenantCode?.trim().toLowerCase() === 'default' &&
+      db.users.find((u) => u.loginId.toLowerCase() === body.id?.trim().toLowerCase());
     if (!user || user.invitationPending || user.password !== body.password) {
       fail(401, 'INVALID_CREDENTIALS', '아이디 또는 비밀번호가 올바르지 않습니다.');
     }
@@ -433,6 +449,7 @@ route('PUT', '/work-schedules/default', (ctx) => {
 
 // 직급
 installPositions({ route, db, need, fail, created });
+installShell({ route, scenario: SCENARIO });
 
 // 사원
 route('GET', '/users', (ctx) => {
@@ -462,7 +479,11 @@ route('GET', '/users', (ctx) => {
 
   const rows = base
     .filter((u) => !status || u.status === status)
-    .sort((a, b) => a.name.localeCompare(b.name, 'ko'))
+    .sort((a, b) =>
+      ctx.params.sort === 'hireDate,desc'
+        ? String(b.hireDate || '').localeCompare(String(a.hireDate || '')) || b.id - a.id
+        : a.name.localeCompare(b.name, 'ko'),
+    )
     .map(userListView);
 
   return { ...page(rows, ctx.params), statusCounts };
@@ -792,7 +813,7 @@ installM3({
 });
 
 /** 다른 라우트를 같은 사용자로 불러 결과만 받음 (홈처럼 여러 위젯을 모으는 응답용). 권한이 없으면 null */
-function callRoute(method, path, ctx, params = {}) {
+function callRoute(method, path, ctx, params = {}, body = {}) {
   for (const r of routes) {
     if (r.method !== method) continue;
     const m = r.regex.exec(path);
@@ -800,7 +821,7 @@ function callRoute(method, path, ctx, params = {}) {
     try {
       const result = r.handler({
         ...ctx,
-        body: {},
+        body,
         params,
         path: Object.fromEntries(r.keys.map((k, i) => [k, m[i + 1]])),
       });
@@ -829,6 +850,16 @@ installM4({
   m2,
   callRoute,
 });
+
+// V2-UI-02: 백엔드에 아직 없는 기능(공지·게시판 …)
+installM5({ route, db, fail, created, page, userById, deptById, positionById });
+installCalendar({ route, db, fail, created, userById, m2 });
+installProjectExtra({ route, db, fail, created, userById, positionById, callRoute });
+installAssistant({ route, db, fail, userById, deptById, callRoute, m2 });
+installEdoc({ route, fail, created, userById, deptById });
+installOrgChat({ route, db, fail, created, userById, deptById, positionById });
+installAdminRules({ route, db, fail, need, created, userById, deptById });
+installDetail({ route, db, fail, need, created, userById, deptById });
 
 /* ───────── 어댑터 ───────── */
 

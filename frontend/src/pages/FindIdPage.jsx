@@ -70,7 +70,7 @@ export default function FindIdPage() {
       <form onSubmit={handleFindId} className="space-y-4">
         <Field label="회사 코드" htmlFor="tenantCode">
           <Input id="tenantCode" required value={formData.tenantCode} onChange={handleChange}
-            placeholder="로그인할 때 쓰는 회사 코드" disabled={submitting} className="h-11" />
+            placeholder="로그인할 때 쓰는 회사 코드" disabled={submitting} />
         </Field>
         <Field label="이름" htmlFor="userName">
           <Input
@@ -79,7 +79,6 @@ export default function FindIdPage() {
             placeholder="홍길동"
             value={formData.userName}
             onChange={handleChange}
-            className="h-11"
           />
         </Field>
         <Field label="이메일" htmlFor="email">
@@ -90,7 +89,6 @@ export default function FindIdPage() {
             placeholder="name@company.com"
             value={formData.email}
             onChange={handleChange}
-            className="h-11"
           />
         </Field>
         <Button type="submit" size="lg" block loading={submitting} className="!mt-6">

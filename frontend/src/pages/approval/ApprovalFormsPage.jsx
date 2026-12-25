@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUp, FileCog, Plus, Save, Trash2, Undo2 } from 'lucide-react';
 import { approvalFormApi } from '@/api/approval';
 import { userLookupApi } from '@/api/users';
@@ -189,6 +190,20 @@ export default function ApprovalFormsPage() {
         actions={
           canUpdate && (
             <div className="flex gap-2">
+              <Link
+                to="/approval-forms/new"
+                className="inline-flex h-10 items-center rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              >
+                양식 만들기
+              </Link>
+              {code && (
+                <Link
+                  to={`/approval-forms/${code}`}
+                  className="inline-flex h-10 items-center rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                >
+                  칸·결재선 편집 화면
+                </Link>
+              )}
               <Button
                 variant="secondary"
                 icon={Undo2}

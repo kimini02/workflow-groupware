@@ -164,7 +164,7 @@ export default function FindPwPage() {
         <form onSubmit={handleVerifyUser} className="space-y-4">
           <Field label="회사 코드" htmlFor="tenantCode">
             <Input id="tenantCode" required value={formData.tenantCode} onChange={handleChange}
-              placeholder="로그인할 때 쓰는 회사 코드" disabled={submitting} className="h-11" />
+              placeholder="로그인할 때 쓰는 회사 코드" disabled={submitting} />
           </Field>
           <Field label="이메일" htmlFor="email">
             <Input
@@ -175,7 +175,6 @@ export default function FindPwPage() {
               onChange={handleChange}
               placeholder="등록된 이메일"
               required
-              className="h-11"
             />
           </Field>
           <Button type="submit" size="lg" block loading={submitting} className="!mt-6">
@@ -210,7 +209,7 @@ export default function FindPwPage() {
                   onChange={handleChange}
                   placeholder="6자리 숫자"
                   inputMode="numeric"
-                  className="h-11 tracking-[0.2em]"
+                  className="tracking-[0.2em]"
                 />
               </div>
               <Button variant="secondary" size="lg" onClick={handleResendCode} disabled={submitting}>

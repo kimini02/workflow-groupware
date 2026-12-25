@@ -5,6 +5,7 @@
  */
 
 import { grantsDue } from './grant';
+import { seedDesignApprovals, registerFieldWork } from './design/seedM2';
 
 const FORMS = [
   {
@@ -582,6 +583,63 @@ export function installM2({ route, db, fail, created, need, userById, deptById, 
     return { ...doc.body };
   }
 
+  /** 결재 문서 '판단 도움' 자료 (시안 ⑦-2c·2e): 실제 서버에 없으면 생략되고 화면은 이 칸을 숨깁니다. */
+  const WD = ['일', '월', '화', '수', '목', '금', '토'];
+  function docContext(doc) {
+    const ctx = {};
+    const drafter = userById(doc.drafterId);
+    const titleOf = (id) => positionById(userById(id)?.positionId)?.name || '';
+    const names = doc.lines
+      .filter((l) => l.status !== 'SKIPPED')
+      .map((l) =>
+        l.rule?.includes('부서장') && !l.rule?.includes('상위') ? titleOf(l.approver.id) : l.approver.department,
+      );
+    ctx.handoverNote = db.handoverNotes?.[doc.body.handoverUserId] || '';
+    ctx.lineRule = `${formOf(doc.formCode).shortName === '휴가' ? '연차' : formOf(doc.formCode).shortName} 규칙(${names.join(' → ')})`;
+    if (doc.formCode === 'LEAVE') {
+      const b = balance(doc.drafterId, Number(doc.body.startDate.slice(0, 4)));
+      const days = doc.usedDays ?? leaveDays(doc.body).days;
+      const current = b.available + b.reserved;
+      ctx.balance = { current, after: doc.status === 'APPROVED' ? current : current - days };
+      const dates = [];
+      for (
+        let d = doc.body.startDate;
+        d <= doc.body.endDate && dates.length < 5;
+        d = new Date(Date.parse(`${d}T00:00:00Z`) + 86400000).toISOString().slice(0, 10)
+      )
+        dates.push(d);
+      ctx.team = dates.map((date) => ({
+        date,
+        label: `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))} ${WD[new Date(`${date}T00:00:00Z`).getUTCDay()]}`,
+        leavers: state.documents
+          .filter(
+            (d) =>
+              d.formCode === 'LEAVE' &&
+              d.id !== doc.id &&
+              ['IN_PROGRESS', 'APPROVED'].includes(d.status) &&
+              userById(d.drafterId)?.departmentId === drafter.departmentId &&
+              d.body.startDate <= date &&
+              d.body.endDate >= date,
+          )
+          .map((d) => userById(d.drafterId).name),
+        note: db.teamNotes?.[date] || '',
+      }));
+    }
+    if (doc.formCode === 'OVERTIME') {
+      const mins =
+        Number(doc.body.endTime.slice(0, 2)) * 60 +
+        Number(doc.body.endTime.slice(3, 5)) -
+        (Number(doc.body.startTime.slice(0, 2)) * 60 + Number(doc.body.startTime.slice(3, 5)));
+      ctx.week = {
+        rangeLabel: db.weekRange || '',
+        workedMinutes: db.weekWorkedMinutes ?? 0,
+        requestMinutes: mins,
+        limitMinutes: 52 * 60,
+      };
+    }
+    return ctx;
+  }
+
   function detailView(doc, user) {
     const form = formOf(doc.formCode);
     const mine = doc.drafterId === user.id;
@@ -611,6 +669,7 @@ export function installM2({ route, db, fail, created, need, userById, deptById, 
       customLine: doc.status === 'DRAFT' ? doc.customLine : undefined,
       references: doc.references,
       history: doc.history,
+      context: docContext(doc),
       myActions: {
         canApprove: turn,
         canReject: turn,
@@ -635,7 +694,38 @@ export function installM2({ route, db, fail, created, need, userById, deptById, 
     ];
   }
 
-  function rowView(doc) {
+  /** 결재선 한 줄 표시용 이름: 내가 낀 칸은 '나', 마지막 칸(3단계 이상)은 부서 이름, 나머지는 이름 */
+  function lineNames(doc, viewer) {
+    if (doc.status === 'DRAFT') return [];
+    const steps = stepsOf(doc);
+    const keep = (_, i) => i === 0 || doc.lines[i - 1].status !== 'SKIPPED';
+    const people = [doc.drafter, ...doc.lines.map((l) => l.approver)].filter(keep);
+    return people.map((p, i) => {
+      const user = userById(p?.id);
+      const mine = viewer && p?.id === viewer.id;
+      const last = i === people.length - 1 && people.length > 2;
+      return {
+        label: mine ? '나' : last ? p?.department || p?.name : p?.name,
+        status: steps.filter(keep)[i],
+        userId: user?.id,
+        me: Boolean(mine),
+      };
+    });
+  }
+
+  /** 결재함 한 줄 아래 작은 글씨: 양식마다 핵심 한 줄 (사유·시간·금액) */
+  function bodySummary(doc) {
+    const b = doc.body;
+    if (doc.formCode === 'LEAVE')
+      return `${b.reason || ''}${b.reason ? ' · ' : ''}${doc.usedDays ?? leaveDays(b).days}일`;
+    if (doc.formCode === 'OVERTIME') return `${b.reason || ''} · ${b.startTime}-${b.endTime}`;
+    if (doc.formCode === 'FIELD_WORK') return `${b.place} · ${b.startTime}-${b.endTime}`;
+    if (doc.formCode === 'GENERAL')
+      return [b.purpose, b.amount ? `${Math.round(b.amount / 10000)}만 원` : ''].filter(Boolean).join(' · ');
+    return '';
+  }
+
+  function rowView(doc, viewer) {
     const form = formOf(doc.formCode);
     const current = doc.status === 'IN_PROGRESS' ? pendingLine(doc) : null;
     return {
@@ -649,6 +739,9 @@ export function installM2({ route, db, fail, created, need, userById, deptById, 
       updatedAt: doc.updatedAt,
       status: doc.status,
       steps: stepsOf(doc),
+      lineNames: lineNames(doc, viewer),
+      summary: bodySummary(doc),
+      myActionAt: viewer ? doc.lines.find((l) => l.approver?.id === viewer.id && l.actedAt)?.actedAt || null : null,
       currentApprover: current ? { name: current.approver.name, title: current.approver.title } : null,
     };
   }
@@ -686,6 +779,12 @@ export function installM2({ route, db, fail, created, need, userById, deptById, 
       });
       return doc;
     };
+
+    if (db.design) {
+      registerFieldWork(registerForm, fail);
+      seedDesignApprovals({ db, state, run, fail, person: (id) => person(userById(id)) });
+      return;
+    }
 
     // 김서연(개발1팀 사원): 지난 휴가 2건 승인, 이번 연차는 박지훈 팀장 차례
     run(
@@ -810,17 +909,20 @@ export function installM2({ route, db, fail, created, need, userById, deptById, 
 
   /* ───────── 라우트: 양식 ───────── */
 
-  route('GET', '/approval-forms', () =>
-    state.forms.map((f) => ({
-      code: f.code,
-      name: f.name,
-      shortName: f.shortName,
-      prefix: f.prefix,
-      description: f.description,
-      allowLineEdit: f.options.allowLineEdit,
-      approverStepCount: f.steps.filter((s) => s.lineKind === 'APPROVER').length,
-      referenceStepCount: f.steps.filter((s) => s.lineKind === 'REFERENCE').length,
-    })),
+  route('GET', '/approval-forms', (ctx) =>
+    state.forms
+      .filter((f) => !f.hidden || f.code === ctx.params.code)
+      .map((f) => ({
+        code: f.code,
+        name: f.name,
+        shortName: f.shortName,
+        prefix: f.prefix,
+        description: f.description,
+        custom: Boolean(f.custom),
+        allowLineEdit: f.options.allowLineEdit,
+        approverStepCount: f.steps.filter((s) => s.lineKind === 'APPROVER').length,
+        referenceStepCount: f.steps.filter((s) => s.lineKind === 'REFERENCE').length,
+      })),
   );
 
   const formDetail = (f) => ({
@@ -876,6 +978,105 @@ export function installM2({ route, db, fail, created, need, userById, deptById, 
       userId: s.approverType === 'USER' ? Number(s.userId) : undefined,
     }));
     return formDetail(form);
+  });
+
+  /* 양식 만들기 (칸 · AI 초안은 목업) */
+  const DEFAULT_FIELDS = [
+    { id: 'f1', type: 'text', label: '제목', required: true, hint: '', placeholder: '제목을 적어 주세요' },
+    { id: 'f2', type: 'longtext', label: '내용', required: true, hint: '', placeholder: '내용을 적어 주세요' },
+  ];
+  const cleanFields = (list) =>
+    (Array.isArray(list) ? list : []).map((x, i) => ({
+      id: String(x.id || `f${i + 1}`),
+      type: ['text', 'longtext', 'period', 'amount', 'select', 'person', 'file'].includes(x.type) ? x.type : 'text',
+      label: String(x.label || '').trim() || '이름 없는 칸',
+      required: Boolean(x.required),
+      hint: String(x.hint || ''),
+      placeholder: String(x.placeholder || ''),
+    }));
+
+  route('GET', '/approval-forms/:code/fields', (ctx) => {
+    need(ctx, 'APPROVAL_FORM', 'V');
+    const form = formOf(ctx.path.code);
+    return { fields: form.fields || DEFAULT_FIELDS };
+  });
+
+  route('PUT', '/approval-forms/:code/fields', (ctx) => {
+    need(ctx, 'APPROVAL_FORM', 'U');
+    const form = formOf(ctx.path.code);
+    form.fields = cleanFields(ctx.body.fields);
+    return { fields: form.fields };
+  });
+
+  route('POST', '/approval-forms/ai-draft', (ctx) => {
+    need(ctx, 'APPROVAL_FORM', 'U');
+    const prompt = String(ctx.body.prompt || '').trim();
+    if (!prompt) fail(400, 'INVALID_INPUT_VALUE', '어떤 양식인지 적어 주세요.');
+    const name = (prompt.match(/(\S+?)\s*(신청서|신청|보고서|요청서|요청)/)?.[1] || prompt.slice(0, 8)) + ' 신청';
+    const trip = prompt.includes('출장');
+    const chief = trip ? db.users.find((u) => u.name === '서민재') : null;
+    const hr = trip && Boolean(roleByCode('CUSTOM_4'));
+    return {
+      name: trip ? '출장 신청' : name,
+      prefix: trip ? 'BT' : 'XX',
+      steps: trip
+        ? [
+            { lineKind: 'APPROVER', approverType: 'DEPT_HEAD' },
+            ...(chief ? [{ lineKind: 'APPROVER', approverType: 'USER', userId: chief.id }] : []),
+            ...(hr ? [{ lineKind: 'REFERENCE', approverType: 'ROLE', roleCode: 'CUSTOM_4' }] : []),
+          ]
+        : null,
+      fields: cleanFields(
+        trip
+          ? [
+              { type: 'text', label: '출장지', required: true, placeholder: '예: 부산 고객사' },
+              { type: 'period', label: '출장 기간', required: true },
+              { type: 'longtext', label: '출장 목적', required: true, placeholder: '무엇을 하러 가는지 적어 주세요' },
+              { type: 'amount', label: '예상 경비', required: true, hint: '교통비·숙박비를 합쳐 적어 주세요' },
+              { type: 'person', label: '동행자' },
+              { type: 'file', label: '일정표' },
+            ]
+          : [
+              { type: 'text', label: '제목', required: true },
+              { type: 'longtext', label: '내용', required: true },
+              { type: 'file', label: '첨부 파일' },
+            ],
+      ),
+    };
+  });
+
+  route('POST', '/approval-forms', (ctx) => {
+    need(ctx, 'APPROVAL_FORM', 'U');
+    const { name, prefix, fields, steps, options } = ctx.body || {};
+    if (!String(name || '').trim()) fail(400, 'INVALID_INPUT_VALUE', '양식 이름을 적어 주세요.');
+    if (!/^[A-Z]{2}$/.test(prefix || '')) fail(400, 'INVALID_INPUT_VALUE', '문서 번호 앞글자는 영문 대문자 두 글자예요.');
+    if (state.forms.some((f) => f.prefix === prefix)) fail(409, 'DUPLICATE_RESOURCE', '이미 쓰는 앞글자예요.');
+    if (!Array.isArray(steps) || !steps.some((s) => s.lineKind === 'APPROVER'))
+      fail(400, 'INVALID_APPROVAL_STEPS', '결재자 단계가 하나 이상 있어야 합니다.');
+    const form = {
+      code: `CUSTOM_${prefix}`,
+      name: String(name).trim(),
+      shortName: String(name).trim(),
+      prefix,
+      description: '직접 만든 양식',
+      custom: true,
+      fields: cleanFields(fields),
+      options: {
+        dedupeApprover: options?.dedupeApprover !== false,
+        fallbackToUpper: options?.fallbackToUpper !== false,
+        skipSelf: options?.skipSelf !== false,
+        allowLineEdit: Boolean(options?.allowLineEdit),
+      },
+      steps: steps.map((s) => ({
+        lineKind: s.lineKind,
+        approverType: s.approverType,
+        roleCode: s.approverType === 'ROLE' ? s.roleCode : undefined,
+        userId: s.approverType === 'USER' ? Number(s.userId) : undefined,
+      })),
+    };
+    state.forms.push(form);
+    state.docNo[prefix] = 0;
+    return created(formDetail(form));
   });
 
   route('POST', '/approval-forms/:code/line-preview', (ctx) => {
@@ -967,7 +1168,7 @@ export function installM2({ route, db, fail, created, need, userById, deptById, 
       .filter((d) => !ctx.params.formCode || d.formCode === ctx.params.formCode)
       .filter((d) => !q || d.title.includes(q) || d.docNo?.includes(q))
       .sort((a, b) => (b[sortKey] || '').localeCompare(a[sortKey] || ''))
-      .map(rowView);
+      .map((d) => rowView(d, ctx.user));
     return page(rows, ctx.params);
   });
 

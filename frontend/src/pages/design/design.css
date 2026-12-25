@@ -1,0 +1,442 @@
+/* V2-UI-02 디자인 화면 공통: 화면 루트는 본문 위 여백(AppLayout 의 py-6)만큼 올려 시안의 66px 위치에 맞춥니다. */
+.pg-root {
+  position: relative;
+  margin-top: -24px;
+}
+/* 홈은 자기 머리를 그리는 전체 화면 */
+.pg-home {
+  position: relative;
+  min-height: 1000px;
+  overflow: hidden;
+  background: #f2f4f7;
+}
+.pg-home .pg-ToneHomeFinal,
+.pg-ToneHomeFinal.pg-home {
+  margin-top: 0;
+}
+
+/* 시안 HTML 에서 쓰이지 않아 변환 때 빠진 홈 달력 규칙 */
+.pg-ToneHomeFinal .cg .sun {
+  color: #e03a3e;
+}
+.pg-ToneHomeFinal .cg .sat {
+  color: #1b64da;
+}
+.pg-ToneHomeFinal .cg .gh {
+  color: #c3c9d0;
+}
+.pg-ToneHomeFinal .cg .today b {
+  background: #3182f6;
+  color: #fff;
+  font-weight: 800;
+}
+/* 시안은 푸터 위치가 고정(940px)이지만 실제 화면은 내용 뒤에 이어 붙입니다 */
+.pg-ToneHomeFinal.pg-home .ft {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  margin: 10px 44px 0;
+  padding-bottom: 28px;
+}
+
+/* 결재 문서 '판단 도움' 칸 (시안 ⑦-2e 의 .hp·.cmp·.wk·.att 를 문서 화면용으로 옮김) */
+.pg-ToneApprovalMine .hl {
+  font-size: 12px;
+  font-weight: 700;
+  color: #1d4f98;
+  margin-bottom: 8px;
+}
+.pg-ToneApprovalMine .cmp {
+  border: 1px solid #e5e8eb;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.pg-ToneApprovalMine .cmp div {
+  display: grid;
+  grid-template-columns: 90px 1fr 1fr;
+  padding: 8px 10px;
+  font-size: 13px;
+  border-top: 1px solid #eef0f3;
+}
+.pg-ToneApprovalMine .cmp div:first-child {
+  border-top: 0;
+}
+.pg-ToneApprovalMine .cmp .h {
+  font-size: 11.5px;
+  color: #8b95a1;
+  background: #f7f8fa;
+}
+.pg-ToneApprovalMine .cmp .ch {
+  background: #f5f8fd;
+}
+.pg-ToneApprovalMine .cmp .r {
+  color: #e03a3e;
+}
+.pg-ToneApprovalMine .cmp span:first-child {
+  color: #6b7684;
+  font-size: 12.5px;
+}
+.pg-ToneApprovalMine .wkh .bar {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: #eef0f3;
+  overflow: hidden;
+}
+.pg-ToneApprovalMine .wkh .bar i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: #2456a0;
+}
+.pg-ToneApprovalMine .wkh .bar em {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #9db6dd;
+}
+.pg-ToneApprovalMine .wkh .lg {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: #4e5968;
+}
+.pg-ToneApprovalMine .wkh .lg b {
+  color: #191f28;
+}
+.pg-ToneApprovalMine .wkh p {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: #333d4b;
+}
+.pg-ToneApprovalMine .att {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px dashed #c9d0d8;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: #8b95a1;
+}
+.pg-ToneApprovalMine .att em {
+  font-style: normal;
+  font-size: 11.5px;
+}
+.pg-ToneApprovalMine .nt {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #8b95a1;
+  line-height: 1.5;
+}
+.pg-ToneApprovalMine textarea.cm4 {
+  width: 100%;
+  box-sizing: border-box;
+  resize: none;
+  font: inherit;
+  outline: 0;
+}
+.pg-ToneApprovalMine .bt4 button {
+  height: 42px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+.pg-ToneApprovalMine .bt4 button.rj4 {
+  background: #fff;
+}
+.pg-ToneApprovalMine .bt4 button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.pg-ToneApprovalMine button.wd4 {
+  width: 100%;
+  background: #fff;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+/* 결재 올리기 입력 칸: 시안의 div 모양을 실제 input/textarea/select 로 */
+.pg-ToneApprovalWrite input.in7,
+.pg-ToneApprovalWrite select.in7,
+.pg-ToneApprovalWrite textarea.in7 {
+  border: 0;
+  outline: 0;
+  font-family: inherit;
+  color: #191f28;
+  width: 100%;
+}
+.pg-ToneApprovalWrite textarea.in7 {
+  resize: none;
+  display: block;
+  padding-top: 10px;
+}
+.pg-ToneApprovalWrite input.in7:focus,
+.pg-ToneApprovalWrite select.in7:focus,
+.pg-ToneApprovalWrite textarea.in7:focus {
+  box-shadow: inset 0 0 0 1.5px #2456a0;
+}
+.pg-ToneApprovalWrite .row7 .in7:not(.dt7) {
+  width: auto;
+}
+.pg-ToneApprovalWrite .bt7 button {
+  height: 44px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #c9d0d8;
+  background: #fff;
+  border: 0;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: #333d4b;
+  cursor: pointer;
+}
+.pg-ToneApprovalWrite .bt7 button.pr {
+  background: #2456a0;
+  color: #fff;
+  box-shadow: none;
+}
+.pg-ToneApprovalWrite .bt7 button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pg-ToneApprovalWrite .ln7 b {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 캘린더: 3일 이상 이어지는 일정의 가운데 칸 */
+.pg-ToneCalendar .ev.m {
+  margin-left: -8px;
+  margin-right: -8px;
+  border-radius: 0;
+  color: transparent;
+}
+.pg-ToneCalendar .ev.wait.m {
+  box-shadow:
+    inset 0 1px 0 #c9d0d8,
+    inset 0 -1px 0 #c9d0d8;
+}
+.pg-ToneCalendar .tt [role='button']:focus-visible,
+.pg-ToneCalendar .tg [role='button']:focus-visible {
+  outline: 2px solid #2456a0;
+}
+
+/* 프로젝트 화면 공통: 검색 칸(실제 input), 선택 칸 */
+.pg-ToneProject .sch input,
+.pg-ToneProjectList .sch input,
+.pg-ToneProjectRoadmap .sch input,
+.pg-ToneProjectMeeting .sch input,
+.pg-ToneProjectFiles .sr8 input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 12.5px;
+  color: #191f28;
+}
+.pg-ToneProject .seg span,
+.pg-ToneProjectList .seg span,
+.pg-ToneProjectRoadmap .seg span {
+  cursor: pointer;
+}
+.pg-ToneProject .cd:focus-visible {
+  outline: 2px solid #2456a0;
+}
+
+/* 회의록 '정한 것' 번호 (Tailwind 기본 스타일이 ol 번호를 지우므로 다시 켭니다) */
+ol.dc { list-style: decimal; }
+
+/* 회의록 올리기 팝업: 어두운 막이 머리글·왼쪽 메뉴까지 덮습니다 */
+.pg-ToneMeetingUpload.pg-root .dim { position: fixed; z-index: 60; }
+.pg-ToneMeetingUpload.pg-root .modal { position: fixed; z-index: 61; }
+
+/* 주간 보고서(⑦-10): 입력칸을 시안의 글줄처럼 보이게 */
+.pg-ToneWeeklyReport .in7 { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; color: inherit; padding: 0; }
+.pg-ToneWeeklyReport .ls7 li:focus-within { box-shadow: inset 0 0 0 1.5px #2456a0; border-radius: 4px; border-bottom-color: transparent; }
+.pg-ToneWeeklyReport textarea.ta7 { display: block; width: 100%; box-sizing: border-box; resize: none; border: 0; outline: 0; font: inherit; font-size: 14px; line-height: 1.7; padding: 10px 12px; border-radius: 4px; box-shadow: inset 0 0 0 1px #e5e8eb; color: #191f28; background: #fff; overflow: hidden; }
+.pg-ToneWeeklyReport textarea.ta7:focus { box-shadow: inset 0 0 0 1.5px #2456a0; }
+.pg-ToneWeeklyReport textarea.ta7::placeholder { color: #8b95a1; }
+.pg-ToneWeeklyReport button.go7 { border: 0; cursor: pointer; font-family: inherit; }
+.pg-ToneWeeklyReport button.go7:disabled { opacity: 0.6; cursor: default; }
+
+/* 공지사항 검색칸(⑦-5): 시안의 안내 글자 자리에 실제 입력칸 */
+.pg-ToneNotice .sch input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 13px; color: #191f28; padding: 0; }
+.pg-ToneNotice .sch input::placeholder { color: #8b95a1; }
+.pg-ToneNotice .sch:focus-within { box-shadow: inset 0 0 0 1.5px #2456a0; }
+
+/* 글 보기(⑦-5b): 댓글 입력칸 */
+.pg-ToneNoticeView .inp input { flex: 1; width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 13px; color: #191f28; padding: 0; }
+.pg-ToneNoticeView .inp input::placeholder { color: #8b95a1; }
+.pg-ToneNoticeView .inp div:focus-within { box-shadow: inset 0 0 0 1.5px #2456a0; }
+.pg-ToneNoticeView .inp a { cursor: pointer; }
+.pg-ToneNoticeView .nav2 a:not([href]) { color: #8b95a1; }
+.pg-ToneNoticeView .art ol { list-style: decimal; }
+
+/* 보낸 문서(⑦-11): 검색칸을 입력칸으로 */
+.pg-ToneDocSent input.sr8 { border: 0; outline: 0; font: inherit; color: #191f28; background: #fff; box-sizing: border-box; }
+.pg-ToneDocSent input.sr8:focus { box-shadow: inset 0 0 0 1.5px #2456a0; }
+.pg-ToneDocSent .ra8 { cursor: pointer; }
+
+/* 완료 문서 보관(⑦-11d): 검색칸을 입력칸으로 */
+.pg-ToneDocArchive input.sr { border: 0; outline: 0; font: inherit; color: #191f28; background: #fff; box-sizing: border-box; }
+.pg-ToneDocArchive input.sr:focus { box-shadow: inset 0 0 0 1.5px #2456a0; }
+.pg-ToneDocSign .sb9[style*="pointer-events"] { cursor: default; }
+
+/* 조직도(⑦-12): 검색칸을 입력칸으로, 확대 버튼 */
+.pg-ToneOrg input.sq { border: 0; outline: 0; font: inherit; font-size: 13px; padding: 0 12px; background: #fff; color: #191f28; box-sizing: border-box; }
+.pg-ToneOrg input.sq:focus { box-shadow: inset 0 0 0 1.5px #2456a0; }
+.pg-ToneOrg .zm { user-select: none; }
+.pg-ToneOrg.pg-root { margin-top: 0; min-height: calc(100vh - 66px); }
+.pg-ToneOrg.pg-root .top { top: 26px; }
+.pg-ToneOrg.pg-root .cvs { top: 80px; }
+.pg-ToneOrgList .pi img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+
+/* 채팅(⑦-13): 본문이 가장자리까지 차는 화면. 시안의 66px(머리) 위치는 이미 셸 머리가 차지합니다. */
+.pg-ToneChatNew.pg-root { margin-top: 0; height: calc(100vh - 66px); overflow: hidden; }
+.pg-ToneChatNew.pg-root .rm, .pg-ToneChatNew.pg-root .cv { top: 0; }
+.pg-ToneChatNew.pg-root .dim { position: fixed; z-index: 60; }
+.pg-ToneChatNew.pg-root .md { position: fixed; z-index: 61; top: 110px; }
+.pg-ToneChatNew input.rs, .pg-ToneChatNew input.ms2 { border: 0; outline: 0; font: inherit; background: #fff; color: #191f28; width: calc(100% - 40px); }
+.pg-ToneChatNew input.ms2 { width: calc(100% - 48px); }
+.pg-ToneChatNew input.rs:focus, .pg-ToneChatNew input.ms2:focus { box-shadow: inset 0 0 0 1.5px #2456a0; }
+.pg-ToneChatNew .rn input:disabled { background: #f7f8fa; }
+
+/* ───────── ⑦-14 관리자 센터 · 사원 (실제 입력 칸) ───────── */
+input[type='date'].in { position: relative; }
+.pg-ToneAdminUsers input[type='date']::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.pg-ToneAdminUsers select.dd.fix { width: 94px; padding-right: 26px; }
+.pg-ToneAdminUsers select.dd {
+  appearance: none; -webkit-appearance: none; border: 0; background: #fff; color: #191f28; font: inherit; font-size: 14px;
+  padding-right: 30px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%234e5968' stroke-width='1.4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center;
+}
+.pg-ToneAdminUsers select.dd:after { content: none; }
+.pg-ToneAdminUsers .ck { position: relative; cursor: pointer; }
+.pg-ToneAdminUsers .ck input { position: absolute; opacity: 0; width: 16px; height: 16px; margin: 0; cursor: pointer; }
+.pg-ToneAdminUsers .ck input:not(:checked) + .bx { background: #fff; box-shadow: inset 0 0 0 1.5px #b0b8c1; color: transparent; }
+.pg-ToneAdminUsers input.sr { border: 0; outline: 0; font: inherit; font-size: 14px; color: #191f28; background: #fff; }
+.pg-ToneAdminUsers input.sr:focus { box-shadow: inset 0 0 0 1.5px #2456a0; }
+.pg-ToneAdminUsers .seg span, .pg-ToneAdminUsers .r[role='button'], .pg-ToneAdminUsers .pages span { cursor: pointer; }
+.pg-ToneAdminUsers .r.empty { color: #8b95a1; justify-content: center; grid-template-columns: 1fr; }
+.pg-ToneAdminUsers .fm input.in, .pg-ToneAdminUsers .fm select.in {
+  border: 0; outline: 0; font: inherit; font-size: 14px; color: #191f28; background: #fff; width: 100%; min-width: 0;
+}
+.pg-ToneAdminUsers .fm input.in:focus, .pg-ToneAdminUsers .fm select.in:focus { box-shadow: inset 0 0 0 1.5px #2456a0; }
+.pg-ToneAdminUsers .fm input.in:disabled, .pg-ToneAdminUsers .fm select.in:disabled { background: #f7f8fa; color: #8b95a1; }
+.pg-ToneAdminUsers .fm select.in.sel {
+  appearance: none; -webkit-appearance: none; padding-right: 30px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%234e5968' stroke-width='1.4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+.pg-ToneAdminUsers .fm select.in.sel:after { content: none; }
+.pg-ToneAdminUsers .rl span { cursor: pointer; }
+.pg-ToneAdminUsers .nt.err { color: #e03a3e; }
+.pg-ToneAdminUsers .bt a { cursor: pointer; }
+.pg-ToneAdminUsers .bt .p.off { background: #b9c8de; pointer-events: none; }
+
+/* ───────── ⑦-14b 결재 양식 만들기 (실제 입력 칸) ───────── */
+.pg-ToneAdminForms .hh input.nm { margin: 0; font: inherit; font-size: 24px; font-weight: 800; border: 0; outline: 0; background: transparent; color: #191f28; width: 260px; padding: 0; }
+.pg-ToneAdminForms .hh input.nm::placeholder { color: #b0b8c1; }
+.pg-ToneAdminForms .meta input.pf { width: 34px; border: 0; outline: 0; font: inherit; font-weight: 600; color: #191f28; background: #f2f4f6; border-radius: 3px; padding: 1px 4px; text-align: center; }
+.pg-ToneAdminForms .sp a { cursor: pointer; }
+.pg-ToneAdminForms .sp .p.off { opacity: 0.6; pointer-events: none; }
+.pg-ToneAdminForms .pi, .pg-ToneAdminForms .f, .pg-ToneAdminForms .st, .pg-ToneAdminForms .cd { cursor: pointer; }
+.pg-ToneAdminForms .doc .emp { margin: 0; padding: 20px 0; color: #8b95a1; font-size: 14px; text-align: center; }
+.pg-ToneAdminForms .kv input.ip, .pg-ToneAdminForms .kv select.ip {
+  border: 0; outline: 0; font: inherit; font-size: 14px; color: #191f28; background: #fff; width: 100%; min-width: 0;
+}
+.pg-ToneAdminForms .kv input.ip:focus, .pg-ToneAdminForms .kv select.ip:focus { box-shadow: inset 0 0 0 1.5px #2456a0; }
+.pg-ToneAdminForms .kv select.ip.sel {
+  appearance: none; -webkit-appearance: none; padding-right: 30px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%234e5968' stroke-width='1.4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+.pg-ToneAdminForms .kv select.ip.sel:after { content: none; }
+.pg-ToneAdminForms .tgl { cursor: pointer; }
+.pg-ToneAdminForms .tgl.off i { background: #b0b8c1; }
+.pg-ToneAdminForms .tgl.off i:after { right: auto; left: 3px; }
+.pg-ToneAdminForms .rp .hintp { margin: 0; font-size: 13.5px; color: #8b95a1; }
+.pg-ToneAdminForms .rp .del { display: inline-block; margin-top: 12px; font-size: 13.5px; color: #e03a3e; }
+.pg-ToneAdminForms .st { cursor: pointer; }
+.pg-ToneAdminForms .st .x { cursor: pointer; padding: 4px; }
+.pg-ToneAdminForms .se { display: flex; flex-direction: column; gap: 6px; padding: 8px 0 10px 34px; border-bottom: 1px solid #f2f4f6; }
+.pg-ToneAdminForms .se select { height: 34px; border: 0; box-shadow: inset 0 0 0 1px #d1d6db; border-radius: 4px; padding: 0 10px; font: inherit; font-size: 13.5px; background: #fff; }
+.pg-ToneAdminForms .op label { cursor: pointer; }
+.pg-ToneAdminForms.pg-root .hh input.nm { font-size: 24px; }
+
+/* ───────── ⑦-14c 역할·권한 (실제 입력 칸) ───────── */
+.pg-ToneAdminRoles .ro, .pg-ToneAdminRoles .tb a, .pg-ToneAdminRoles .dh .lk a, .pg-ToneAdminRoles .sv a { cursor: pointer; }
+.pg-ToneAdminRoles button.cb { padding: 0; border: 0; cursor: pointer; font-family: inherit; }
+.pg-ToneAdminRoles button.cb:disabled { cursor: not-allowed; opacity: 0.6; }
+.pg-ToneAdminRoles select.dd {
+  appearance: none; -webkit-appearance: none; border: 0; background-color: #fff; font: inherit; font-size: 13px; color: #333d4b; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%234e5968' stroke-width='1.4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px; display: block;
+}
+.pg-ToneAdminRoles select.dd:after { content: none; }
+.pg-ToneAdminRoles select.dd:disabled { cursor: default; }
+.pg-ToneAdminRoles .sv .p.off { opacity: 0.6; pointer-events: none; }
+.pg-ToneAdminRoles .dh .lk a { cursor: pointer; }
+.pg-ToneAdminRoles .mh { display: flex; justify-content: flex-end; margin-top: 14px; }
+.pg-ToneAdminRoles .mh .add2 { height: 34px; padding: 0 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px #c9d0d8; display: flex; align-items: center; font-size: 13.5px; font-weight: 700; color: #1d4f98; cursor: pointer; }
+.pg-ToneAdminRoles .pg.mr { grid-template-columns: minmax(0, 1fr) 120px 140px 140px; }
+.pg-ToneAdminRoles .pg.th.mr span:not(:first-child) { text-align: left; }
+.pg-ToneAdminRoles .pg.r.mr .d { color: #333d4b; display: flex; align-items: center; gap: 10px; }
+.pg-ToneAdminRoles .pg.r.mr .rm { margin-left: auto; color: #e03a3e; font-size: 13px; cursor: pointer; }
+.pg-ToneAdminRoles .rhelp { margin: 14px 10px 0; font-size: 13px; color: #6b7684; line-height: 1.6; }
+.pg-ToneAdminRoles .tb a { cursor: pointer; }
+
+/* ───────── ⑦-14d 근무 시간 (실제 입력 칸) ───────── */
+.pg-ToneAdminWorkHours .dh input.h3 { margin: 0; font: inherit; font-size: 21px; font-weight: 800; border: 0; outline: 0; background: transparent; color: #191f28; width: 100%; padding: 0; }
+.pg-ToneAdminWorkHours .dh input.h3::placeholder { color: #b0b8c1; }
+.pg-ToneAdminWorkHours input.in, .pg-ToneAdminWorkHours select.in { border: 0; outline: 0; font: inherit; font-size: 14px; color: #191f28; background: #fff; }
+.pg-ToneAdminWorkHours input.in:focus, .pg-ToneAdminWorkHours select.in:focus, .pg-ToneAdminWorkHours .in.brk:focus-within { box-shadow: inset 0 0 0 1.5px #2456a0; }
+.pg-ToneAdminWorkHours select.in.sel {
+  appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%234e5968' stroke-width='1.4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+.pg-ToneAdminWorkHours select.in.sel:after { content: none; }
+.pg-ToneAdminWorkHours input[type='time']::-webkit-calendar-picker-indicator { display: none; }
+.pg-ToneAdminWorkHours input[type='number'] { -moz-appearance: textfield; }
+.pg-ToneAdminWorkHours .in.brk { gap: 6px; }
+.pg-ToneAdminWorkHours .in.brk input { border: 0; outline: 0; font: inherit; font-size: 14px; width: 70px; background: transparent; padding: 0; color: #191f28; }
+.pg-ToneAdminWorkHours .in.brk i { font-style: normal; color: #6b7684; }
+.pg-ToneAdminWorkHours .in.dt { position: relative; }
+.pg-ToneAdminWorkHours .in.dt input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.pg-ToneAdminWorkHours .in.dt input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.pg-ToneAdminWorkHours .chip.pick { position: relative; cursor: pointer; }
+.pg-ToneAdminWorkHours .chip.pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.pg-ToneAdminWorkHours .chip.on { cursor: pointer; }
+.pg-ToneAdminWorkHours .sfx { font-size: 14px; color: #4e5968; white-space: nowrap; }
+.pg-ToneAdminWorkHours .seg span, .pg-ToneAdminWorkHours .days span, .pg-ToneAdminWorkHours .pl, .pg-ToneAdminWorkHours .bt2 a { cursor: pointer; }
+.pg-ToneAdminWorkHours .bt2 .p.off { opacity: 0.6; pointer-events: none; }
+.pg-ToneAdminWorkHours .lnk { cursor: pointer; }
+
+/* ───────── ⑦-14e 회사 설정 (실제 입력 칸) ───────── */
+.pg-ToneAdminSettings select.in { border: 0; outline: 0; font: inherit; font-size: 14px; color: #191f28; background: #fff; }
+.pg-ToneAdminSettings select.in.sel {
+  appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%234e5968' stroke-width='1.4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+.pg-ToneAdminSettings select.in.sel:after { content: none; }
+.pg-ToneAdminSettings .num { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #333d4b; }
+.pg-ToneAdminSettings .in.dt { position: relative; }
+.pg-ToneAdminSettings .in.dt input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.pg-ToneAdminSettings .in.dt input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.pg-ToneAdminSettings .seg span, .pg-ToneAdminSettings .tb a, .pg-ToneAdminSettings .btn a, .pg-ToneAdminSettings .lnk { cursor: pointer; }
+.pg-ToneAdminSettings .btn .p.off { opacity: 0.6; pointer-events: none; }

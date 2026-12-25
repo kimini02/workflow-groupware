@@ -1,275 +1,224 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, FileCheck2, FilePlus2, Search } from 'lucide-react';
-import { approvalFormApi, approvalInboxApi } from '@/api/approval';
-import { useAuthStore } from '@/store/authStore';
-import { useApprovalStore } from '@/store/approvalStore';
-import { MENU } from '@/lib/permissions';
-import { INBOX_BOXES, formatDateTime } from '@/lib/approval';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { approvalInboxApi } from '@/api/approval';
+import { INBOX_BOXES } from '@/lib/approval';
 import { getErrorMessage } from '@/lib/errors';
-import { cn } from '@/lib/cn';
-import {
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  Input,
-  PageHeader,
-  PageLoader,
-  Select,
-  Table,
-  TableEmpty,
-  Td,
-  Th,
-  Tr,
-} from '@/components/ui';
-import { DocStatusBadge, StepDots } from '@/components/approval/ApprovalBits';
+import { DtEmpty, DtError, DtSkeleton } from '@/components/detail/Dt';
+import LineTrail from './LineTrail';
+import '@/pages/design/ToneApprovalInbox.css';
 
-const PAGE_SIZE = 15;
+const TITLES = {
+  todo: '결재할 문서',
+  'in-progress': '진행 중인 문서',
+  done: '완료한 문서',
+  reference: '참조 문서',
+  mine: '올린 문서',
+  drafts: '임시 저장',
+};
+const STATUS = { IN_PROGRESS: '진행 중', APPROVED: '승인', REJECTED: '반려', WITHDRAWN: '회수', DRAFT: '임시 저장' };
+const EMPTY = {
+  todo: '지금 결재할 문서가 없어요.',
+  'in-progress': '내가 승인한 뒤 진행 중인 문서가 없어요.',
+  done: '결재가 끝난 문서가 없어요.',
+  reference: '참조로 받은 문서가 없어요.',
+  mine: '올린 문서가 없어요.',
+  drafts: '임시 저장한 문서가 없어요.',
+};
+const CATEGORY = { LEAVE: '휴가', ATTENDANCE_FIX: '근태', OVERTIME: '근태', FIELD_WORK: '근태', GENERAL: '품의' };
+const SHORT = { LEAVE: '연차', ATTENDANCE_FIX: '정정', OVERTIME: '연장', FIELD_WORK: '외근', GENERAL: '품의' };
+const category = (r) => CATEGORY[r.formCode] || r.formName;
+const dotDate = (v) => (v ? `${v.slice(5, 7)}.${v.slice(8, 10)}` : '');
+const dayOf = (v) => v.slice(0, 10);
 
-function useDebounced(value, delay) {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const id = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(id);
-  }, [value, delay]);
-  return debounced;
+function waitText(row, today) {
+  if (!row.submittedAt) return { text: '', late: false };
+  const days = Math.round(
+    (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${dayOf(row.submittedAt)}T00:00:00Z`)) / 86400000,
+  );
+  return { text: days <= 0 ? '오늘' : `${days}일째`, late: days >= 3 };
 }
 
-const EMPTY_TEXT = {
-  todo: '지금 결재할 문서가 없습니다.',
-  'in-progress': '내가 승인한 뒤 진행 중인 문서가 없습니다.',
-  done: '결재가 끝난 문서가 없습니다.',
-  mine: '올린 문서가 없습니다.',
-  drafts: '임시 저장한 문서가 없습니다.',
-  reference: '참조로 받은 문서가 없습니다.',
-};
-
-export default function ApprovalInboxPage() {
-  const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const box = INBOX_BOXES.some((b) => b.key === searchParams.get('box')) ? searchParams.get('box') : 'todo';
-  const canDraft = useAuthStore((s) => s.can(MENU.APPROVAL_DRAFT, 'C'));
-  const counts = useApprovalStore((s) => s.counts);
-  const refreshCounts = useApprovalStore((s) => s.refresh);
-
-  const [forms, setForms] = useState([]);
-  const [formCode, setFormCode] = useState('');
-  const [q, setQ] = useState('');
-  const debouncedQ = useDebounced(q.trim(), 300);
-  const [page, setPage] = useState(0);
-  const [result, setResult] = useState(null);
+function InboxScreen({ box }) {
+  const [rows, setRows] = useState(null);
+  const [recent, setRecent] = useState([]);
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState('all');
+  const [q, setQ] = useState('');
+  const [reload, setReload] = useState(0);
+  const today = useMemo(() => new Date().toLocaleDateString('sv-SE'), []);
 
   useEffect(() => {
-    approvalFormApi
-      .list()
-      .then(setForms)
-      .catch(() => {});
-    refreshCounts();
-  }, [refreshCounts]);
+    setRows(null);
+    setError('');
+    setTab('all');
+    approvalInboxApi
+      .list({ box, page: 0, size: 50 })
+      .then((r) => setRows(r.content || []))
+      .catch((err) => setError(getErrorMessage(err) || '오류'));
+    if (box === 'todo')
+      approvalInboxApi
+        .list({ box: 'done', page: 0, size: 30 })
+        .then((r) =>
+          setRecent(
+            (r.content || [])
+              .slice()
+              .sort((a, b) => (b.myActionAt || b.updatedAt || '').localeCompare(a.myActionAt || a.updatedAt || ''))
+              .slice(0, 3),
+          ),
+        )
+        .catch(() => {});
+  }, [box, reload]);
 
-  useEffect(() => setPage(0), [box, formCode, debouncedQ]);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      setResult(
-        await approvalInboxApi.list({
-          box,
-          formCode: formCode || undefined,
-          q: debouncedQ || undefined,
-          page,
-          size: PAGE_SIZE,
-        }),
-      );
-      setError('');
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [box, formCode, debouncedQ, page]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const selectBox = (key) => setSearchParams(key === 'todo' ? {} : { box: key });
-  const open = (row) => navigate(row.status === 'DRAFT' ? `/approvals/new?draft=${row.id}` : `/approvals/${row.id}`);
-
-  const rows = result?.content || [];
-  const pageInfo = result?.page;
-  const isDrafts = box === 'drafts';
+  const waiting = box === 'todo';
+  const sorted = (rows || [])
+    .slice()
+    .sort((a, b) =>
+      waiting
+        ? (a.submittedAt || '').localeCompare(b.submittedAt || '')
+        : (b.submittedAt || b.updatedAt || '').localeCompare(a.submittedAt || a.updatedAt || ''),
+    );
+  const cats = [...new Set(sorted.map(category))];
+  const shown = sorted
+    .filter((r) => tab === 'all' || category(r) === tab)
+    .filter((r) => !q.trim() || r.title.includes(q.trim()) || r.drafter.name.includes(q.trim()));
 
   return (
-    <>
-      <PageHeader
-        title="결재함"
-        description="결재할 문서와 내가 올린 문서를 한곳에서 확인합니다."
-        actions={
-          canDraft && (
-            <Button icon={FilePlus2} onClick={() => navigate('/approvals/new')}>
-              기안하기
-            </Button>
-          )
-        }
-      />
-
-      <Card className="overflow-hidden">
-        <div
-          role="tablist"
-          aria-label="결재함"
-          className="flex gap-1 overflow-x-auto border-b border-gray-100 px-3 pt-2"
-        >
-          {INBOX_BOXES.map((b) => {
-            const active = b.key === box;
-            const count = b.key === 'todo' ? counts.todo : 0;
+    <div className="pg-ToneApprovalInbox pg-root">
+      <main className="main">
+        <div className="crumb3">전자결재 › 결재함</div>
+        <div className="tt">
+          <h1>
+            {TITLES[box]}
+            <span>{rows ? `${rows.length}건` : ''}</span>
+          </h1>
+          <label className="sch">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" />
+            </svg>
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="제목, 올린 사람으로 찾기"
+              style={{
+                border: 0,
+                outline: 0,
+                background: 'transparent',
+                font: 'inherit',
+                color: 'inherit',
+                flex: 1,
+                minWidth: 0,
+              }}
+            />
+          </label>
+        </div>
+        <div className="tabs">
+          <span
+            className={tab === 'all' ? 'on' : undefined}
+            onClick={() => setTab('all')}
+            style={{ cursor: 'pointer' }}
+          >
+            전체 {(rows || []).length}
+          </span>
+          {cats.map((c) => (
+            <span
+              key={c}
+              className={tab === c ? 'on' : undefined}
+              onClick={() => setTab(c)}
+              style={{ cursor: 'pointer' }}
+            >
+              {c} {sorted.filter((r) => category(r) === c).length}
+            </span>
+          ))}
+        </div>
+        <div className="tb3">
+          <div className="tr3 th3">
+            <span>양식</span>
+            <span>제목</span>
+            <span>결재선</span>
+            <span>올린 사람</span>
+            <span>올린 날</span>
+            <span className="r3">{waiting ? '기다림' : '상태'}</span>
+          </div>
+          {error && <DtError onRetry={() => setReload((n) => n + 1)} />}
+          {!error && !rows && <DtSkeleton rows={5} />}
+          {!error && rows && shown.length === 0 && (
+            <DtEmpty
+              text={q || tab !== 'all' ? '조건에 맞는 문서가 없어요' : EMPTY[box]}
+              action={
+                box === 'mine' || box === 'drafts' ? (
+                  <Link
+                    className="dt-btn p"
+                    to="/approvals/new"
+                    style={{ display: 'inline-flex', alignItems: 'center' }}
+                  >
+                    결재 올리기
+                  </Link>
+                ) : null
+              }
+            />
+          )}
+          {shown.map((r) => {
+            const w = waiting ? waitText(r, today) : {};
             return (
-              <button
-                key={b.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => selectBox(b.key)}
-                className={cn(
-                  '-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 pb-2.5 pt-1.5 text-[13px] font-medium transition-colors',
-                  active ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-500 hover:text-gray-800',
-                )}
+              <Link
+                key={r.id}
+                className="tr3"
+                to={r.status === 'DRAFT' ? `/approvals/new?draft=${r.id}` : `/approvals/${r.id}`}
               >
-                {b.label}
-                {count > 0 && (
-                  <span className="rounded-full bg-blue-600 px-1.5 text-[11px] text-white tabular-nums">{count}</span>
+                <span className="k3">{SHORT[r.formCode] || r.formName}</span>
+                <span className="t3">
+                  <b>{r.title}</b>
+                  {r.summary && <small>{r.summary}</small>}
+                </span>
+                <LineTrail line={r.lineNames} />
+                <span className="w3">{r.drafter.name}</span>
+                <span className="d3">{dotDate(r.submittedAt || r.updatedAt)}</span>
+                {waiting ? (
+                  <span className={`wt3${w.late ? ' late3' : ''}`}>{w.text}</span>
+                ) : (
+                  <span className={`wt3${r.status === 'REJECTED' ? ' late3' : ''}`}>
+                    {STATUS[r.status] || r.status}
+                  </span>
                 )}
-              </button>
+              </Link>
             );
           })}
         </div>
-
-        <div className="flex flex-col gap-2 border-b border-gray-100 p-4 sm:flex-row">
-          <label className="sm:w-72">
-            <span className="sr-only">문서 검색</span>
-            <Input
-              icon={Search}
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="제목 또는 문서번호"
-            />
-          </label>
-          <label className="sm:w-44">
-            <span className="sr-only">양식</span>
-            <Select value={formCode} onChange={(e) => setFormCode(e.target.value)}>
-              <option value="">전체 양식</option>
-              {forms.map((f) => (
-                <option key={f.code} value={f.code}>
-                  {f.name}
-                </option>
+        {box === 'todo' && shown.length > 0 && (
+          <p className="hint3">오래 기다린 순서예요. 문서를 열어 내용을 확인한 뒤 승인하거나 반려해요.</p>
+        )}
+        {box === 'todo' && recent.length > 0 && (
+          <>
+            <h3 className="h3b">
+              최근에 처리한 문서 <Link to="/approvals?box=done">완료 전체 ›</Link>
+            </h3>
+            <div className="tb3 dn3">
+              {recent.map((r) => (
+                <Link key={r.id} className="tr3" to={`/approvals/${r.id}`}>
+                  <span className="k3">{SHORT[r.formCode] || r.formName}</span>
+                  <span className="t3">
+                    <b>{r.title}</b>
+                  </span>
+                  <LineTrail line={r.lineNames} />
+                  <span className="w3">{r.drafter.name}</span>
+                  <span className="d3">{dotDate(r.submittedAt)}</span>
+                  <span className={`r3 st3${r.status === 'REJECTED' ? ' rj' : ''}`}>
+                    {r.status === 'REJECTED' ? '반려' : '승인'}
+                  </span>
+                </Link>
               ))}
-            </Select>
-          </label>
-        </div>
-
-        {error ? (
-          <EmptyState icon={FileCheck2} title="결재함을 불러오지 못했습니다" description={error} />
-        ) : !result ? (
-          <PageLoader />
-        ) : (
-          <Table className={cn(loading && 'opacity-60')}>
-            <thead>
-              <tr>
-                <Th>문서번호</Th>
-                <Th>양식</Th>
-                <Th>제목</Th>
-                <Th>기안자</Th>
-                <Th>{isDrafts ? '저장일' : '기안일'}</Th>
-                {!isDrafts && <Th>결재 진행</Th>}
-                <Th>상태</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.length === 0 ? (
-                <TableEmpty colSpan={isDrafts ? 6 : 7}>
-                  {q || formCode ? '조건에 맞는 문서가 없습니다.' : EMPTY_TEXT[box]}
-                </TableEmpty>
-              ) : (
-                rows.map((r) => (
-                  <Tr key={r.id} className="cursor-pointer" onClick={() => open(r)}>
-                    <Td className="tabular-nums text-gray-500">{r.docNo || '-'}</Td>
-                    <Td>
-                      <Badge tone="gray">{r.formName}</Badge>
-                    </Td>
-                    <Td>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          open(r);
-                        }}
-                        className="text-left font-medium text-gray-900 hover:text-blue-700 hover:underline"
-                      >
-                        {r.title}
-                      </button>
-                    </Td>
-                    <Td>
-                      <span className="block text-gray-900">
-                        {r.drafter.name} <span className="text-gray-500">{r.drafter.title}</span>
-                      </span>
-                      <span className="block text-xs text-gray-500">{r.drafter.department}</span>
-                    </Td>
-                    <Td className="tabular-nums text-gray-500">
-                      {formatDateTime(isDrafts ? r.updatedAt : r.submittedAt)}
-                    </Td>
-                    {!isDrafts && (
-                      <Td>
-                        <span className="flex items-center gap-2">
-                          <StepDots steps={r.steps} />
-                          {r.currentApprover && (
-                            <span className="text-xs text-gray-500">
-                              {r.currentApprover.name} {r.currentApprover.title}
-                            </span>
-                          )}
-                        </span>
-                      </Td>
-                    )}
-                    <Td>
-                      <DocStatusBadge status={r.status} />
-                    </Td>
-                  </Tr>
-                ))
-              )}
-            </tbody>
-          </Table>
-        )}
-
-        {pageInfo && pageInfo.totalElements > 0 && (
-          <div className="flex items-center justify-between border-t border-gray-100 px-4 py-3 text-[13px] text-gray-500">
-            <span>
-              총 <b className="font-semibold text-gray-900">{pageInfo.totalElements}</b>건 · {pageInfo.number + 1} /{' '}
-              {pageInfo.totalPages} 쪽
-            </span>
-            <div className="flex gap-1">
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={ChevronLeft}
-                disabled={pageInfo.first}
-                onClick={() => setPage((p) => p - 1)}
-                aria-label="이전 쪽"
-              />
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={ChevronRight}
-                disabled={pageInfo.last}
-                onClick={() => setPage((p) => p + 1)}
-                aria-label="다음 쪽"
-              />
             </div>
-          </div>
+          </>
         )}
-      </Card>
-    </>
+      </main>
+    </div>
   );
+}
+
+export default function ApprovalInboxPage() {
+  const [searchParams] = useSearchParams();
+  const param = searchParams.get('box');
+  const box = INBOX_BOXES.some((b) => b.key === param) ? param : 'todo';
+  return <InboxScreen box={box} />;
 }

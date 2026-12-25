@@ -15,6 +15,8 @@ const GAP = 1024;
 const STATUSES = ['TODO', 'DOING', 'DONE'];
 const PRIORITIES = ['HIGH', 'MEDIUM', 'LOW'];
 
+import { seedDesignProjects } from './design/seedM4';
+
 export function installM4({
   route,
   db,
@@ -53,7 +55,9 @@ export function installM4({
     if (!visibleTo(ctx.user, p)) fail(403, 'ACCESS_DENIED', '접근 권한이 없습니다.');
     return p;
   }
-  const canManage = (user, p) => p.leaderId === user.id || Boolean(grantOf(user)?.update);
+  // 디자인 시나리오: 시안은 프로젝트 팀원도 업무를 만들 수 있게 그려져 있어 팀원에게도 열어 둡니다.
+  const canManage = (user, p) =>
+    p.leaderId === user.id || Boolean(grantOf(user)?.update) || (db.design && isMember(p, user.id));
   const requireManage = (ctx, p) => {
     if (!canManage(ctx.user, p)) fail(403, 'ACCESS_DENIED', '프로젝트 담당 팀장만 할 수 있습니다.');
   };
@@ -99,7 +103,6 @@ export function installM4({
     [...new Set([p.leaderId, ...p.memberIds])]
       .map(userById)
       .filter(Boolean)
-      .sort((a, b) => a.name.localeCompare(b.name, 'ko'))
       .map(brief);
   function cardView(t, p, user) {
     const assignees = t.assigneeIds
@@ -397,6 +400,17 @@ export function installM4({
     return created(taskDetail(t, p, ctx.user));
   });
 
+  /** AI 패널 '되돌리기'(V2-UI-02, 목업 전용): 방금 만든 업무를 지웁니다. 맨 끝 번호면 번호도 되돌립니다. */
+  route('DELETE', '/tasks/:id', (ctx) => {
+    const t = taskOf(ctx.path.id);
+    const p = visibleProject(ctx, t.projectId);
+    requireManage(ctx, p);
+    st.tasks.splice(st.tasks.indexOf(t), 1);
+    if (p.lastTaskSeq === t.no) p.lastTaskSeq -= 1;
+    recalc(p);
+    return { deleted: true };
+  });
+
   route('GET', '/tasks/:id', (ctx) => {
     const t = taskOf(ctx.path.id);
     const p = visibleProject(ctx, t.projectId);
@@ -512,6 +526,27 @@ export function installM4({
       });
     return { department: dept ? { id: dept.id, name: dept.name } : null, from, to, days };
   }
+
+  /** 휴가 신청 화면 '12/22(화) 우리 팀': 그날 팀 휴가자와 내 업무 마감 (시안 ⑦-2f) */
+  route('GET', '/leave/team-day', (ctx) => {
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(ctx.params.date || '') ? ctx.params.date : todayStr();
+    const user = ctx.user;
+    const leavers = m2state.documents
+      .filter(
+        (d) =>
+          d.formCode === 'LEAVE' &&
+          ['APPROVED', 'IN_PROGRESS'].includes(d.status) &&
+          d.drafterId !== user.id &&
+          userById(d.drafterId)?.departmentId === user.departmentId &&
+          d.body.startDate <= date &&
+          (d.body.endDate || d.body.startDate) >= date,
+      )
+      .map((d) => userById(d.drafterId).name);
+    const myDeadlines = st.tasks
+      .filter((t) => t.status !== 'DONE' && t.endDate === date && t.assigneeIds.includes(user.id))
+      .map((t) => ({ key: keyOf(t, projectOfTask(t)), title: t.title }));
+    return { date, leavers, myDeadlines };
+  });
 
   function myTasks(user) {
     if (!grantOf(user)?.view) return null;
@@ -641,6 +676,11 @@ export function installM4({
       });
       return t;
     };
+
+    if (db.design) {
+      seedDesignProjects({ db, project, task, st });
+      return;
+    }
 
     const gw = project(
       'GW',

@@ -1,34 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, FolderTree, Move, Plus, Trash2, Users } from 'lucide-react';
-import { departmentApi, workScheduleApi } from '@/api/org';
+import { departmentApi } from '@/api/org';
 import { userApi } from '@/api/users';
 import { useAuthStore } from '@/store/authStore';
 import { MENU, USER_STATUS_META } from '@/lib/permissions';
 import { getErrorCode, getErrorMessage } from '@/lib/errors';
 import { toast } from '@/lib/toast';
 import { confirm } from '@/lib/confirm';
-import {
-  Avatar,
-  Badge,
-  Button,
-  Card,
-  CardBody,
-  CardHeader,
-  EmptyState,
-  Field,
-  Input,
-  PageHeader,
-  PageLoader,
-  Spinner,
-  Table,
-  TableEmpty,
-  Td,
-  Th,
-  Tr,
-} from '@/components/ui';
-import PositionCard from './departments/PositionCard';
-import WorkScheduleCard from './departments/WorkScheduleCard';
+import { DtError, DtSkeleton } from '@/components/detail/Dt';
+import '@/pages/design/detail.css';
 import TreeNode from './departments/TreeNode';
 import DepartmentFormModal from './departments/DepartmentFormModal';
 import DepartmentMoveModal from './departments/DepartmentMoveModal';
@@ -48,8 +28,8 @@ export default function DepartmentsPage() {
   const [detail, setDetail] = useState(null);
   const [members, setMembers] = useState([]);
   const [membersError, setMembersError] = useState('');
-  const [defaultSchedule, setDefaultSchedule] = useState(null);
   const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
   const [detailLoading, setDetailLoading] = useState(false);
   const [name, setName] = useState('');
   const [savingName, setSavingName] = useState(false);
@@ -96,11 +76,7 @@ export default function DepartmentsPage() {
     loadTree()
       .then((t) => setSelectedId((prev) => prev ?? t.children[0]?.id ?? t.id))
       .catch((err) => setLoadError(getErrorMessage(err)));
-    workScheduleApi
-      .getDefault()
-      .then(setDefaultSchedule)
-      .catch(() => {});
-  }, [loadTree]);
+  }, [loadTree, reloadKey]);
 
   useEffect(() => {
     loadDetail(selectedId);
@@ -167,35 +143,54 @@ export default function DepartmentsPage() {
     }
   };
 
-  if (loadError) {
+  if (loadError)
     return (
-      <EmptyState icon={FolderTree} title="조직도를 불러오지 못했습니다" description={loadError} className="py-24" />
+      <div className="pg-Dt pg-root">
+        <main className="main">
+          <DtError
+            onRetry={() => {
+              setLoadError('');
+              setReloadKey((n) => n + 1);
+            }}
+          />
+        </main>
+      </div>
     );
-  }
-  if (!tree) return <PageLoader />;
+  if (!tree)
+    return (
+      <div className="pg-Dt pg-root">
+        <main className="main">
+          <DtSkeleton rows={5} />
+        </main>
+      </div>
+    );
 
   const isRoot = detail && detail.parentId === null;
   const notEmpty = detail && (detail.directMemberCount > 0 || detail.childCount > 0);
+  const nameChanged = detail && name.trim() && name.trim() !== detail.name;
 
   return (
-    <>
-      <PageHeader
-        title="부서 관리"
-        description="조직도를 만들고 부서장과 근무시간을 정합니다. 부서장은 결재선에서 자동으로 결재자가 됩니다."
-        actions={
-          canCreate && (
-            <Button icon={Plus} onClick={() => setModal('add')}>
-              부서 추가
-            </Button>
-          )
-        }
-      />
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <Card className="h-fit lg:col-span-4">
-          <CardHeader title="조직도" description={`전체 ${tree.totalMemberCount}명`} />
-          <div className="p-2">
-            <ul role="tree" aria-label="조직도">
+    <div className="pg-Dt pg-root">
+      <main className="main">
+        <div className="tt">
+          <h1>
+            부서<span>전체 {tree.totalMemberCount}명</span>
+          </h1>
+          <div className="acts">
+            {canCreate && (
+              <button type="button" className="b p" onClick={() => setModal('add')}>
+                부서 추가
+              </button>
+            )}
+          </div>
+        </div>
+        <p className="hint" style={{ margin: '6px 0 0' }}>
+          조직도를 만들고 부서장을 정합니다. 부서장은 결재선에서 자동으로 결재자가 됩니다. 부서별 근무 시간은 근무 시간
+          메뉴에서 정합니다.
+        </p>
+        <div className="p2 tree">
+          <div className="dtree">
+            <ul role="tree" aria-label="조직도" style={{ margin: 0, padding: 0 }}>
               <TreeNode
                 node={tree}
                 depth={0}
@@ -206,210 +201,173 @@ export default function DepartmentsPage() {
               />
             </ul>
           </div>
-        </Card>
-
-        <div className="min-w-0 space-y-4 lg:col-span-8">
-          {!detail ? (
-            <Card>
-              <PageLoader />
-            </Card>
-          ) : (
-            <>
-              <Card>
-                <div className="flex flex-col gap-3 border-b border-gray-100 px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="truncate text-xs text-gray-500">
-                      {detail.path.length ? detail.path.map((p) => p.name).join(' › ') : '최상위 부서'}
-                    </p>
-                    <h2 className="mt-0.5 flex items-center gap-2 text-lg font-semibold text-gray-900">
-                      {detail.name}
-                      {detailLoading && <Spinner size={14} />}
-                    </h2>
-                    <p className="mt-0.5 text-[13px] text-gray-500">
-                      직속 {detail.directMemberCount}명 · 하위 부서 {detail.childCount}개
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 flex-wrap gap-2">
-                    {canCreate && (
-                      <Button variant="secondary" size="sm" icon={Plus} onClick={() => setModal('add')}>
-                        하위 부서
-                      </Button>
-                    )}
-                    {canUpdate && !isRoot && (
-                      <Button variant="secondary" size="sm" icon={Move} onClick={() => setModal('move')}>
-                        옮기기
-                      </Button>
-                    )}
-                    {canDelete && !isRoot && (
-                      <Button
-                        variant="danger-outline"
-                        size="sm"
-                        icon={Trash2}
-                        onClick={removeDepartment}
-                        disabled={notEmpty}
-                        title={notEmpty ? '소속 사원이나 하위 부서가 있으면 삭제할 수 없습니다' : undefined}
+          <aside className="dp">
+            {!detail ? (
+              <DtSkeleton rows={4} />
+            ) : (
+              <>
+                <p className="sb" style={{ margin: 0 }}>
+                  {detail.path.length ? detail.path.map((p) => p.name).join(' › ') : '최상위 부서'}
+                </p>
+                <h2>{detail.name}</h2>
+                <p className="sb">
+                  직속 {detail.directMemberCount}명 · 하위 부서 {detail.childCount}개
+                  {detailLoading ? ' · 불러오는 중' : ''}
+                </p>
+                <div className="info">
+                  <label className="k" htmlFor="dept-detail-name">
+                    부서 이름
+                  </label>
+                  {canUpdate ? (
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <input
+                        id="dept-detail-name"
+                        className="in"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        className={`b${nameChanged && !savingName ? '' : ' off'}`}
+                        disabled={!nameChanged || savingName}
+                        onClick={saveName}
                       >
-                        삭제
-                      </Button>
-                    )}
-                  </div>
-                </div>
-
-                <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Field label="부서명" htmlFor="dept-detail-name">
-                    {canUpdate ? (
-                      <div className="flex gap-2">
-                        <Input id="dept-detail-name" value={name} onChange={(e) => setName(e.target.value)} />
-                        <Button
-                          variant="secondary"
-                          onClick={saveName}
-                          loading={savingName}
-                          disabled={!name.trim() || name.trim() === detail.name}
-                        >
-                          저장
-                        </Button>
-                      </div>
-                    ) : (
-                      <p className="flex h-10 items-center text-sm text-gray-900">{detail.name}</p>
-                    )}
-                  </Field>
-                  <Field label="부서 코드" htmlFor="dept-detail-code">
-                    <Input id="dept-detail-code" value={detail.code} readOnly />
-                  </Field>
-                  <Field label="부서장" className="sm:col-span-2">
-                    <div className="flex min-h-10 flex-wrap items-center gap-2.5">
-                      {detail.head ? (
-                        <>
-                          <Avatar name={detail.head.name} size="sm" />
-                          <span className="text-sm font-medium text-gray-900">{detail.head.name}</span>
-                          <span className="text-[13px] text-gray-500">{detail.head.position}</span>
-                        </>
-                      ) : (
-                        <span className="text-sm font-medium text-amber-700">지정되지 않음</span>
-                      )}
-                      {canUpdate && (
-                        <span className="ml-auto flex gap-1.5">
-                          {detail.head && (
-                            <Button variant="ghost" size="sm" onClick={clearHead}>
-                              비우기
-                            </Button>
-                          )}
-                          <Button
-                            variant={detail.head ? 'secondary' : 'primary'}
-                            size="sm"
-                            onClick={() => setModal('head')}
-                            disabled={!canSeeEmployees}
-                          >
-                            {detail.head ? '변경' : '지정'}
-                          </Button>
-                        </span>
-                      )}
+                        저장
+                      </button>
                     </div>
-                  </Field>
-                </CardBody>
-
+                  ) : (
+                    <span>{detail.name}</span>
+                  )}
+                  <span className="k">부서 코드</span>
+                  <span>{detail.code}</span>
+                  <span className="k">부서장</span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    {detail.head ? (
+                      <>
+                        <b>{detail.head.name}</b>
+                        <span style={{ color: '#6b7684' }}>{detail.head.position}</span>
+                      </>
+                    ) : (
+                      <b style={{ color: '#b45309' }}>지정되지 않음</b>
+                    )}
+                    {canUpdate && (
+                      <span style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+                        {detail.head && (
+                          <button type="button" className="b s" onClick={clearHead}>
+                            비우기
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className={`b s${detail.head ? '' : ' p'}`}
+                          disabled={!canSeeEmployees}
+                          onClick={() => setModal('head')}
+                        >
+                          {detail.head ? '변경' : '지정'}
+                        </button>
+                      </span>
+                    )}
+                  </span>
+                </div>
                 {!detail.head && (
-                  <div className="mx-5 mb-5 flex gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-3 text-[13px] text-amber-900">
-                    <AlertTriangle size={16} className="mt-px shrink-0 text-amber-600" />
+                  <div className="warn">
                     {detail.fallbackHead ? (
-                      <p>
+                      <>
                         부서장이 비어 있는 동안 이 부서 사원의 결재는{' '}
-                        <b className="font-semibold">
+                        <b>
                           {detail.fallbackHead.departmentName} {detail.fallbackHead.name} {detail.fallbackHead.position}
                         </b>
                         에게 넘어갑니다.
-                      </p>
+                      </>
                     ) : (
-                      // 상위 부서에도 부서장이 없으면 결재선을 만들 수 없어 상신이 막힙니다(M2 명세 1.3).
-                      <p>
-                        상위 부서에도 부서장이 없어 이 부서 사원은 결재를 올릴 수 없습니다. 이 부서나 상위 부서의
-                        부서장을 지정해 주세요.
-                      </p>
+                      '상위 부서에도 부서장이 없어 이 부서 사원은 결재를 올릴 수 없습니다. 이 부서나 상위 부서의 부서장을 지정해 주세요.'
                     )}
                   </div>
                 )}
-              </Card>
-
-              <WorkScheduleCard
-                key={`ws-${detail.id}-${JSON.stringify(detail.workSchedule)}`}
-                department={detail}
-                defaultSchedule={defaultSchedule}
-                canUpdate={canUpdate}
-                onSaved={() => refresh()}
-              />
-
-              {canSeeEmployees && (
-                <Card className="overflow-hidden">
-                  <CardHeader
-                    title={`소속 사원 ${members.length}`}
-                    description="이 부서에 직접 속한 사원입니다. 하위 부서 사원은 그 부서를 눌러 확인하세요."
-                    action={
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        icon={Users}
+                <div className="ft" style={{ justifyContent: 'flex-start', flexWrap: 'wrap' }}>
+                  {canCreate && (
+                    <button type="button" className="b" onClick={() => setModal('add')}>
+                      하위 부서 추가
+                    </button>
+                  )}
+                  {canUpdate && !isRoot && (
+                    <button type="button" className="b" onClick={() => setModal('move')}>
+                      옮기기
+                    </button>
+                  )}
+                  {canDelete && !isRoot && (
+                    <button
+                      type="button"
+                      className={`b d${notEmpty ? ' off' : ''}`}
+                      disabled={notEmpty}
+                      title={notEmpty ? '소속 사원이나 하위 부서가 있으면 삭제할 수 없습니다' : undefined}
+                      onClick={removeDepartment}
+                    >
+                      삭제
+                    </button>
+                  )}
+                </div>
+                {canSeeEmployees && (
+                  <div className="mem" style={{ marginTop: 26 }}>
+                    <h3 className="h3b" style={{ margin: '0 0 6px', display: 'flex', alignItems: 'center' }}>
+                      소속 사원 {members.length}
+                      <button
+                        type="button"
+                        className="lnk"
+                        style={{ marginLeft: 'auto' }}
                         onClick={() => navigate(`/org/employees?departmentId=${detail.id}`)}
                       >
-                        사원 관리에서 보기
-                      </Button>
-                    }
-                  />
-                  <Table>
-                    <thead>
-                      <tr>
-                        <Th>이름</Th>
-                        <Th>아이디</Th>
-                        <Th>직급</Th>
-                        <Th>역할</Th>
-                        <Th align="center">상태</Th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                        사원 관리에서 보기 ›
+                      </button>
+                    </h3>
+                    <div className="tbl" style={{ '--cols': 'minmax(0,1fr) 90px 150px' }}>
+                      <div className="tr th">
+                        <span>이름</span>
+                        <span>직급</span>
+                        <span className="r">역할</span>
+                      </div>
                       {membersError ? (
-                        <TableEmpty colSpan={5}>{membersError}</TableEmpty>
+                        <p className="hint" style={{ padding: '16px 8px' }}>
+                          {membersError}
+                        </p>
                       ) : members.length === 0 ? (
-                        <TableEmpty colSpan={5}>이 부서에 직접 속한 사원이 없습니다.</TableEmpty>
+                        <p className="hint" style={{ padding: '16px 8px' }}>
+                          이 부서에 직접 속한 사원이 없어요.
+                        </p>
                       ) : (
                         members.map((m) => (
-                          <Tr key={m.id}>
-                            <Td>
-                              <span className="flex items-center gap-2.5">
-                                <Avatar name={m.name} size="sm" />
-                                <span className="font-medium text-gray-900">{m.name}</span>
-                                {detail.head?.id === m.id && <Badge tone="blue">부서장</Badge>}
-                              </span>
-                            </Td>
-                            <Td className="tabular-nums text-gray-500">{m.loginId}</Td>
-                            <Td className="text-gray-600">{m.position}</Td>
-                            <Td>
-                              <span className="flex flex-wrap gap-1">
-                                {m.roles.map((r) => (
-                                  <Badge
-                                    key={r.code}
-                                    tone={r.code === 'CHIEF' ? 'red' : r.code === 'LEADER' ? 'blue' : 'gray'}
-                                  >
-                                    {r.name}
-                                  </Badge>
-                                ))}
-                              </span>
-                            </Td>
-                            <Td align="center">
-                              <Badge tone={USER_STATUS_META[m.status].tone} dot>
-                                {USER_STATUS_META[m.status].label}
-                              </Badge>
-                            </Td>
-                          </Tr>
+                          <div key={m.id} className="tr">
+                            <span className="ell">
+                              <b>{m.name}</b>
+                              {detail.head?.id === m.id && (
+                                <em className="tag bl" style={{ marginLeft: 8 }}>
+                                  부서장
+                                </em>
+                              )}
+                            </span>
+                            <span className="m">{m.position}</span>
+                            <span className="r">
+                              {m.roles.map((r) => (
+                                <em
+                                  key={r.code}
+                                  className={`tag ${r.code === 'CHIEF' ? 'rd' : r.code === 'LEADER' ? 'bl' : ''}`}
+                                  style={{ marginLeft: 4 }}
+                                >
+                                  {r.name}
+                                </em>
+                              ))}
+                            </span>
+                          </div>
                         ))
                       )}
-                    </tbody>
-                  </Table>
-                </Card>
-              )}
-            </>
-          )}
-          <PositionCard canCreate={canCreate} canUpdate={canUpdate} canDelete={canDelete} />
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </aside>
         </div>
-      </div>
+      </main>
 
       <DepartmentFormModal
         open={modal === 'add'}
@@ -441,6 +399,6 @@ export default function DepartmentsPage() {
           await refresh();
         }}
       />
-    </>
+    </div>
   );
 }

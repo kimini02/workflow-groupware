@@ -73,7 +73,6 @@ export default function ChangePasswordPage() {
             autoComplete="current-password"
             value={current}
             onChange={(e) => setCurrent(e.target.value)}
-            className="h-11"
             required
           />
         </Field>

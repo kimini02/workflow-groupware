@@ -44,6 +44,8 @@ const CODE_LABELS = {
   FUTURE: '',
 };
 
+import { seedDesignAttendance } from './design/seedM3';
+
 export function installM3({
   route,
   db,
@@ -289,7 +291,7 @@ export function installM3({
         const outBase = toMin(dayType === 'HALF_PM' ? halfBoundary(sched) : sched.end);
         const inMin = h >= 80 && h < 88 ? inBase + sched.grace + 2 + (h % 7) * 4 : inBase - 20 + (h % 25);
         const isToday = date === today;
-        if (isToday && ([1, 8, 12].includes(user.id) || nowMin < inMin)) continue; // 데모 계정은 오늘 출근 전
+        if (isToday && ((db.notClockedIn || [1, 8, 12]).includes(user.id) || nowMin < inMin)) continue; // 데모 계정은 오늘 출근 전
         const at = (m) => `${date}T${pad(Math.floor(m / 60))}:${pad(m % 60)}:${pad(h % 60)}`;
         const rec = newRecord(user, date, { clockInAt: at(inMin) });
         if (!isToday && !(h >= 92 && h < 96)) {
@@ -382,6 +384,9 @@ export function installM3({
       onClosed() {},
     },
   );
+
+  // 디자인 시나리오: 정정 양식이 들어온 뒤에 시안의 근태 기록·정정 문서를 만듭니다.
+  if (db.design) seedDesignAttendance({ db, m2state, newRecord, getRec, judge });
 
   /* ───────── 권한·범위 도우미 ───────── */
 
@@ -488,6 +493,15 @@ export function installM3({
     return todayView(ctx.user);
   });
 
+  /** 달력 칸에 붙는 짧은 표시: 승인된 외근, 회사가 정한 날(오후 반일 근무 등) */
+  const dayNote = (userId, date) => {
+    const field = m2state.documents.find(
+      (d) =>
+        d.formCode === 'FIELD_WORK' && d.drafterId === userId && d.status === 'APPROVED' && d.body.workDate === date,
+    );
+    return field ? '외근' : db.dayNotes?.[date] || null;
+  };
+
   const dayRecordView = (date, rec, user) => ({
     date,
     dayType: rec?.dayType || dayTypeFor(user, date),
@@ -498,6 +512,7 @@ export function installM3({
     outResult: rec?.outResult || null,
     absent: Boolean(rec?.absent),
     fixDocument: rec?.fixDocumentId ? { id: rec.fixDocumentId, docNo: rec.fixDocNo } : null,
+    note: dayNote(user.id, date),
   });
 
   function summaryOf(user, dates) {
@@ -525,6 +540,56 @@ export function installM3({
       summary: summaryOf(ctx.user, dates),
       days: dates.map((d) => dayRecordView(d, getRec(ctx.user.id, d), ctx.user)),
     };
+  });
+
+  /** 내 근태 오른쪽 '최근 신청 내역': 내가 올린 휴가·정정·외근·연장 문서를 최근 순으로 */
+  const md = (date) => `${date.slice(5, 7)}/${date.slice(8, 10)}`;
+  const REQUEST_STATUS = {
+    IN_PROGRESS: '대기',
+    APPROVED: '승인',
+    REJECTED: '반려',
+    WITHDRAWN: '회수',
+    DRAFT: '임시 저장',
+  };
+  const LEAVE_NAMES = { ANNUAL: '연차', HALF_AM: '반차', HALF_PM: '반차', SICK: '병가', SPECIAL: '경조 휴가' };
+  function requestView(doc) {
+    const b = doc.body;
+    let title = doc.title;
+    let sub = '';
+    if (doc.formCode === 'LEAVE') {
+      const days = doc.usedDays ?? (b.leaveType.startsWith('HALF') ? 0.5 : daysBetween(b.startDate, b.endDate) + 1);
+      title = `${LEAVE_NAMES[b.leaveType] || '휴가'} · ${days}일`;
+      const line = doc.lines.find((l) => l.status === 'PENDING');
+      const who = line && userById(line.approver.id);
+      sub = `${md(b.startDate)}${b.endDate !== b.startDate ? ` ~ ${md(b.endDate)}` : ''}${
+        who ? ` · ${who.name} ${positionById(who.positionId)?.name || ''} 확인 중` : ''
+      }`;
+    } else if (doc.formCode === 'ATTENDANCE_FIX') {
+      title = b.clockIn && b.clockOut ? '출퇴근 기록 정정' : b.clockIn ? '출근 기록 정정' : '퇴근 기록 정정';
+      sub = `${md(b.workDate)} · ${b.clockOut || b.clockIn} ${b.clockOut ? '퇴근' : '출근'} 누락`;
+    } else if (doc.formCode === 'FIELD_WORK') {
+      sub = md(b.workDate);
+    } else if (doc.formCode === 'OVERTIME') {
+      const mins = toMin(b.endTime) - toMin(b.startTime);
+      title = `연장 근무 · ${mins / 60}시간`;
+      sub = `${md(b.overtimeDate)} · ${b.reason}`;
+    }
+    return {
+      id: doc.id,
+      formCode: doc.formCode,
+      title,
+      sub,
+      status: doc.status,
+      statusLabel: REQUEST_STATUS[doc.status],
+    };
+  }
+  route('GET', '/attendance/requests/recent', (ctx) => {
+    need(ctx, 'MY_ATTENDANCE', 'V');
+    return m2state.documents
+      .filter((d) => d.drafterId === ctx.user.id && d.status !== 'DRAFT' && d.submittedAt)
+      .sort((a, b) => (b.submittedAt === a.submittedAt ? b.id - a.id : b.submittedAt < a.submittedAt ? -1 : 1))
+      .slice(0, 4)
+      .map(requestView);
   });
 
   /* ───────── 라우트: 월간 근태표 (명세 3장) ───────── */

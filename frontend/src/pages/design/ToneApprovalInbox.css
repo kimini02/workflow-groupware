@@ -1,0 +1,524 @@
+.pg-ToneApprovalInbox {
+  font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  color: #191f28;
+  word-break: keep-all;
+}
+.pg-ToneApprovalInbox a {
+  color: inherit;
+  text-decoration: none;
+}
+.pg-ToneApprovalInbox svg.i {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.pg-ToneApprovalInbox .hd {
+  height: 65px;
+  border-bottom: 1px solid #e5e8eb;
+  display: flex;
+  align-items: center;
+  padding: 0 30px;
+  gap: 40px;
+}
+.pg-ToneApprovalInbox .logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 22px;
+  font-weight: 800;
+  color: #1d4f98;
+}
+.pg-ToneApprovalInbox .logo i {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  background: #2456a0;
+  color: #fff;
+  font-style: normal;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 900;
+}
+.pg-ToneApprovalInbox .nav {
+  display: flex;
+  gap: 25px;
+  font-size: 15px;
+  color: #333d4b;
+}
+.pg-ToneApprovalInbox .nav a.on {
+  color: #1d4f98;
+  font-weight: 800;
+}
+.pg-ToneApprovalInbox .ic {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  color: #4e5968;
+}
+.pg-ToneApprovalInbox .ib {
+  position: relative;
+  display: flex;
+}
+.pg-ToneApprovalInbox .ib svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pg-ToneApprovalInbox .ib em {
+  position: absolute;
+  top: -6px;
+  right: -7px;
+  min-width: 15px;
+  height: 15px;
+  border-radius: 8px;
+  background: #f04452;
+  color: #fff;
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+  box-sizing: border-box;
+}
+.pg-ToneApprovalInbox .av {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px #e5e8eb;
+}
+.pg-ToneApprovalInbox .av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pg-ToneApprovalInbox .side {
+  position: absolute;
+  left: 0;
+  top: 66px;
+  bottom: 0;
+  width: 215px;
+  border-right: 1px solid #e5e8eb;
+  box-sizing: border-box;
+  padding: 28px 16px 0;
+}
+.pg-ToneApprovalInbox .side h2 {
+  margin: 0 0 22px 10px;
+  font-size: 21px;
+  font-weight: 800;
+}
+.pg-ToneApprovalInbox .new {
+  height: 38px;
+  border-radius: 4px;
+  background: #2456a0;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.pg-ToneApprovalInbox .new svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.pg-ToneApprovalInbox .grp {
+  font-size: 12px;
+  color: #8b95a1;
+  margin: 26px 10px 8px;
+}
+.pg-ToneApprovalInbox .li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 39px;
+  padding: 0 10px;
+  border-radius: 4px;
+  font-size: 14px;
+  color: #333d4b;
+  margin-bottom: 2px;
+}
+.pg-ToneApprovalInbox .li svg {
+  color: #6b7684;
+}
+.pg-ToneApprovalInbox .li b {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #6b7684;
+}
+.pg-ToneApprovalInbox .li.on {
+  background: #eaf1fb;
+  color: #1d4f98;
+  font-weight: 800;
+}
+.pg-ToneApprovalInbox .li.on svg {
+  color: #1d4f98;
+}
+.pg-ToneApprovalInbox .help {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  border-top: 1px solid #e5e8eb;
+  padding: 16px 10px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #6b7684;
+}
+.pg-ToneApprovalInbox .li i {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 12px;
+  color: #1d4f98;
+  font-weight: 700;
+}
+.pg-ToneApprovalInbox .main {
+}
+.pg-ToneApprovalInbox .tt {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-top: 26px;
+}
+.pg-ToneApprovalInbox .tt h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+}
+.pg-ToneApprovalInbox .tt h1 span {
+  font-size: 14px;
+  font-weight: 500;
+  color: #6b7684;
+  margin-left: 10px;
+}
+.pg-ToneApprovalInbox .sch {
+  width: 300px;
+  height: 36px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #c9d0d8;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  font-size: 13px;
+  color: #8b95a1;
+  box-sizing: border-box;
+}
+.pg-ToneApprovalInbox .sch svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: #6b7684;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.pg-ToneApprovalInbox .tabs {
+  display: flex;
+  gap: 24px;
+  margin-top: 22px;
+  border-bottom: 1px solid #e5e8eb;
+}
+.pg-ToneApprovalInbox .tabs span {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  color: #6b7684;
+  margin-bottom: -1px;
+}
+.pg-ToneApprovalInbox .tabs .on {
+  color: #191f28;
+  font-weight: 700;
+  box-shadow: inset 0 -2px 0 #191f28;
+}
+.pg-ToneApprovalInbox .tb {
+  margin-top: 0;
+}
+.pg-ToneApprovalInbox .tr {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 150px 70px 60px;
+  align-items: center;
+  height: 48px;
+  border-bottom: 1px solid #eef0f3;
+  font-size: 13.5px;
+  column-gap: 16px;
+  padding: 0 8px;
+}
+.pg-ToneApprovalInbox .tr.th {
+  height: 40px;
+  font-size: 12.5px;
+  color: #6b7684;
+  background: #f7f8fa;
+  border-bottom: 1px solid #e5e8eb;
+}
+.pg-ToneApprovalInbox .tr .c {
+  text-align: right;
+  color: #6b7684;
+  font-size: 12.5px;
+}
+.pg-ToneApprovalInbox .tr .d {
+  color: #6b7684;
+  font-size: 12.5px;
+}
+.pg-ToneApprovalInbox .tr .w {
+  color: #4e5968;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pg-ToneApprovalInbox .tr .k {
+  font-size: 12.5px;
+  color: #6b7684;
+}
+.pg-ToneApprovalInbox .tr.pin {
+  background: #f9fafb;
+}
+.pg-ToneApprovalInbox .tr.pin .k {
+  color: #e03a3e;
+  font-weight: 700;
+}
+.pg-ToneApprovalInbox .tt2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.pg-ToneApprovalInbox .tt2 a {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #333d4b;
+}
+.pg-ToneApprovalInbox .tt2 a.un {
+  font-weight: 700;
+  color: #191f28;
+}
+.pg-ToneApprovalInbox .tt2 em {
+  font-style: normal;
+  font-size: 12px;
+  color: #1d4f98;
+  flex: none;
+}
+.pg-ToneApprovalInbox .tt2 svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: #8b95a1;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.pg-ToneApprovalInbox .pg {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 18px;
+  font-size: 12.5px;
+  color: #6b7684;
+}
+.pg-ToneApprovalInbox .pages {
+  display: flex;
+  gap: 4px;
+}
+.pg-ToneApprovalInbox .pages span {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: #4e5968;
+}
+.pg-ToneApprovalInbox .pages .on {
+  background: #191f28;
+  color: #fff;
+  font-weight: 700;
+}
+.pg-ToneApprovalInbox .wr {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #c9d0d8;
+  display: flex;
+  align-items: center;
+  font-size: 12.5px;
+  color: #333d4b;
+}
+.pg-ToneApprovalInbox .fab {
+  position: absolute;
+  right: 28px;
+  bottom: 28px;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 4px 16px rgba(25, 31, 40, 0.16),
+    0 0 0 1px #e5e8eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+}
+.pg-ToneApprovalInbox .av2 {
+  background: #e8eef7;
+  color: #1d4f98;
+  font-size: 13px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pg-ToneApprovalInbox .crumb3 {
+  margin-top: 24px;
+  font-size: 12.5px;
+  color: #8b95a1;
+}
+.pg-ToneApprovalInbox .main .tt {
+  margin-top: 6px;
+}
+.pg-ToneApprovalInbox .tb3 {
+  margin-top: 0;
+}
+.pg-ToneApprovalInbox .tr3 {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 250px 80px 64px 60px;
+  align-items: center;
+  column-gap: 16px;
+  min-height: 60px;
+  padding: 0 8px;
+  border-bottom: 1px solid #eef0f3;
+  font-size: 13.5px;
+}
+.pg-ToneApprovalInbox .tr3.th3 {
+  min-height: 40px;
+  font-size: 12.5px;
+  color: #6b7684;
+  background: #f7f8fa;
+  border-bottom: 1px solid #e5e8eb;
+}
+.pg-ToneApprovalInbox .k3 {
+  font-size: 12.5px;
+  color: #6b7684;
+}
+.pg-ToneApprovalInbox .t3 {
+  min-width: 0;
+}
+.pg-ToneApprovalInbox .t3 b {
+  display: block;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pg-ToneApprovalInbox .t3 small {
+  display: block;
+  font-size: 12px;
+  color: #8b95a1;
+  margin-top: 3px;
+}
+.pg-ToneApprovalInbox .ln {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.pg-ToneApprovalInbox .ln i {
+  font-style: normal;
+  color: #c9d0d8;
+}
+.pg-ToneApprovalInbox .ln .ok {
+  color: #6b7684;
+}
+.pg-ToneApprovalInbox .ln .wt {
+  color: #b0b8c1;
+}
+.pg-ToneApprovalInbox .ln .me2 {
+  color: #1d4f98;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 1.5px #2456a0;
+  border-radius: 10px;
+  padding: 1px 8px;
+}
+.pg-ToneApprovalInbox .ln .no3 {
+  color: #e03a3e;
+  font-weight: 700;
+}
+.pg-ToneApprovalInbox .w3 {
+  color: #333d4b;
+}
+.pg-ToneApprovalInbox .d3 {
+  color: #6b7684;
+  font-size: 12.5px;
+}
+.pg-ToneApprovalInbox .wt3,
+.pg-ToneApprovalInbox .r3 {
+  text-align: right;
+  font-size: 12.5px;
+  color: #6b7684;
+}
+.pg-ToneApprovalInbox .wt3.late3 {
+  color: #e03a3e;
+  font-weight: 700;
+}
+.pg-ToneApprovalInbox .hint3 {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  color: #8b95a1;
+}
+.pg-ToneApprovalInbox .h3b {
+  margin: 36px 0 10px;
+  font-size: 15px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pg-ToneApprovalInbox .h3b a {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #6b7684;
+}
+.pg-ToneApprovalInbox .dn3 .tr3 {
+  min-height: 48px;
+}
+.pg-ToneApprovalInbox .dn3 .t3 b {
+  font-weight: 500;
+  color: #333d4b;
+}
+.pg-ToneApprovalInbox .st3 {
+  color: #4e5968;
+}
+.pg-ToneApprovalInbox .st3.rj {
+  color: #e03a3e;
+}
+.pg-ToneApprovalInbox .dn3 {
+  border-top: 1px solid #e5e8eb;
+}

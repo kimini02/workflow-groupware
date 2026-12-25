@@ -1,81 +1,61 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, CalendarClock, FolderKanban, Lock, Plus, Search, Settings2, Users } from 'lucide-react';
+import { ArrowLeft, FolderKanban } from 'lucide-react';
 import { boardApi } from '@/api/project';
 import { useAuthStore } from '@/store/authStore';
-import { TASK_STATUS_META, dueText, formatPeriod, toParticle } from '@/lib/project';
+import { TASK_STATUS_META, toParticle } from '@/lib/project';
 import { getErrorCode, getErrorMessage } from '@/lib/errors';
 import { toast } from '@/lib/toast';
-import { cn } from '@/lib/cn';
-import { Button, EmptyState, Input, PageLoader } from '@/components/ui';
-import {
-  MembersModal,
-  PersonAvatar,
-  PriorityChip,
-  ProjectFormModal,
-  ProjectStatusBadge,
-} from '@/components/project/ProjectBits';
+import { Button, EmptyState, PageLoader } from '@/components/ui';
+import { MembersModal, ProjectFormModal } from '@/components/project/ProjectBits';
+import ProjectShell from '@/components/project/ProjectShell';
 import TaskDrawer from '@/components/project/TaskDrawer';
+import '@/pages/design/ToneProject.css';
 
-/** 카드 한 장 (시안 Kanban) */
-function TaskCard({ task, dragging, onOpen, onDragStart, onDragEnd, onDragOver }) {
-  const due = dueText(task);
+/** 카드 한 장 (시안 ⑦-6): 번호 · 제목 · 마감 · 중요도 · 담당 */
+function TaskCard({ task, meId, dragging, onOpen, onDragStart, onDragEnd, onDragOver }) {
+  const done = task.status === 'DONE';
+  const md = task.endDate
+    ? `${Number(task.endDate.slice(5, 7)).toString().padStart(2, '0')}/${task.endDate.slice(8, 10)}`
+    : '';
+  const late = !done && task.overdueDays > 0;
+  const due = done ? `${md} 완료` : late ? `${md} 마감 · ${task.overdueDays}일 지남` : `${md} 마감`;
   return (
     <div
       data-demo={task.status === 'TODO' && task.canMove ? 'board-card' : undefined}
+      className={`cd${done ? ' done' : ''}`}
       draggable={task.canMove}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       onDragOver={onDragOver}
-      className={cn(
-        'rounded-[10px] border bg-white shadow-[0_1px_2px_rgba(17,24,39,0.05)]',
-        dragging ? 'border-blue-300 opacity-40' : 'border-gray-200',
-        task.canMove ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
-      )}
+      onClick={onOpen}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => e.key === 'Enter' && onOpen()}
+      aria-label={`${task.key} ${task.title} 열기`}
+      style={{ cursor: task.canMove ? 'grab' : 'pointer', opacity: dragging ? 0.4 : 1 }}
     >
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-label={`${task.key} ${task.title} 열기`}
-        className="flex w-full flex-col gap-2 p-3 text-left text-sm text-gray-900"
-        style={{ cursor: 'inherit' }}
-      >
-        <span className="flex items-center gap-1.5">
-          <span className="text-xs tabular-nums text-gray-500">{task.key}</span>
-          <PriorityChip priority={task.priority} />
-          {!task.canMove && <Lock size={12} className="text-gray-400" aria-label="옮길 수 없음" />}
-        </span>
-        <span className={cn('font-medium leading-snug', task.status === 'DONE' && 'text-gray-500 line-through')}>
-          {task.title}
-        </span>
-        <span className="flex items-center justify-between gap-2">
-          <span
-            className={cn(
-              'inline-flex items-center gap-1 text-xs',
-              due.late ? 'font-semibold text-red-600' : 'text-gray-500',
-            )}
-          >
-            <CalendarClock size={13} /> {due.text}
-          </span>
-          <span className="flex -space-x-1.5">
-            {task.assignees.length === 0 ? (
-              <span className="text-xs text-gray-400">담당 없음</span>
-            ) : (
-              task.assignees
-                .slice(0, 3)
-                .map((a) => <PersonAvatar key={a.id} person={a} size="sm" className="ring-2 ring-white" />)
-            )}
-          </span>
-        </span>
-        {task.assignees.length > 3 && (
-          <span className="text-right text-[11px] text-gray-400">외 {task.assignees.length - 3}명</span>
-        )}
-      </button>
+      <div className="k">{task.key}</div>
+      <h4>{task.title}</h4>
+      <div className="ft2">
+        <span className={late ? 'late' : ''}>{due}</span>
+        {!done && task.priority === 'HIGH' && <span className="hi">높음</span>}
+        <div className="ppl">
+          {task.assignees.slice(0, 3).map((a) => (
+            <span key={a.id} className={a.id === meId ? 'me' : ''} title={a.name}>
+              {a.name.slice(0, 1)}
+            </span>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
 
-const DropLine = () => <div className="h-1 rounded-full bg-blue-500" aria-hidden="true" />;
+const DropLine = () => (
+  <div style={{ height: 4, borderRadius: 2, background: '#2456a0', margin: '0 0 8px' }} aria-hidden="true" />
+);
+const DONE_VISIBLE = 3;
 
 export default function ProjectBoardPage() {
   const { id } = useParams();
@@ -83,10 +63,11 @@ export default function ProjectBoardPage() {
   const me = useAuthStore((s) => s.user);
   const [board, setBoard] = useState(null);
   const [error, setError] = useState('');
-  const [who, setWho] = useState(null);
+  const who = null;
   const [mine, setMine] = useState(false);
   const [q, setQ] = useState('');
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(searchParams.get('newTask') === '1');
+  const [showAllDone, setShowAllDone] = useState(false);
   const [draft, setDraft] = useState('');
   const [drag, setDrag] = useState(null); // { id, status }
   const [over, setOver] = useState(null); // { status, index }
@@ -107,6 +88,12 @@ export default function ProjectBoardPage() {
   );
   useEffect(() => {
     load();
+  }, [load]);
+  // AI 패널이 업무를 만들거나 되돌렸을 때 보드를 다시 읽습니다.
+  useEffect(() => {
+    const onChanged = () => load();
+    window.addEventListener('workflow:tasks-changed', onChanged);
+    return () => window.removeEventListener('workflow:tasks-changed', onChanged);
   }, [load]);
 
   const filtered = Boolean(who || mine || q.trim());
@@ -258,190 +245,127 @@ export default function ProjectBoardPage() {
   if (!board) return <PageLoader />;
 
   const { project, members, permissions } = board;
-  const isLeader = project.leader?.id === me?.id;
-  const permNote = permissions.canManage
-    ? `${isLeader ? '프로젝트 담당 팀장' : '프로젝트 관리 권한'} · 모든 업무를 옮길 수 있습니다`
-    : '내가 담당한 업무만 옮길 수 있습니다';
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <Link
-            to="/projects"
-            className="mb-1 inline-flex items-center gap-1 text-[13px] text-gray-500 hover:text-gray-800"
+    <ProjectShell
+      scope="ToneProject"
+      board={board}
+      tab="board"
+      onMembers={permissions.canManage ? () => setEditingMembers(true) : undefined}
+    >
+      <div className="fl">
+        <div className="seg">
+          <span className={mine ? '' : 'on'} role="button" tabIndex={0} onClick={() => setMine(false)}>
+            전체 업무
+          </span>
+          <span className={mine ? 'on' : ''} role="button" tabIndex={0} onClick={() => setMine(true)}>
+            내 업무
+          </span>
+        </div>
+        {permissions.canManage && (
+          <span
+            className="dd"
+            role="button"
+            tabIndex={0}
+            onClick={() => setEditingProject(true)}
+            style={{ cursor: 'pointer' }}
           >
-            <ArrowLeft size={14} /> 프로젝트
-          </Link>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-[22px] font-semibold tracking-tight text-gray-900">{project.title}</h1>
-            <ProjectStatusBadge status={project.status} />
-          </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-4 text-[13px] text-gray-500">
-            <span className="tabular-nums">{formatPeriod(project)}</span>
-            <span>
-              담당 {project.leader?.name} {project.leader?.title}
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <span className="h-1.5 w-[120px] overflow-hidden rounded-full bg-gray-200">
-                <span
-                  className="block h-full bg-blue-600 transition-[width]"
-                  style={{ width: `${project.progressPct}%` }}
-                />
-              </span>
-              <b className="font-semibold tabular-nums text-gray-900">{project.progressPct}%</b>
-              <span className="tabular-nums">
-                ({project.doneCount}/{project.taskCount})
-              </span>
-            </span>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {permissions.canManage && (
-            <Button variant="secondary" icon={Users} onClick={() => setEditingMembers(true)}>
-              멤버 {members.length}
-            </Button>
-          )}
-          {permissions.canManage && (
-            <Button variant="secondary" icon={Settings2} onClick={() => setEditingProject(true)}>
-              설정
-            </Button>
-          )}
-          {permissions.canCreateTask && (
-            <Button
-              icon={Plus}
-              onClick={() => {
-                setAdding(true);
-                setDraft('');
-              }}
-            >
-              업무 추가
-            </Button>
-          )}
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="w-full sm:w-[260px]">
-          <span className="sr-only">업무 검색</span>
-          <Input
-            icon={Search}
-            type="search"
+            프로젝트 설정
+          </span>
+        )}
+        <label className="sch">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+          <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="업무 제목, 번호 검색"
+            placeholder="업무 이름, 번호로 찾기"
+            aria-label="업무 검색"
           />
         </label>
-        <div role="group" aria-label="담당자로 거르기" className="flex items-center pl-1.5">
-          {members.map((m) => {
-            const pressed = who === m.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                aria-pressed={pressed}
-                aria-label={`${m.name} 업무만 보기`}
-                title={m.name}
-                onClick={() => setWho(pressed ? null : m.id)}
-                className={cn(
-                  '-ml-1.5 rounded-full border-2 transition-opacity',
-                  pressed ? 'border-blue-600' : 'border-white',
-                  who && !pressed && 'opacity-40',
-                )}
-              >
-                <PersonAvatar person={m} />
-              </button>
-            );
-          })}
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={mine}
-          onClick={() => setMine((v) => !v)}
-          className={cn(
-            'h-9 rounded-full border px-3 text-[13px] font-medium',
-            mine
-              ? 'border-blue-600 bg-blue-50 text-blue-700'
-              : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50',
-          )}
-        >
-          내 업무만
-        </button>
-        {filtered && (
-          <button
-            type="button"
-            onClick={() => {
-              setWho(null);
-              setMine(false);
-              setQ('');
-            }}
-            className="h-9 px-2 text-[13px] font-medium text-blue-700 hover:underline"
-          >
-            필터 지우기
-          </button>
-        )}
-        <span className="ml-auto text-xs text-gray-500">{permNote}</span>
       </div>
-
-      <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(280px,1fr))]">
+      <div className="kb">
         {columns.map((col) => {
           const meta = TASK_STATUS_META[col.status];
           const list = col.visible.filter((t) => t.id !== drag?.id);
           const isOver = drag && over?.status === col.status;
+          const isDone = col.status === 'DONE';
+          const ordered = isDone
+            ? [...col.visible].sort((a, b) => (b.endDate || '').localeCompare(a.endDate || ''))
+            : col.visible;
+          const shown = isDone && !showAllDone && !filtered ? ordered.slice(0, DONE_VISIBLE) : ordered;
           return (
             <section
               key={col.status}
+              className="col"
               aria-label={`${meta.label} ${col.visible.length}건`}
               onDragOver={onColumnDragOver(col.status)}
               onDrop={onDrop(col.status)}
-              className={cn(
-                'flex min-h-[560px] flex-col gap-2.5 rounded-xl border-2 border-dashed p-3',
-                meta.column,
-                isOver ? 'border-blue-300' : 'border-transparent',
-              )}
+              style={isOver ? { boxShadow: 'inset 0 0 0 2px #b6c9e8' } : undefined}
             >
-              <div className="flex items-center gap-2 px-1 pb-1 pt-0.5">
-                <span className={cn('h-2 w-2 rounded-full', meta.dot)} />
-                <h2 className="text-sm font-semibold text-gray-900">{meta.label}</h2>
-                <span className="text-[13px] tabular-nums text-gray-500">
-                  {filtered ? `${col.visible.length} / ${col.tasks.length}` : col.tasks.length}
-                </span>
+              <div className="ch">
+                <div>
+                  {meta.label}
+                  <span>{filtered ? `${col.visible.length} / ${col.tasks.length}` : col.tasks.length}</span>
+                </div>
+                {col.status === 'TODO' && permissions.canCreateTask && (
+                  <a
+                    href="#"
+                    aria-label="업무 추가"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setAdding(true);
+                      setDraft('');
+                    }}
+                  >
+                    +
+                  </a>
+                )}
               </div>
 
               {col.status === 'TODO' && adding && (
                 <form
+                  className="cd"
                   onSubmit={(e) => {
                     e.preventDefault();
                     addTask();
                   }}
-                  className="flex flex-col gap-2 rounded-[10px] border border-blue-300 bg-white p-2.5"
                 >
-                  <label htmlFor="new-task" className="sr-only">
-                    새 업무 제목
-                  </label>
-                  <Input
-                    id="new-task"
+                  <input
                     autoFocus
                     value={draft}
                     maxLength={100}
+                    aria-label="새 업무 제목"
                     onChange={(e) => setDraft(e.target.value)}
                     placeholder="업무 제목"
                     onKeyDown={(e) => e.key === 'Escape' && setAdding(false)}
+                    style={{ width: '100%', border: 0, outline: 0, fontSize: 13.5, fontFamily: 'inherit' }}
                   />
-                  <div className="flex justify-end gap-1.5">
-                    <Button type="button" size="sm" variant="secondary" onClick={() => setAdding(false)}>
+                  <div className="ft2" style={{ justifyContent: 'flex-end' }}>
+                    <a
+                      href="#"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setAdding(false);
+                      }}
+                    >
                       닫기
-                    </Button>
-                    <Button type="submit" size="sm" disabled={!draft.trim()}>
+                    </a>
+                    <button
+                      type="submit"
+                      disabled={!draft.trim()}
+                      style={{ border: 0, background: 'none', color: '#2456a0', fontWeight: 700, cursor: 'pointer' }}
+                    >
                       추가
-                    </Button>
+                    </button>
                   </div>
                 </form>
               )}
 
               {/* 끄는 카드는 제자리에 흐리게 남김 (끌기 시작할 때 DOM에서 빼면 브라우저가 끌기를 취소함). 놓을 위치 번호는 끄는 카드를 뺀 순서 */}
-              {col.visible.map((t) => {
+              {shown.map((t) => {
                 const isDragged = drag?.id === t.id;
                 const index = isDragged ? -1 : list.findIndex((x) => x.id === t.id);
                 return (
@@ -449,6 +373,7 @@ export default function ProjectBoardPage() {
                     {isOver && over.index === index && <DropLine />}
                     <TaskCard
                       task={t}
+                      meId={me?.id}
                       dragging={isDragged}
                       onOpen={() => openTask(t.id)}
                       onDragStart={(e) => {
@@ -466,8 +391,20 @@ export default function ProjectBoardPage() {
                 );
               })}
               {isOver && over.index === list.length && <DropLine />}
+              {isDone && !filtered && ordered.length > DONE_VISIBLE && (
+                <a
+                  href="#"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setShowAllDone((v) => !v);
+                  }}
+                  style={{ display: 'block', padding: '4px 4px 2px', fontSize: 12.5, color: '#6b7684' }}
+                >
+                  {showAllDone ? '접기' : `완료 ${ordered.length - DONE_VISIBLE}개 더 보기`}
+                </a>
+              )}
               {col.visible.length === 0 && !(col.status === 'TODO' && adding) && (
-                <p className="px-2 py-6 text-center text-[13px] text-gray-400">
+                <p style={{ padding: '18px 4px', textAlign: 'center', fontSize: 12.5, color: '#8b95a1', margin: 0 }}>
                   {filtered ? '조건에 맞는 업무가 없습니다.' : meta.empty}
                 </p>
               )}
@@ -505,6 +442,6 @@ export default function ProjectBoardPage() {
           load();
         }}
       />
-    </div>
+    </ProjectShell>
   );
 }

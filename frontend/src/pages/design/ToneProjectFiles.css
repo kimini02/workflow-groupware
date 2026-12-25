@@ -1,0 +1,749 @@
+.pg-ToneProjectFiles {
+  font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  color: #191f28;
+  word-break: keep-all;
+}
+.pg-ToneProjectFiles a {
+  color: inherit;
+  text-decoration: none;
+}
+.pg-ToneProjectFiles svg.i {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.pg-ToneProjectFiles .hd {
+  height: 65px;
+  border-bottom: 1px solid #e5e8eb;
+  display: flex;
+  align-items: center;
+  padding: 0 30px;
+  gap: 40px;
+}
+.pg-ToneProjectFiles .logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 22px;
+  font-weight: 800;
+  color: #1d4f98;
+}
+.pg-ToneProjectFiles .logo i {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  background: #2456a0;
+  color: #fff;
+  font-style: normal;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 900;
+}
+.pg-ToneProjectFiles .nav {
+  display: flex;
+  gap: 25px;
+  font-size: 15px;
+  color: #333d4b;
+}
+.pg-ToneProjectFiles .nav a.on {
+  color: #1d4f98;
+  font-weight: 800;
+}
+.pg-ToneProjectFiles .ic {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  color: #4e5968;
+}
+.pg-ToneProjectFiles .ib {
+  position: relative;
+  display: flex;
+}
+.pg-ToneProjectFiles .ib svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pg-ToneProjectFiles .ib em {
+  position: absolute;
+  top: -6px;
+  right: -7px;
+  min-width: 15px;
+  height: 15px;
+  border-radius: 8px;
+  background: #f04452;
+  color: #fff;
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+  box-sizing: border-box;
+}
+.pg-ToneProjectFiles .av {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px #e5e8eb;
+}
+.pg-ToneProjectFiles .av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pg-ToneProjectFiles .side {
+  position: absolute;
+  left: 0;
+  top: 66px;
+  bottom: 0;
+  width: 215px;
+  border-right: 1px solid #e5e8eb;
+  box-sizing: border-box;
+  padding: 28px 16px 0;
+}
+.pg-ToneProjectFiles .side h2 {
+  margin: 0 0 22px 10px;
+  font-size: 21px;
+  font-weight: 800;
+}
+.pg-ToneProjectFiles .new {
+  height: 38px;
+  border-radius: 4px;
+  background: #2456a0;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.pg-ToneProjectFiles .new svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.pg-ToneProjectFiles .grp {
+  font-size: 12px;
+  color: #8b95a1;
+  margin: 26px 10px 8px;
+}
+.pg-ToneProjectFiles .li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 39px;
+  padding: 0 10px;
+  border-radius: 4px;
+  font-size: 14px;
+  color: #333d4b;
+  margin-bottom: 2px;
+}
+.pg-ToneProjectFiles .li svg {
+  color: #6b7684;
+}
+.pg-ToneProjectFiles .li b {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #6b7684;
+}
+.pg-ToneProjectFiles .li.on {
+  background: #eaf1fb;
+  color: #1d4f98;
+  font-weight: 800;
+}
+.pg-ToneProjectFiles .li.on svg {
+  color: #1d4f98;
+}
+.pg-ToneProjectFiles .help {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  border-top: 1px solid #e5e8eb;
+  padding: 16px 10px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #6b7684;
+}
+.pg-ToneProjectFiles .li i {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 12px;
+  color: #1d4f98;
+  font-weight: 700;
+}
+.pg-ToneProjectFiles .li small {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: #8b95a1;
+}
+.pg-ToneProjectFiles .li.on small {
+  color: #1d4f98;
+}
+.pg-ToneProjectFiles .main {
+}
+.pg-ToneProjectFiles .crumb {
+  margin-top: 24px;
+  font-size: 12.5px;
+  color: #6b7684;
+}
+.pg-ToneProjectFiles .tt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.pg-ToneProjectFiles .tt h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+}
+.pg-ToneProjectFiles .tt .key {
+  font-size: 14px;
+  color: #6b7684;
+  font-weight: 600;
+}
+.pg-ToneProjectFiles .tt .stt {
+  font-size: 12.5px;
+  color: #1d4f98;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.pg-ToneProjectFiles .tt .stt i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2456a0;
+}
+.pg-ToneProjectFiles .add {
+  margin-left: auto;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 4px;
+  background: #2456a0;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pg-ToneProjectFiles .add svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.pg-ToneProjectFiles .info {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  margin-top: 14px;
+  padding-bottom: 14px;
+  font-size: 13px;
+  color: #6b7684;
+}
+.pg-ToneProjectFiles .info b {
+  font-weight: 600;
+  color: #191f28;
+  margin-left: 6px;
+}
+.pg-ToneProjectFiles .pr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pg-ToneProjectFiles .pr .bar {
+  width: 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: #eef0f3;
+  overflow: hidden;
+}
+.pg-ToneProjectFiles .pr .bar i {
+  display: block;
+  height: 100%;
+  width: 55%;
+  background: #2456a0;
+}
+.pg-ToneProjectFiles .ppl {
+  display: flex;
+}
+.pg-ToneProjectFiles .ppl span {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #e5e8eb;
+  box-shadow: 0 0 0 2px #fff;
+  margin-left: -5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #4e5968;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pg-ToneProjectFiles .ppl span:first-child {
+  margin-left: 0;
+}
+.pg-ToneProjectFiles .ppl span.me {
+  background: #dbe6f6;
+  color: #1d4f98;
+}
+.pg-ToneProjectFiles .fl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.pg-ToneProjectFiles .seg {
+  display: flex;
+  padding: 3px;
+  border-radius: 5px;
+  background: #f2f4f6;
+}
+.pg-ToneProjectFiles .seg span {
+  height: 26px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: 4px;
+  font-size: 12.5px;
+  color: #6b7684;
+}
+.pg-ToneProjectFiles .seg .on {
+  background: #fff;
+  color: #191f28;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+.pg-ToneProjectFiles .sch {
+  margin-left: auto;
+  width: 260px;
+  height: 32px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #c9d0d8;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  color: #8b95a1;
+  box-sizing: border-box;
+}
+.pg-ToneProjectFiles .sch svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: #6b7684;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.pg-ToneProjectFiles .vw {
+  display: flex;
+  gap: 2px;
+  font-size: 12.5px;
+  color: #6b7684;
+}
+.pg-ToneProjectFiles .vw span {
+  padding: 0 8px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+}
+.pg-ToneProjectFiles .vw a {
+  padding: 0 8px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+}
+.pg-ToneProjectFiles .vw .on {
+  color: #191f28;
+  font-weight: 700;
+}
+.pg-ToneProjectFiles .kb {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 16px;
+}
+.pg-ToneProjectFiles .col {
+  background: #f7f8fa;
+  border-radius: 6px;
+  padding: 12px 10px 10px;
+}
+.pg-ToneProjectFiles .ch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.pg-ToneProjectFiles .ch span {
+  font-weight: 500;
+  color: #6b7684;
+  margin-left: 6px;
+}
+.pg-ToneProjectFiles .ch a {
+  font-size: 18px;
+  color: #8b95a1;
+  font-weight: 400;
+  line-height: 1;
+}
+.pg-ToneProjectFiles .cd {
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px #e5e8eb;
+  padding: 11px 12px 10px;
+  margin-bottom: 8px;
+}
+.pg-ToneProjectFiles .cd .k {
+  font-size: 11.5px;
+  color: #8b95a1;
+}
+.pg-ToneProjectFiles .cd h4 {
+  margin: 3px 0 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #191f28;
+}
+.pg-ToneProjectFiles .cd .ft2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: #6b7684;
+}
+.pg-ToneProjectFiles .cd .ft2 .hi {
+  color: #e03a3e;
+  font-weight: 600;
+}
+.pg-ToneProjectFiles .cd .ft2 .late {
+  color: #e03a3e;
+}
+.pg-ToneProjectFiles .cd .ft2 .ppl {
+  margin-left: auto;
+}
+.pg-ToneProjectFiles .cd.done h4 {
+  color: #8b95a1;
+  font-weight: 500;
+}
+.pg-ToneProjectFiles .mr {
+  font-size: 12.5px;
+  color: #6b7684;
+  padding: 6px 4px 2px;
+}
+.pg-ToneProjectFiles .ptab {
+  display: flex;
+  gap: 26px;
+  margin-top: 4px;
+  border-bottom: 1px solid #e5e8eb;
+}
+.pg-ToneProjectFiles .ptab a {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 14.5px;
+  color: #6b7684;
+  margin-bottom: -1px;
+}
+.pg-ToneProjectFiles .ptab a.on {
+  color: #191f28;
+  font-weight: 800;
+  box-shadow: inset 0 -2px 0 #191f28;
+}
+.pg-ToneProjectFiles .ptab a small {
+  font-size: 12px;
+  color: #8b95a1;
+  margin-left: 5px;
+  font-weight: 500;
+}
+.pg-ToneProjectFiles .dd {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #d1d6db;
+  display: flex;
+  align-items: center;
+  font-size: 12.5px;
+  color: #4e5968;
+}
+.pg-ToneProjectFiles .tbl {
+  margin-top: 14px;
+  border-top: 1px solid #e5e8eb;
+}
+.pg-ToneProjectFiles .tr {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 100px 150px 140px 64px;
+  align-items: center;
+  height: 50px;
+  border-bottom: 1px solid #eef0f3;
+  font-size: 13.5px;
+  column-gap: 16px;
+  padding: 0 10px;
+}
+.pg-ToneProjectFiles .tr.th {
+  height: 40px;
+  font-size: 12.5px;
+  color: #6b7684;
+  background: #f7f8fa;
+  border-bottom: 1px solid #e5e8eb;
+}
+.pg-ToneProjectFiles .tr .k {
+  font-size: 12.5px;
+  color: #8b95a1;
+}
+.pg-ToneProjectFiles .tt3 {
+  color: #191f28;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pg-ToneProjectFiles .st {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #4e5968;
+}
+.pg-ToneProjectFiles .st i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.pg-ToneProjectFiles .who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #4e5968;
+  white-space: nowrap;
+}
+.pg-ToneProjectFiles .tr .d {
+  font-size: 12.5px;
+  color: #4e5968;
+}
+.pg-ToneProjectFiles .tr .late {
+  font-size: 12.5px;
+  color: #e03a3e;
+  font-weight: 600;
+}
+.pg-ToneProjectFiles .hi {
+  font-size: 12.5px;
+  color: #e03a3e;
+  font-weight: 600;
+}
+.pg-ToneProjectFiles .more2 {
+  height: 46px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  font-size: 13px;
+  color: #6b7684;
+}
+.pg-ToneProjectFiles .fab {
+  position: absolute;
+  right: 28px;
+  bottom: 28px;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 4px 16px rgba(25, 31, 40, 0.16),
+    0 0 0 1px #e5e8eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+}
+.pg-ToneProjectFiles .fl8 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+.pg-ToneProjectFiles .seg8 {
+  display: flex;
+  background: #f2f4f6;
+  border-radius: 6px;
+  padding: 3px;
+}
+.pg-ToneProjectFiles .seg8 span {
+  height: 28px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: #4e5968;
+  border-radius: 4px;
+}
+.pg-ToneProjectFiles .seg8 .on {
+  background: #fff;
+  color: #191f28;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.pg-ToneProjectFiles .sr8 {
+  margin-left: auto;
+  width: 240px;
+  height: 34px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #d1d6db;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  font-size: 13px;
+  color: #8b95a1;
+}
+.pg-ToneProjectFiles .ai8 {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 4px;
+  background: #2456a0;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.pg-ToneProjectFiles .ai8 svg {
+  width: 13px;
+  height: 13px;
+  fill: #fff;
+}
+.pg-ToneProjectFiles .h8 {
+  margin: 24px 0 8px;
+  font-size: 15px;
+  font-weight: 800;
+}
+.pg-ToneProjectFiles .h8 small {
+  font-size: 13px;
+  color: #8b95a1;
+  font-weight: 600;
+  margin-left: 4px;
+}
+.pg-ToneProjectFiles .h8 em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 500;
+  color: #8b95a1;
+  margin-left: 12px;
+}
+.pg-ToneProjectFiles .hd8,
+.pg-ToneProjectFiles .r8 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px 110px 90px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 6px;
+}
+.pg-ToneProjectFiles .hd9,
+.pg-ToneProjectFiles .r9 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 170px 110px 90px 70px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 6px;
+}
+.pg-ToneProjectFiles .hd8,
+.pg-ToneProjectFiles .hd9 {
+  height: 34px;
+  border-top: 1px solid #191f28;
+  border-bottom: 1px solid #e5e8eb;
+  font-size: 12px;
+  color: #6b7684;
+}
+.pg-ToneProjectFiles .r8,
+.pg-ToneProjectFiles .r9 {
+  height: 44px;
+  border-bottom: 1px solid #eef0f3;
+  font-size: 13.5px;
+  color: #333d4b;
+}
+.pg-ToneProjectFiles .t8 {
+  font-weight: 600;
+  color: #191f28;
+}
+.pg-ToneProjectFiles .st8 {
+  font-size: 12.5px;
+  color: #4e5968;
+}
+.pg-ToneProjectFiles .st8.d {
+  color: #1d4f98;
+  font-weight: 700;
+}
+.pg-ToneProjectFiles .t9 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #191f28;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pg-ToneProjectFiles .x9 {
+  font-style: normal;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  border-radius: 3px;
+  background: #f2f4f6;
+  color: #4e5968;
+  font-size: 10px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pg-ToneProjectFiles .src9 {
+  color: #1d4f98;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.pg-ToneProjectFiles .sz {
+  text-align: right;
+  color: #6b7684;
+  font-size: 12.5px;
+}
+.pg-ToneProjectFiles .mr8 {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: #4e5968;
+  font-weight: 600;
+}

@@ -2,11 +2,11 @@ import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 const variants = {
-  primary: 'bg-blue-600 text-white hover:bg-blue-700 disabled:bg-blue-300',
+  primary: 'bg-[#2456a0] text-white hover:bg-[#1d4f98] disabled:bg-[#2456a0]/50',
   secondary:
-    'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 hover:text-gray-900 disabled:text-gray-400 disabled:bg-white',
+    'bg-white text-[#333d4b] border border-[#c9d0d8] hover:bg-gray-50 hover:text-gray-900 disabled:text-gray-400 disabled:bg-white',
   ghost: 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 disabled:text-gray-300 disabled:bg-transparent',
-  danger: 'bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300',
+  danger: 'bg-[#e03a3e] text-white hover:bg-[#c92f33] disabled:bg-[#e03a3e]/50',
   'danger-outline':
     'bg-white text-red-600 border border-gray-300 hover:bg-red-50 hover:border-red-200 disabled:text-red-300',
 };
@@ -41,7 +41,7 @@ export default function Button({
       type={type}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-lg font-medium whitespace-nowrap transition-colors',
+        'inline-flex shrink-0 items-center justify-center rounded font-medium whitespace-nowrap transition-colors',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 focus-visible:ring-offset-1',
         'disabled:cursor-not-allowed',
         variants[variant],

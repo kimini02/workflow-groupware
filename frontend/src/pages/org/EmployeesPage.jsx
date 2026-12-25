@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Pencil, Search, UserPlus, Users } from 'lucide-react';
+import { Users } from 'lucide-react';
 import { collectSubtreeIds, flattenTree } from '@/lib/orgTree';
 import { departmentApi, positionApi } from '@/api/org';
 import { roleApi } from '@/api/roles';
@@ -8,28 +8,15 @@ import { userApi } from '@/api/users';
 import { useAuthStore } from '@/store/authStore';
 import { MENU, USER_STATUS_META } from '@/lib/permissions';
 import { getErrorMessage } from '@/lib/errors';
-import { cn } from '@/lib/cn';
-import {
-  Avatar,
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  Input,
-  PageHeader,
-  PageLoader,
-  Select,
-  Table,
-  TableEmpty,
-  Td,
-  Th,
-  Tr,
-} from '@/components/ui';
-import { STATUS_TABS, roleTone } from './employees/helpers';
+import { toast } from '@/lib/toast';
+import { confirm } from '@/lib/confirm';
+import { EmptyState, PageLoader } from '@/components/ui';
+import { STATUS_TABS } from './employees/helpers';
 import EmployeeCreateModal from './employees/EmployeeCreateModal';
-import EmployeeEditModal from './employees/EmployeeEditModal';
+import '../design/ToneAdminUsers.css';
 
-const PAGE_SIZE = 15;
+const PAGE_SIZE = 9;
+
 function useDebounced(value, delay) {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
@@ -39,6 +26,14 @@ function useDebounced(value, delay) {
   return debounced;
 }
 
+/** 역할 칸: 사원 말고 가진 역할을 보여 주고, 없으면 '사원' */
+const roleText = (u) => {
+  const own = u.roles.filter((r) => r.code !== 'EMPLOYEE').map((r) => r.name);
+  return own.length ? own.join('·') : '사원';
+};
+
+const sig = (f) => JSON.stringify({ ...f, roleCodes: [...f.roleCodes].sort() });
+
 export default function EmployeesPage() {
   const [searchParams] = useSearchParams();
   const can = useAuthStore((s) => s.can);
@@ -46,7 +41,8 @@ export default function EmployeesPage() {
   const myDepartmentId = useAuthStore((s) => s.user?.department?.id);
   const canCreate = can(MENU.EMPLOYEE, 'C');
   const canUpdate = can(MENU.EMPLOYEE, 'U');
-  const canAssignRoles = can(MENU.ROLE, 'V') && can(MENU.ROLE, 'U');
+  const canViewRoles = can(MENU.ROLE, 'V');
+  const canAssignRoles = canViewRoles && can(MENU.ROLE, 'U');
 
   const [q, setQ] = useState('');
   const debouncedQ = useDebounced(q.trim(), 300);
@@ -62,10 +58,10 @@ export default function EmployeesPage() {
   const [positions, setPositions] = useState([]);
   const [roles, setRoles] = useState([]);
   const [creating, setCreating] = useState(false);
-  const [editing, setEditing] = useState(null);
+  const [selectedId, setSelectedId] = useState(null);
 
   const departments = useMemo(() => flattenTree(tree), [tree]);
-  // 검색용 부서 목록은 내 데이터 범위 안의 부서만 (범위 밖을 고르면 서버가 403)
+  const company = departments[0]?.name;
   const filterDepartments = useMemo(() => {
     if (!tree || scope === 'ALL' || !myDepartmentId) return departments;
     const visible = scope === 'DEPT_TREE' ? collectSubtreeIds(tree, myDepartmentId) : new Set([myDepartmentId]);
@@ -81,12 +77,12 @@ export default function EmployeesPage() {
       .list()
       .then(setPositions)
       .catch(() => {});
-    if (canAssignRoles)
+    if (canViewRoles)
       roleApi
         .list()
         .then(setRoles)
         .catch(() => {});
-  }, [canAssignRoles]);
+  }, [canViewRoles]);
 
   useEffect(() => setPage(0), [debouncedQ, departmentId, includeSub, status]);
 
@@ -100,7 +96,7 @@ export default function EmployeesPage() {
         status,
         page,
         size: PAGE_SIZE,
-        sort: 'userName,asc',
+        sort: 'hireDate,desc',
       });
       setResult(data);
       setError('');
@@ -116,83 +112,170 @@ export default function EmployeesPage() {
   }, [load]);
 
   const counts = result?.statusCounts || {};
-  const rows = result?.content || [];
+  const rows = useMemo(() => result?.content || [], [result]);
   const pageInfo = result?.page;
+  const selected = rows.find((r) => r.id === selectedId) || rows[0] || null;
+
+  /* ── 오른쪽 사원 정보 ── */
+  const [form, setForm] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [inviting, setInviting] = useState(false);
+
+  const initial = useMemo(
+    () =>
+      selected && {
+        email: selected.email,
+        hireDate: selected.hireDate || '',
+        departmentId: String(selected.department?.id ?? ''),
+        positionId: String(positions.find((p) => p.name === selected.position)?.id ?? ''),
+        status: selected.status,
+        roleCodes: selected.roles.map((r) => r.code),
+      },
+    [selected, positions],
+  );
+
+  useEffect(() => {
+    setForm(initial);
+    setSaveError('');
+  }, [initial]);
+
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  const toggleRole = (code) =>
+    setForm((f) => ({
+      ...f,
+      roleCodes: f.roleCodes.includes(code) ? f.roleCodes.filter((c) => c !== code) : [...f.roleCodes, code],
+    }));
+
+  const roleChips = useMemo(() => {
+    const list = roles.length ? roles : selected?.roles || [];
+    const rank = (r) => (r.code === 'EMPLOYEE' ? 0 : r.code === 'LEADER' ? 1 : r.code === 'CHIEF' ? 9 : 5);
+    return [...list].sort((a, b) => rank(a) - rank(b));
+  }, [roles, selected]);
+
+  const dirty = Boolean(form && initial && sig(form) !== sig(initial));
+  const privileged = selected?.roles.some((r) => r.code !== 'EMPLOYEE');
+  const emailLocked = !canUpdate || (privileged && !can(MENU.ROLE, 'U'));
+
+  const save = async () => {
+    if (!selected || !form || !dirty || saving) return;
+    setSaving(true);
+    setSaveError('');
+    try {
+      const body = {};
+      if (form.email !== initial.email) body.email = form.email.trim();
+      if (form.departmentId !== initial.departmentId) body.departmentId = Number(form.departmentId);
+      if (form.positionId !== initial.positionId) body.positionId = Number(form.positionId);
+      if (form.hireDate !== initial.hireDate) body.hireDate = form.hireDate;
+      if (Object.keys(body).length) await userApi.update(selected.id, body);
+      if ([...form.roleCodes].sort().join() !== [...initial.roleCodes].sort().join())
+        await userApi.setRoles(selected.id, form.roleCodes);
+      if (form.status !== initial.status) await userApi.changeStatus(selected.id, form.status);
+      toast.success(`${selected.name} 사원 정보를 저장했습니다.`);
+    } catch (err) {
+      setSaveError(getErrorMessage(err));
+    } finally {
+      setSaving(false);
+      load();
+    }
+  };
+
+  const retire = async () => {
+    if (!selected || selected.status === 'RETIRED') return;
+    const ok = await confirm({
+      title: `${selected.name}님을 퇴사 처리할까요?`,
+      description: '퇴사하면 로그인할 수 없고 재직자 목록에서 빠집니다.',
+      confirmText: '퇴사 처리',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    try {
+      await userApi.changeStatus(selected.id, 'RETIRED');
+      toast.success(`${selected.name}님을 퇴사 처리했습니다.`);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+    load();
+  };
+
+  const resend = async () => {
+    setInviting(true);
+    try {
+      const r = await userApi.resendInvitation(selected.id);
+      if (r?.invitationSent === false) toast.info('메일 발송이 꺼져 있어 보내지 못했습니다.');
+      else toast.success(`${selected.email} 로 초대 메일을 다시 보냈습니다.`);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setInviting(false);
+    }
+  };
+
+  const total = pageInfo?.totalElements ?? 0;
+  const from = total ? pageInfo.number * PAGE_SIZE + 1 : 0;
+  const to = total ? from + rows.length - 1 : 0;
+  const totalPages = pageInfo?.totalPages ?? 1;
+  const pageNumbers = useMemo(() => {
+    const start = Math.max(0, Math.min(page - 1, totalPages - 3));
+    return Array.from({ length: Math.min(3, totalPages) }, (_, i) => start + i);
+  }, [page, totalPages]);
+
+  const waiting = (u) => u.invitationPending && u.status === 'ACTIVE';
+  const stop = (fn) => (e) => {
+    e.preventDefault();
+    fn();
+  };
 
   return (
-    <>
-      <PageHeader
-        title="사원 관리"
-        description="회원가입 없이 관리자가 사원을 등록합니다. 아이디는 자동으로 만들어지고 초대 메일로 첫 로그인을 돕습니다."
-        actions={
-          canCreate && (
-            <Button icon={UserPlus} onClick={() => setCreating(true)}>
-              사원 등록
-            </Button>
-          )
-        }
-      />
-
-      <Card className="overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-gray-100 p-4 lg:flex-row lg:items-center">
-          <div className="flex flex-1 flex-col gap-2 sm:flex-row">
-            <label className="sm:w-72">
-              <span className="sr-only">이름 또는 아이디 검색</span>
-              <Input
-                icon={Search}
-                type="search"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="이름 또는 아이디 앞부분"
-              />
-            </label>
-            <label className="sm:w-56">
-              <span className="sr-only">부서</span>
-              <Select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
-                <option value="">{scope === 'ALL' ? '전체 부서' : '볼 수 있는 모든 부서'}</option>
-                {filterDepartments.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {'　'.repeat(d.depth)}
-                    {d.name}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            {departmentId && (
-              <label className="flex h-10 items-center gap-2 text-[13px] text-gray-600">
-                <input
-                  type="checkbox"
-                  checked={includeSub}
-                  onChange={(e) => setIncludeSub(e.target.checked)}
-                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                />
-                하위 부서 포함
-              </label>
-            )}
+    <div className="pg-ToneAdminUsers pg-root">
+      <main className="main">
+        <div className="hh">
+          <h1>사원</h1>
+          <span>{company}</span>
+          {canCreate && (
+            <a className="add" href="#add" onClick={stop(() => setCreating(true))}>
+              + 사원 추가
+            </a>
+          )}
+        </div>
+        <div className="flt">
+          <div className="seg" role="tablist" aria-label="재직 상태">
+            {STATUS_TABS.map((s) => (
+              <span
+                key={s}
+                role="tab"
+                aria-selected={s === status}
+                tabIndex={0}
+                className={s === status ? 'on' : ''}
+                onClick={() => setStatus(s)}
+                onKeyDown={(e) => e.key === 'Enter' && setStatus(s)}
+              >
+                {USER_STATUS_META[s].label}
+                <b>{counts[s] ?? 0}</b>
+              </span>
+            ))}
           </div>
-
-          <div role="tablist" aria-label="재직 상태" className="inline-flex shrink-0 rounded-lg bg-gray-100 p-1">
-            {STATUS_TABS.map((s) => {
-              const active = s === status;
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setStatus(s)}
-                  className={cn(
-                    'h-8 rounded-md px-3 text-[13px] font-medium transition-colors',
-                    active
-                      ? 'bg-white text-gray-900 shadow-sm ring-1 ring-gray-200'
-                      : 'text-gray-600 hover:text-gray-900',
-                  )}
-                >
-                  {USER_STATUS_META[s].label} <span className="tabular-nums text-gray-500">{counts[s] ?? 0}</span>
-                </button>
-              );
-            })}
-          </div>
+          <select className={`dd${scope === 'ALL' ? ' fix' : ''}`} aria-label="부서" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
+            <option value="">{scope === 'ALL' ? '부서 전체' : '볼 수 있는 모든 부서'}</option>
+            {filterDepartments.map((d) => (
+              <option key={d.id} value={d.id}>
+                {'　'.repeat(d.depth)}
+                {d.name}
+              </option>
+            ))}
+          </select>
+          <label className="ck">
+            <input type="checkbox" checked={includeSub} onChange={(e) => setIncludeSub(e.target.checked)} />
+            <span className="bx">✓</span>하위 부서 포함
+          </label>
+          <input
+            className="sr"
+            type="search"
+            aria-label="사원 검색"
+            placeholder="이름·이메일·사번 검색"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
         </div>
 
         {error ? (
@@ -200,111 +283,162 @@ export default function EmployeesPage() {
         ) : !result ? (
           <PageLoader />
         ) : (
-          <Table className={cn(loading && 'opacity-60')}>
-            <thead>
-              <tr>
-                <Th>아이디</Th>
-                <Th>이름</Th>
-                <Th>부서</Th>
-                <Th>직급</Th>
-                <Th>역할</Th>
-                <Th>입사일</Th>
-                <Th>상태</Th>
-                {canUpdate && (
-                  <Th align="right">
-                    <span className="sr-only">수정</span>
-                  </Th>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.length === 0 ? (
-                <TableEmpty colSpan={canUpdate ? 8 : 7}>조건에 맞는 사원이 없습니다.</TableEmpty>
-              ) : (
-                rows.map((u) => (
-                  <Tr key={u.id}>
-                    <Td className="tabular-nums text-gray-500">{u.loginId}</Td>
-                    <Td>
-                      <span className="flex items-center gap-2.5">
-                        <Avatar name={u.name} size="sm" />
-                        <span className="min-w-0">
-                          <span className="block font-medium text-gray-900">{u.name}</span>
-                          <span className="block max-w-[200px] truncate text-xs text-gray-500">{u.email}</span>
-                        </span>
-                      </span>
-                    </Td>
-                    <Td>{u.department?.name}</Td>
-                    <Td className="text-gray-600">{u.position}</Td>
-                    <Td>
-                      <span className="flex flex-wrap gap-1">
-                        {u.roles.map((r) => (
-                          <Badge key={r.code} tone={roleTone(r.code)}>
-                            {r.name}
-                          </Badge>
-                        ))}
-                      </span>
-                    </Td>
-                    <Td className="tabular-nums text-gray-500">
-                      {u.hireDate || <span className="text-amber-700">미입력</span>}
-                    </Td>
-                    <Td>
-                      <span className="flex flex-wrap gap-1">
-                        <Badge tone={USER_STATUS_META[u.status].tone} dot>
-                          {USER_STATUS_META[u.status].label}
-                        </Badge>
-                        {u.status === 'RETIRED' && u.retiredDate && (
-                          <span className="text-xs tabular-nums text-gray-500">{u.retiredDate}</span>
-                        )}
-                        {u.invitationPending && <Badge tone="blue">첫 로그인 전</Badge>}
-                      </span>
-                    </Td>
-                    {canUpdate && (
-                      <Td align="right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          icon={Pencil}
-                          onClick={() => setEditing(u)}
-                          aria-label={`${u.name} 정보 수정`}
-                        >
-                          수정
-                        </Button>
-                      </Td>
-                    )}
-                  </Tr>
-                ))
-              )}
-            </tbody>
-          </Table>
-        )}
-
-        {pageInfo && pageInfo.totalElements > 0 && (
-          <div className="flex items-center justify-between border-t border-gray-100 px-4 py-3 text-[13px] text-gray-500">
-            <span>
-              총 <b className="font-semibold text-gray-900">{pageInfo.totalElements}</b>명 · {pageInfo.number + 1} /{' '}
-              {pageInfo.totalPages} 쪽
-            </span>
-            <div className="flex gap-1">
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={ChevronLeft}
-                disabled={pageInfo.first}
-                onClick={() => setPage((p) => p - 1)}
-                aria-label="이전 쪽"
-              />
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={ChevronRight}
-                disabled={pageInfo.last}
-                onClick={() => setPage((p) => p + 1)}
-                aria-label="다음 쪽"
-              />
+          <div className="cols">
+            <div style={{ opacity: loading ? 0.6 : 1 }}>
+              <div className="r th">
+                <span>사번</span>
+                <span>이름</span>
+                <span>부서</span>
+                <span>직급</span>
+                <span>역할</span>
+                <span>상태</span>
+              </div>
+              {rows.length === 0 && <div className="r empty">조건에 맞는 사원이 없어요.</div>}
+              {rows.map((u) => (
+                <div
+                  key={u.id}
+                  className={`r${selected?.id === u.id ? ' on' : ''}`}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setSelectedId(u.id)}
+                  onKeyDown={(e) => e.key === 'Enter' && setSelectedId(u.id)}
+                >
+                  <span className="id">{u.loginId}</span>
+                  <b>{u.name}</b>
+                  <span className="d">{u.department?.name}</span>
+                  <span className="d">{u.position}</span>
+                  <span className="d">{roleText(u)}</span>
+                  <span className={`s${waiting(u) ? ' wait' : ''}`}>
+                    {waiting(u) ? '처음 로그인 전' : USER_STATUS_META[u.status].label}
+                  </span>
+                </div>
+              ))}
+              <div className="cnt">
+                <span>
+                  {USER_STATUS_META[status].label} {total}명 중 {from}–{to} · 입사일 최근 순
+                </span>
+                <div className="pages">
+                  {pageNumbers.map((n) => (
+                    <span
+                      key={n}
+                      className={n === page ? 'on' : ''}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setPage(n)}
+                      onKeyDown={(e) => e.key === 'Enter' && setPage(n)}
+                    >
+                      {n + 1}
+                    </span>
+                  ))}
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    aria-label="다음 쪽"
+                    onClick={() => page + 1 < totalPages && setPage(page + 1)}
+                    onKeyDown={(e) => e.key === 'Enter' && page + 1 < totalPages && setPage(page + 1)}
+                  >
+                    ›
+                  </span>
+                </div>
+              </div>
             </div>
+
+            {selected && form && (
+              <aside className="dp">
+                <h3>{selected.name}</h3>
+                <p className="sub">
+                  {selected.loginId} · {selected.department?.name} {selected.position}
+                </p>
+                {waiting(selected) && (
+                  <div className="lg">
+                    <b>아직 처음 로그인을 하지 않았습니다.</b>
+                    <br />
+                    초대 메일을 보냈습니다.
+                    {canCreate && (
+                      <>
+                        <br />
+                        <a href="#invite" onClick={stop(() => !inviting && resend())}>
+                          초대 메일 다시 보내기
+                        </a>
+                      </>
+                    )}
+                  </div>
+                )}
+                <div className="fm">
+                  <span className="k">이메일</span>
+                  <input className="in" value={form.email} onChange={set('email')} disabled={emailLocked} />
+                  <span className="k">입사일</span>
+                  <input className="in" type="date" value={form.hireDate} onChange={set('hireDate')} disabled={!canUpdate} />
+                  <span className="k">부서</span>
+                  <select className="in sel" value={form.departmentId} onChange={set('departmentId')} disabled={!canUpdate}>
+                    {departments.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {'　'.repeat(d.depth)}
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="k">직급</span>
+                  <select className="in sel" value={form.positionId} onChange={set('positionId')} disabled={!canUpdate}>
+                    {positions.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="k">역할</span>
+                  <span className="rl">
+                    {roleChips.map((r) => (
+                      <span
+                        key={r.code}
+                        role={canAssignRoles ? 'checkbox' : undefined}
+                        aria-checked={canAssignRoles ? form.roleCodes.includes(r.code) : undefined}
+                        tabIndex={canAssignRoles ? 0 : undefined}
+                        className={form.roleCodes.includes(r.code) ? 'on' : ''}
+                        onClick={() => canAssignRoles && toggleRole(r.code)}
+                        onKeyDown={(e) => e.key === 'Enter' && canAssignRoles && toggleRole(r.code)}
+                      >
+                        {r.name}
+                      </span>
+                    ))}
+                  </span>
+                  <span className="k">상태</span>
+                  <select className="in sel" value={form.status} onChange={set('status')} disabled={!canUpdate}>
+                    {STATUS_TABS.map((s) => (
+                      <option key={s} value={s}>
+                        {USER_STATUS_META[s].label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <p className={`nt${saveError ? ' err' : ''}`}>
+                  {saveError || '역할을 바꾸면 다음 로그인부터 보이는 메뉴가 바뀝니다.'}
+                </p>
+                {canUpdate && (
+                  <div className="bt">
+                    <a className="g" href="#retire" onClick={stop(retire)}>
+                      퇴사 처리
+                    </a>
+                    <a
+                      className="o"
+                      href="#cancel"
+                      onClick={stop(() => {
+                        setForm(initial);
+                        setSaveError('');
+                      })}
+                    >
+                      취소
+                    </a>
+                    <a className={`p${!dirty || saving ? ' off' : ''}`} href="#save" onClick={stop(save)}>
+                      저장
+                    </a>
+                  </div>
+                )}
+              </aside>
+            )}
           </div>
         )}
-      </Card>
+      </main>
 
       <EmployeeCreateModal
         open={creating}
@@ -319,20 +453,6 @@ export default function EmployeesPage() {
           load();
         }}
       />
-      <EmployeeEditModal
-        user={editing}
-        onClose={() => setEditing(null)}
-        departments={departments}
-        positions={positions}
-        roles={roles}
-        canAssignRoles={canAssignRoles}
-        canInvite={canCreate}
-        canManagePrivileged={can(MENU.ROLE, 'U')}
-        onSaved={(opts) => {
-          if (!opts?.keepOpen) setEditing(null);
-          load();
-        }}
-      />
-    </>
+    </div>
   );
 }

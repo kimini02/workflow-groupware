@@ -1,55 +1,28 @@
-import { Check } from 'lucide-react';
 import Logo from './Logo';
 
-const FEATURES = [
-  '연차·특근 신청과 결재를 한 화면에서',
-  '프로젝트와 업무 진행 상황 공유',
-  '출퇴근 기록과 팀 일정 캘린더',
-];
-
 /**
- * 로그인 전 화면 공통 레이아웃
- * 좌측 소개 패널(넓은 화면) + 우측 폼
+ * 로그인 전 화면 공통 레이아웃 (V2-UI-03 공통 상태)
+ * 흰 배경 가운데에 너비 400px 카드: 로고 → 제목 → 입력 칸(P3) → 44px 주 버튼. 패스키 등 다른 로그인 수단은 두지 않습니다.
  */
 export default function AuthLayout({ title, description, children, footer }) {
   return (
-    <div className="flex min-h-screen bg-white">
-      <aside className="relative hidden w-[44%] max-w-[560px] flex-col justify-between bg-blue-600 p-12 text-white lg:flex">
-        <Logo inverse />
-        <div>
-          <h2 className="text-[28px] font-semibold leading-snug tracking-tight">
-            우리 팀의 업무와 근태를
-            <br />
-            하나의 공간에서.
-          </h2>
-          <ul className="mt-8 space-y-3">
-            {FEATURES.map((text) => (
-              <li key={text} className="flex items-center gap-3 text-[15px] text-blue-50">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/15">
-                  <Check size={12} strokeWidth={3} />
-                </span>
-                {text}
-              </li>
-            ))}
-          </ul>
+    <div className="flex min-h-screen items-center justify-center bg-white px-6 py-12">
+      <main className="w-full max-w-[400px]">
+        <div className="mb-10 flex justify-center">
+          <Logo />
         </div>
-        <p className="text-[13px] text-blue-200">© 2026 WorkFlow. 사내 업무 관리 그룹웨어</p>
-      </aside>
-
-      <main className="flex flex-1 items-center justify-center px-6 py-12">
-        <div className="w-full max-w-[400px]">
-          <Logo className="mb-10 lg:hidden" />
-          {title && (
-            <div className="mb-8">
-              <h1 className="text-2xl font-semibold tracking-tight text-gray-900">{title}</h1>
-              {description && <p className="mt-2 text-sm text-gray-500">{description}</p>}
-            </div>
-          )}
-          {children}
-          {footer && (
-            <div className="mt-8 border-t border-gray-100 pt-6 text-center text-[13px] text-gray-500">{footer}</div>
-          )}
-        </div>
+        {title && (
+          <div className="mb-7 text-center">
+            <h1 className="text-[22px] font-extrabold tracking-tight text-[#191f28]">{title}</h1>
+            {description && <p className="mt-2 text-[13.5px] text-[#6b7684]">{description}</p>}
+          </div>
+        )}
+        {children}
+        {footer && (
+          <div className="mt-8 border-t border-[#eef0f3] pt-6 text-center text-[13px] leading-relaxed text-[#8b95a1]">
+            {footer}
+          </div>
+        )}
       </main>
     </div>
   );
