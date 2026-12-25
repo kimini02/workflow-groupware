@@ -5,7 +5,7 @@ import { lazyPage } from './lib/lazyPage';
 
 // 레이아웃 및 공통 컴포넌트
 import AppLayout from './components/layout/AppLayout';
-import { LegacyRedirect, RequireAuth, RequirePermission } from './components/layout/guards';
+import { LegacyRedirect, RequireAdmin, RequireAuth, RequirePermission } from './components/layout/guards';
 import { Toaster, ConfirmDialog } from './components/ui';
 
 // 로그인 전 (첫 화면이라 바로 불러옴)
@@ -96,9 +96,7 @@ function App() {
           <Route path="/dashboard" element={<Navigate to="/home" replace />} />
           <Route path="/assistant" element={<AssistantPage />} />
           {/* 메뉴만 있고 화면은 아직 없는 곳 */}
-          {[
-            '/soon',
-          ].map((path) => (
+          {['/soon'].map((path) => (
             <Route key={path} path={path} element={<ComingSoonPage />} />
           ))}
 
@@ -216,11 +214,46 @@ function App() {
               </RequirePermission>
             }
           />
-          <Route path="/work-rules/hours" element={<WorkHoursPage />} />
-          <Route path="/company/settings" element={<CompanySettingsPage />} />
-          <Route path="/company/info" element={<CompanyInfoPage />} />
-          <Route path="/attendance/close" element={<MonthClosePage />} />
-          <Route path="/ai-usage" element={<AiUsagePage />} />
+          <Route
+            path="/work-rules/hours"
+            element={
+              <RequireAdmin>
+                <WorkHoursPage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/company/settings"
+            element={
+              <RequireAdmin>
+                <CompanySettingsPage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/company/info"
+            element={
+              <RequireAdmin>
+                <CompanyInfoPage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/attendance/close"
+            element={
+              <RequireAdmin>
+                <MonthClosePage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/ai-usage"
+            element={
+              <RequireAdmin>
+                <AiUsagePage />
+              </RequireAdmin>
+            }
+          />
           <Route path="/attendance/hours" element={<AttendanceHoursPage />} />
           <Route path="/attendance/team-leave" element={<TeamLeavePage />} />
           <Route path="/attendance/requests" element={<AttendanceRequestsPage />} />

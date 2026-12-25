@@ -49,7 +49,7 @@ export default function PositionsPage() {
       await job();
       if (done) toast(done);
     } catch (err) {
-      toast(getErrorMessage(err));
+      toast.error(getErrorMessage(err));
     } finally {
       setBusy(false);
     }

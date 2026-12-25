@@ -377,7 +377,7 @@ export default function HomePage() {
                 ],
                 [
                   '외근·출장',
-                  '/soon?name=외근·출장',
+                  '/approvals/new?form=FIELD_WORK',
                   <>
                     <path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z" />
                     <circle cx="12" cy="9.5" r="2.5" />

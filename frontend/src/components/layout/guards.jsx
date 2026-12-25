@@ -3,6 +3,7 @@ import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { Lock, RefreshCw } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { Button, EmptyState, PageLoader } from '@/components/ui';
+import { isAdminUser } from './navigation';
 
 /**
  * 로그인한 사람만. 첫 로그인 비밀번호 변경이 남았으면 변경 화면으로 보내고,
@@ -58,6 +59,12 @@ function NoAccess() {
 export function RequirePermission({ menu, action = 'V', children }) {
   const can = useAuthStore((s) => s.can);
   return can(menu, action) ? children : <NoAccess />;
+}
+
+/** 관리자 센터 화면(회사 설정·근무 시간·월 마감 등): 관리자 센터에 들어갈 수 있는 사람만 */
+export function RequireAdmin({ children }) {
+  const can = useAuthStore((s) => s.can);
+  return isAdminUser({ can }) ? children : <NoAccess />;
 }
 
 /** 예전 역할별 경로(/admin/…, /manager/…, /user/…)를 새 경로로 */

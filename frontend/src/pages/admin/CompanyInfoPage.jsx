@@ -68,7 +68,7 @@ export default function CompanyInfoPage() {
       setForm({ ...r });
       toast('회사 정보를 저장했어요');
     } catch (err) {
-      toast(getErrorMessage(err));
+      toast.error(getErrorMessage(err));
     } finally {
       setBusy(false);
     }

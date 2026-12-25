@@ -39,7 +39,7 @@ export default function NoticeWritePage() {
       navigate(`/notices/${post.id}`, { replace: true });
     } catch (err) {
       if (isMissing(err)) setSoon(true);
-      else toast(getErrorMessage(err));
+      else toast.error(getErrorMessage(err));
     } finally {
       setBusy(false);
     }

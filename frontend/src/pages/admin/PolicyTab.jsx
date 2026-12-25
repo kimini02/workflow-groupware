@@ -73,7 +73,7 @@ export default function PolicyTab({ spec }) {
       toast(`${koDate(form.effectiveFrom)}부터 적용돼요`);
       await load();
     } catch (err) {
-      toast(getErrorMessage(err));
+      toast.error(getErrorMessage(err));
     } finally {
       setBusy(false);
     }

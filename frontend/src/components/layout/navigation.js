@@ -28,7 +28,7 @@ const canManageHolidays = (ctx) => ['C', 'U', 'D'].some((action) => ctx.can(MENU
 const soon = (name) => `/soon?name=${encodeURIComponent(name)}`;
 
 // 관리자 센터에 들어갈 수 있는 사람(관리소장·인사 담당 등): 사원 등록, 역할, 연차 관리, 결재 양식 중 하나라도 있는 사람
-const isAdminUser = (ctx) =>
+export const isAdminUser = (ctx) =>
   ctx.can(MENU.EMPLOYEE, 'C') || ctx.can(MENU.ROLE) || ctx.can(MENU.LEAVE_ADMIN) || ctx.can(MENU.APPROVAL_FORM);
 
 const projectItems = (ctx) =>

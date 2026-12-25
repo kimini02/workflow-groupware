@@ -132,7 +132,7 @@ export default function HolidaysPage() {
       toast('공휴일을 삭제했어요');
       load();
     } catch (err) {
-      toast(getErrorMessage(err));
+      toast.error(getErrorMessage(err));
     }
   };
 

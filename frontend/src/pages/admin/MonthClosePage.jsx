@@ -57,7 +57,7 @@ export default function MonthClosePage() {
       await load();
       toast(`${row.name}님의 남은 건을 처리했어요`);
     } catch (err) {
-      toast(getErrorMessage(err));
+      toast.error(getErrorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -75,7 +75,7 @@ export default function MonthClosePage() {
       await load();
       toast(`${label(month)} 근태를 마감했어요`);
     } catch (err) {
-      toast(getErrorMessage(err));
+      toast.error(getErrorMessage(err));
     } finally {
       setBusy(false);
     }
